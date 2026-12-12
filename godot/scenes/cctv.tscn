@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/cctv.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/paripurna_minimap.gd" id="2"]
@@ -59,6 +59,18 @@ border_width_top = 3
 border_width_right = 3
 border_width_bottom = 3
 border_color = Color(1, 0.9, 0.22, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_obj_panel"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.06, 0.05, 0.01, 0.88)
+border_width_left = 3
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.84, 0.2, 0.92)
 
 [node name="CCTV" type="CanvasLayer"]
 layer = 20
@@ -194,6 +206,24 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 alignment = 2
 
+[node name="ObjectivePanel" type="PanelContainer" parent="Root/Margin/VBox/BottomRow/InfoCol"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_obj_panel")
+
+[node name="ObjectiveLabel" type="Label" parent="Root/Margin/VBox/BottomRow/InfoCol/ObjectivePanel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.3, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
+text = "◆ OBJEKTIF: -"
+
 [node name="PowerLabel" type="Label" parent="Root/Margin/VBox/BottomRow/InfoCol"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -210,7 +240,7 @@ theme_override_colors/font_color = Color(0.65, 1, 0.72, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 21
-text = "⚡ Generator Barat Laut: Normal  |  ● Biru = Pos Sekuriti"
+text = "⚡ Generator Barat Laut: Normal  |  ➤ Cyan = Anda  |  ■ Biru = Pos Sekuriti"
 
 [node name="HelpLabel" type="Label" parent="Root/Margin/VBox/BottomRow/InfoCol"]
 layout_mode = 2
@@ -237,9 +267,23 @@ offset_left = 8.0
 offset_top = 2.0
 offset_right = 210.0
 offset_bottom = 24.0
+mouse_filter = 2
 theme_override_colors/font_color = Color(0.55, 0.98, 0.68, 0.9)
 theme_override_font_sizes/font_size = 14
 text = "DENAH GEDUNG PARIPURNA"
+
+[node name="PlayerZoneLabel" type="Label" parent="Root/Margin/VBox/BottomRow/MapPanel/ParipurnaMapCanvas"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 216.0
+offset_top = 2.0
+offset_right = 492.0
+offset_bottom = 24.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.35, 0.98, 1, 0.96)
+theme_override_font_sizes/font_size = 14
+text = "➤ ANDA: POS SEKURITI"
+horizontal_alignment = 2
 
 [node name="CamBtn0" type="Button" parent="Root/Margin/VBox/BottomRow/MapPanel/ParipurnaMapCanvas"]
 layout_mode = 0

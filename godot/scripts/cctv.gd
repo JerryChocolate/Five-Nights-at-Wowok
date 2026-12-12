@@ -11,9 +11,13 @@ class_name CCTV
 @onready var power_label: Label = %PowerLabel
 @onready var gen_map_label: Label = %GenMapLabel
 @onready var minimap: ParipurnaMinimap = %ParipurnaMapCanvas
+@onready var player_zone_label: Label = %PlayerZoneLabel
+@onready var objective_panel: PanelContainer = %ObjectivePanel
+@onready var objective_label: Label = %ObjectiveLabel
 
 const CAM_COUNT := 8
 const DOOR_COUNT := 8
+const GEN_WORLD_POS := Vector3(-31.0, 0.0, -21.5)
 
 var world: World
 var idx := 0
@@ -21,6 +25,8 @@ var buttons: Array[Button] = []
 var static_sfx: AudioStreamPlayer
 var _burst_tween: Tween
 var _scan_t := 0.0
+var _last_zone_name := ""
+var _obj_panel_style: StyleBoxFlat
 
 
 func bind(w: World) -> void:
@@ -29,6 +35,8 @@ func bind(w: World) -> void:
 		sv.world_3d = world.get_world_3d()
 	if is_inside_tree():
 		_refresh_button_labels()
+		_update_player_tracker()
+		_refresh_objective_ui()
 		_select(idx, false)
 
 
@@ -42,9 +50,11 @@ func _ready() -> void:
 	for i in CAM_COUNT:
 		var b := minimap.find_child("CamBtn%d" % i, true, false) as Button
 		if b:
+			b.focus_mode = Control.FOCUS_ALL
 			b.focus_entered.connect(_select.bind(i))
 			b.pressed.connect(_select.bind(i))
 			buttons[i] = b
+	_wire_button_focus_neighbors()
 
 	static_sfx = AudioStreamPlayer.new()
 	static_sfx.bus = &"SFX"
@@ -56,20 +66,65 @@ func _ready() -> void:
 		sv.world_3d = world.get_world_3d()
 	_refresh_button_labels()
 
+	if objective_panel:
+		var sb := objective_panel.get_theme_stylebox("panel") as StyleBoxFlat
+		if sb:
+			_obj_panel_style = sb.duplicate() as StyleBoxFlat
+			objective_panel.add_theme_stylebox_override("panel", _obj_panel_style)
+
 	Game.camera_toggled.connect(_on_toggle)
 	Game.hour_changed.connect(func(h: int) -> void: clock_label.text = "12 AM" if h == 0 else "%d AM" % h)
 	Game.power_changed.connect(func(p: float) -> void: power_label.text = "DAYA GEDUNG: %d%%" % int(ceilf(p)))
 	Game.door_state_changed.connect(_on_door_state)
-	Game.generator_changed.connect(func(_cd: float, _sab: bool) -> void: _refresh_gen_status())
-	Game.power_out.connect(_refresh_gen_status)
-	Game.power_restored.connect(_refresh_gen_status)
+	Game.generator_changed.connect(func(_cd: float, _sab: bool) -> void:
+		_refresh_gen_status()
+		_refresh_objective_ui())
+	Game.power_out.connect(func() -> void:
+		_refresh_gen_status()
+		_refresh_objective_ui())
+	Game.power_restored.connect(func() -> void:
+		_refresh_gen_status()
+		_refresh_objective_ui())
+	Game.objective_changed.connect(_on_objective_changed)
 
 	clock_label.text = "12 AM"
 	power_label.text = "DAYA GEDUNG: %d%%" % int(ceilf(Game.power))
 	_refresh_gen_status()
 	for did in DOOR_COUNT:
 		_on_door_state(did, Game.door_states.get(did, false))
+	_update_player_tracker()
+	_refresh_objective_ui()
 	_select(idx, false)
+
+
+func _wire_button_focus_neighbors() -> void:
+	# Layout denah:
+	# Atas:   4(SERVER)   1(PIMPINAN)   6(LOUNGE)
+	# Tengah: 5(BARAT)  3(CINCIN)/0(SIDANG)  7(TIMUR)
+	# Bawah:              2(LOBI)
+	var nav := {
+		0: [5, 7, 3, 2], # left, right, top, bottom
+		1: [4, 6, 2, 3],
+		2: [5, 7, 0, 1],
+		3: [4, 6, 1, 0],
+		4: [6, 1, 5, 5],
+		5: [7, 0, 4, 2],
+		6: [1, 4, 7, 7],
+		7: [0, 5, 6, 2],
+	}
+	for i: int in nav:
+		var b := buttons[i]
+		if b == null:
+			continue
+		var dirs: Array = nav[i]
+		if buttons[dirs[0]]:
+			b.focus_neighbor_left = b.get_path_to(buttons[dirs[0]])
+		if buttons[dirs[1]]:
+			b.focus_neighbor_right = b.get_path_to(buttons[dirs[1]])
+		if buttons[dirs[2]]:
+			b.focus_neighbor_top = b.get_path_to(buttons[dirs[2]])
+		if buttons[dirs[3]]:
+			b.focus_neighbor_bottom = b.get_path_to(buttons[dirs[3]])
 
 
 func _refresh_button_labels() -> void:
@@ -83,6 +138,68 @@ func _refresh_button_labels() -> void:
 func _on_door_state(door_id: int, closed_val: bool) -> void:
 	if minimap:
 		minimap.set_door_state(door_id, closed_val)
+	if Game.objective_active and Game.objective_kind == &"door":
+		_refresh_objective_marker()
+
+
+func _on_objective_changed(_title: String, _time_left: float, _active: bool, _failed: bool) -> void:
+	_refresh_objective_ui()
+
+
+func _refresh_objective_ui() -> void:
+	if objective_panel and objective_label:
+		if Game.objective_failed_flag:
+			objective_panel.visible = true
+			objective_label.text = "⚠ OBJEKTIF GAGAL — JOKOWI MENGEJAR!"
+			_set_objective_style(Color(1.0, 0.28, 0.24), Color(0.14, 0.02, 0.02, 0.90))
+		elif Game.objective_active:
+			objective_panel.visible = true
+			var secs := int(ceilf(Game.objective_timer))
+			var loc_hint := ""
+			if Game.objective_kind == &"generator":
+				loc_hint = " • Ruang Server NW"
+			elif Game.objective_kind == &"door":
+				loc_hint = " • Pintu Terdekat"
+			objective_label.text = "◆ TUGAS: %s (%ds)%s" % [Game.objective_title, secs, loc_hint]
+			if secs <= 10:
+				_set_objective_style(Color(1.0, 0.32, 0.25), Color(0.14, 0.03, 0.02, 0.90))
+			elif secs <= 20:
+				_set_objective_style(Color(1.0, 0.72, 0.22), Color(0.10, 0.06, 0.01, 0.88))
+			else:
+				_set_objective_style(Color(1.0, 0.90, 0.34), Color(0.06, 0.05, 0.01, 0.88))
+		elif Game.generator_sabotaged:
+			objective_panel.visible = true
+			objective_label.text = "⚠ DARURAT: Perbaiki Sekring Generator (Ruang Server NW)!"
+			_set_objective_style(Color(1.0, 0.30, 0.24), Color(0.14, 0.02, 0.02, 0.90))
+		else:
+			objective_panel.visible = false
+	_refresh_objective_marker()
+
+
+func _set_objective_style(accent: Color, bg: Color) -> void:
+	if objective_label:
+		objective_label.add_theme_color_override("font_color", accent)
+	if _obj_panel_style:
+		_obj_panel_style.border_color = accent
+		_obj_panel_style.bg_color = bg
+
+
+func _refresh_objective_marker() -> void:
+	if minimap == null:
+		return
+	if Game.generator_sabotaged:
+		minimap.set_objective_marker(true, GEN_WORLD_POS, true)
+		return
+	if Game.objective_active:
+		var urgent := Game.objective_timer <= 10.0
+		if Game.objective_kind == &"generator":
+			minimap.set_objective_marker(true, GEN_WORLD_POS, urgent)
+			return
+		if Game.objective_kind == &"door":
+			var ppos := world.player.global_position if (world != null and world.player != null and is_instance_valid(world.player)) else Vector3(26.5, 0.0, 20.5)
+			minimap.set_objective_marker(true, minimap.get_nearest_open_door_pos(ppos), urgent)
+			return
+	minimap.set_objective_marker(false)
 
 
 func _refresh_gen_status() -> void:
@@ -95,11 +212,13 @@ func _refresh_gen_status() -> void:
 		gen_map_label.text = "⚡ Generator Barat Laut: Cooldown %ds" % int(ceilf(Game.gen_cooldown))
 		gen_map_label.add_theme_color_override("font_color", Color(0.95, 0.85, 0.35))
 	else:
-		gen_map_label.text = "⚡ Generator Barat Laut: Normal  |  ● Biru = Pos Sekuriti"
+		gen_map_label.text = "⚡ Generator Barat Laut: Normal  |  ➤ Cyan = Anda  |  ■ Biru = Pos Sekuriti"
 		gen_map_label.add_theme_color_override("font_color", Color(0.65, 1.0, 0.72))
 
 
 func _on_toggle(open: bool) -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
 	visible = open
 	cam.current = open
 	if sv:
@@ -107,6 +226,8 @@ func _on_toggle(open: bool) -> void:
 	if open:
 		if sv and world and world.is_inside_tree():
 			sv.world_3d = world.get_world_3d()
+		_update_player_tracker()
+		_refresh_objective_ui()
 		_select(idx, true)
 		_focus_active_btn.call_deferred()
 	else:
@@ -158,9 +279,28 @@ func _update_enemy_alert() -> void:
 	alert_label.text = "⚠ ADA WOWOK!" if in_feed else ""
 
 
+func _update_player_tracker() -> void:
+	if minimap == null:
+		return
+	if world == null or world.player == null or not is_instance_valid(world.player):
+		minimap.set_player_pose(Vector3.ZERO, Vector3.FORWARD, false)
+		return
+	var p := world.player
+	var fwd := -p.cam.global_transform.basis.z if p.cam != null else -p.global_transform.basis.z
+	minimap.set_player_pose(p.global_position, fwd, true)
+	if player_zone_label:
+		var zone := ParipurnaMinimap.get_zone_name(p.global_position)
+		if zone != _last_zone_name:
+			_last_zone_name = zone
+			player_zone_label.text = "➤ ANDA: " + zone
+	if Game.objective_active and Game.objective_kind == &"door" and not Game.generator_sabotaged:
+		_refresh_objective_marker()
+
+
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	_update_player_tracker()
 	_scan_t -= delta
 	if _scan_t <= 0.0:
 		_scan_t = 0.25

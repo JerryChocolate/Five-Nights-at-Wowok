@@ -10,6 +10,7 @@ class_name HUD
 @onready var controls_label: Label = %ControlsLabel
 @onready var threat_label: Label = %ThreatLabel
 @onready var gen_label: Label = %GenLabel
+@onready var objective_label: Label = %ObjectiveLabel
 @onready var hidden_label: Label = %HiddenLabel
 @onready var breath_box: VBoxContainer = %BreathBox
 @onready var breath_label: Label = %BreathLabel
@@ -39,6 +40,10 @@ var _breath_fill: StyleBoxFlat
 var _cam_sec := 0.0
 var _blink_t := 0.0
 var _zoom_fade := 0.0
+var _time_overlay: Control
+var _time_big_label: Label
+var _time_tween: Tween
+var _holding_time := false
 
 
 func bind(p: Player) -> void:
@@ -63,6 +68,10 @@ func _ready() -> void:
 		breath_bar.add_theme_stylebox_override("fill", _breath_fill)
 
 	_apply_safe(safe_margin)
+	# Bodycam Horror murni: sembunyikan seluruh HUD selama gameplay (hold [T] untuk melihat jam realtime)
+	if safe_margin:
+		safe_margin.visible = false
+	_build_realtime_clock_overlay()
 
 	Game.hour_changed.connect(_on_hour)
 	Game.night_changed.connect(_on_night)
@@ -77,6 +86,7 @@ func _ready() -> void:
 	Game.hidden_changed.connect(_on_hidden)
 	Game.ammo_changed.connect(_on_ammo)
 	Game.door_count_changed.connect(_on_doors)
+	Game.objective_changed.connect(_on_objective)
 	Game.cam_lens_updated.connect(_on_cam_lens)
 	Game.toast.connect(show_toast)
 
@@ -91,7 +101,77 @@ func _ready() -> void:
 	_on_hidden(Game.is_hidden)
 	_on_ammo(Game.ammo)
 	_on_doors(Game.closed_doors)
+	_on_objective(Game.objective_title, Game.objective_timer, Game.objective_active, Game.objective_failed_flag)
 	_on_cam_lens(0.0, 0.0)
+
+
+func _build_realtime_clock_overlay() -> void:
+	_time_overlay = Control.new()
+	_time_overlay.name = "RealtimeClockOverlay"
+	_time_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_time_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_time_overlay.modulate.a = 0.0
+	_time_overlay.visible = false
+
+	var bg := ColorRect.new()
+	bg.color = Color(0.0, 0.0, 0.0, 0.78)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_time_overlay.add_child(bg)
+
+	_time_big_label = Label.new()
+	_time_big_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_time_big_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_time_big_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_time_big_label.add_theme_font_size_override("font_size", 142)
+	_time_big_label.add_theme_color_override("font_color", Color(0.95, 0.94, 0.91))
+	_time_big_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
+	_time_big_label.add_theme_constant_override("outline_size", 10)
+	_time_big_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_time_big_label.text = "12:00"
+	_time_overlay.add_child(_time_big_label)
+
+	var root_ctrl := get_node_or_null("Root")
+	if root_ctrl:
+		root_ctrl.add_child(_time_overlay)
+	else:
+		add_child(_time_overlay)
+
+
+func _format_realtime_clock() -> String:
+	var frac := clampf(Game.elapsed / maxf(Game.NIGHT_LENGTH, 1.0), 0.0, 1.0)
+	var total_mins := int(floor(frac * 360.0)) # 0..360 menit (12:00 -> 06:00)
+	var h := int(total_mins / 60)
+	var m := total_mins % 60
+	var display_h := 12 if h == 0 else h
+	return "%02d:%02d" % [display_h, m]
+
+
+func _set_time_overlay_shown(show_it: bool) -> void:
+	if _time_overlay == null or show_it == _holding_time:
+		return
+	_holding_time = show_it
+	if _time_tween:
+		_time_tween.kill()
+	if show_it:
+		_time_big_label.text = _format_realtime_clock()
+		_time_overlay.visible = true
+		_time_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_time_tween.tween_property(_time_overlay, "modulate:a", 1.0, 0.22)
+	else:
+		_time_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_time_tween.tween_property(_time_overlay, "modulate:a", 0.0, 0.24)
+		_time_tween.tween_callback(func() -> void:
+			if is_instance_valid(_time_overlay) and not _holding_time:
+				_time_overlay.visible = false)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.physical_keycode == KEY_T and not event.echo:
+		if event.pressed and Game.state == Game.S.PLAYING and not get_tree().paused and not Game.camera_open:
+			_set_time_overlay_shown(true)
+		elif not event.pressed:
+			_set_time_overlay_shown(false)
 
 
 func _on_night(n: int) -> void:
@@ -101,6 +181,27 @@ func _on_night(n: int) -> void:
 	else:
 		night_label.text = "MALAM %d" % n
 		night_label.add_theme_color_override("font_color", Color(0.92, 0.92, 0.92))
+
+
+func _on_objective(title: String, time_left: float, active: bool, failed: bool) -> void:
+	if objective_label == null:
+		return
+	if failed:
+		objective_label.visible = true
+		objective_label.text = "⚠ OBJEKTIF GAGAL — JOKOWI MENGEJAR!"
+		objective_label.add_theme_color_override("font_color", Color(1.0, 0.22, 0.22))
+	elif active:
+		objective_label.visible = true
+		var secs := int(ceilf(time_left))
+		objective_label.text = "📋 TUGAS: %s (%ds)" % [title, secs]
+		if secs <= 10:
+			objective_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.28))
+		elif secs <= 20:
+			objective_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.28))
+		else:
+			objective_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.55))
+	else:
+		objective_label.visible = false
 
 func _on_hour(h: int) -> void:
 	var h_txt := "12 AM" if h == 0 else "%d AM" % h
@@ -136,6 +237,11 @@ func _on_cam_lens(zoom_amount: float, focus_blur: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if _holding_time:
+		if Game.state != Game.S.PLAYING or Game.camera_open or get_tree().paused:
+			_set_time_overlay_shown(false)
+		elif _time_big_label:
+			_time_big_label.text = _format_realtime_clock()
 	_cam_sec += delta
 	_blink_t += delta
 	if _zoom_fade > 0.0 and cam_zoom_label:

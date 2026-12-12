@@ -37,8 +37,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0.28)
 material_override = SubResource("StandardMaterial3D_glow")
 mesh = SubResource("BoxMesh_screen_glow")
 
-[node name="ScreenLight" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0.42)
+[node name="ScreenLight" type="SpotLight3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 0.984808, -0.173648, 0, -0.173648, -0.984808, 0, 0.08, 0.32)
 light_color = Color(0.25, 0.95, 0.58, 1)
-light_energy = 0.45
-omni_range = 2.6
+light_energy = 0.55
+light_specular = 0.2
+spot_range = 1.85
+spot_attenuation = 1.6
+spot_angle = 54.0
+spot_angle_attenuation = 1.3

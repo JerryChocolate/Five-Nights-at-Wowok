@@ -6,6 +6,7 @@ class_name Player
 ## - Inersia tangan senter (`Flashlight` & `FlashlightHand` menyusul putaran kepala secara pegas halus)
 ## - Zoom optik camcorder 1.8x (Klik Kanan / LT) lengkap suara servo lensa & efek autofocus hunt
 
+const PropShaderUtil := preload("res://scripts/prop_shader_util.gd")
 const GRAVITY := 20.0
 const HEAD_STAND := 1.62
 const HEAD_CROUCH := 1.0
@@ -20,7 +21,8 @@ const SPRINT_FOV := 83.5
 @export var crouch_speed: float = 1.5
 
 @export_group("Equipment & Custom Model")
-@export var flashlight_energy: float = 4.0
+@export var flashlight_energy: float = 5.2
+@export var flashlight_spill_energy: float = 0.85
 @export var start_with_gun: bool = false
 @export var custom_gun_model: PackedScene
 
@@ -34,6 +36,7 @@ const SPRINT_FOV := 83.5
 @onready var shake_pivot: Node3D = %ShakePivot
 @onready var cam: Camera3D = %Camera3D
 @onready var light: SpotLight3D = %Flashlight
+@onready var light_spill: SpotLight3D = %FlashlightSpill
 @onready var flashlight_hand: Node3D = %FlashlightHand
 @onready var ray: RayCast3D = %InteractRay
 @onready var gun: Node3D = %Gun
@@ -80,6 +83,11 @@ var _focus_hunt := 0.0
 var _last_lens_sent := Vector2(-1.0, -1.0)
 var _light_base_pos := Vector3.ZERO
 var _light_base_rot := Vector3.ZERO
+var _light_base_color := Color(1.0, 0.94, 0.80, 1.0)
+var _flash_voltage := 1.0
+var _flash_dip_rem := 0.0
+var _flash_dip_level := 1.0
+var _flash_dip_cd := 1.4
 var _hand_base_pos := Vector3.ZERO
 var _hand_base_rot := Vector3.ZERO
 var _last_prompt := "<none>"
@@ -101,11 +109,29 @@ func _ready() -> void:
 		_hand_base_rot = flashlight_hand.rotation
 	if RenderingServer.get_current_rendering_method() != "forward_plus":
 		light.shadow_enabled = false
+	_light_base_color = light.light_color
 	light.light_energy = flashlight_energy
+	if light_spill:
+		light_spill.light_energy = flashlight_spill_energy
 	if custom_gun_model != null:
 		for ch in gun.get_children():
 			ch.queue_free()
 		gun.add_child(custom_gun_model.instantiate())
+
+	var viewmodel_opts := {
+		"grime_strength": 0.20,
+		"dust_strength": 0.06,
+		"grime_scale": 5.5,
+		"floor_ao_strength": 0.0,
+		"under_ao_strength": 0.0,
+		"desaturate_amount": 0.08,
+		"min_roughness": 0.26,
+		"max_metallic": 0.32,
+	}
+	PropShaderUtil.apply_to_subtree(flashlight_hand, viewmodel_opts)
+	PropShaderUtil.apply_to_subtree(gun, viewmodel_opts)
+	_disable_viewmodel_shadows(flashlight_hand)
+	_disable_viewmodel_shadows(gun)
 
 	sfx = AudioStreamPlayer.new()
 	sfx.bus = &"SFX"
@@ -181,6 +207,15 @@ func _ready() -> void:
 	Game.force_unhide.connect(_on_force_unhide)
 	if start_with_gun:
 		_arm.call_deferred()
+
+
+func _disable_viewmodel_shadows(node: Node) -> void:
+	if node == null:
+		return
+	if node is MeshInstance3D:
+		(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for ch in node.get_children():
+		_disable_viewmodel_shadows(ch)
 
 
 func add_trauma(amount: float) -> void:
@@ -287,10 +322,8 @@ func _process(delta: float) -> void:
 			if Game.battery <= 0.0:
 				_set_flashlight(false)
 				Game.toast.emit("Baterai senter habis")
-			elif (Game.threat == 2 and randf() < 0.25) or (Game.night >= Game.SECRET_NIGHT and randf() < 0.06):
-				light.light_energy = randf_range(0.15, flashlight_energy)
 			else:
-				light.light_energy = flashlight_energy
+				_update_flashlight_dynamics(delta)
 		_update_prompt()
 	else:
 		_zooming = false
@@ -394,10 +427,10 @@ func _update_handheld_and_shake(delta: float) -> void:
 
 	# 4. Inersia Pegas Tangan Senter (sorot senter sedikit menyusul gerakan kamera & ikut berayun langkah)
 	var sway_target := Vector2(
-		clampf(-_look_vel.x * 0.055, -0.16, 0.16),
-		clampf(_look_vel.y * 0.048, -0.13, 0.13)
+		clampf(-_look_vel.x * 0.065, -0.19, 0.19),
+		clampf(_look_vel.y * 0.056, -0.15, 0.15)
 	)
-	_hand_sway = _hand_sway.lerp(sway_target, 1.0 - exp(-11.5 * real_dt))
+	_hand_sway = _hand_sway.lerp(sway_target, 1.0 - exp(-9.5 * real_dt))
 	var hand_bob_ofs := Vector3(
 		cos(_bob * 0.5) * 0.014 * step_amp + _hand_sway.x * 0.09,
 		sin(_bob) * 0.016 * step_amp - _step_kick * 0.014 - absf(_hand_sway.x) * 0.02,
@@ -554,10 +587,41 @@ func _toggle_flashlight() -> void:
 	click_sfx.play()
 	_set_flashlight(not flashlight_on)
 
+func _update_flashlight_dynamics(delta: float) -> void:
+	var low_bat := clampf((25.0 - Game.battery) / 25.0, 0.0, 1.0)
+	var threat_factor := 1.0 if Game.threat >= 2 else (0.35 if Game.threat == 1 else 0.0)
+	if Game.night >= Game.SECRET_NIGHT:
+		threat_factor = maxf(threat_factor, 0.45)
+
+	# Getaran filamen halus saat baterai mulai lemah atau ancaman tinggi
+	var ripple := 1.0 + sin(_handheld_t * 27.0) * (0.012 + low_bat * 0.035 + threat_factor * 0.025)
+	if _flash_dip_rem > 0.0:
+		_flash_dip_rem = maxf(0.0, _flash_dip_rem - delta)
+		if _flash_dip_rem <= 0.0:
+			_flash_dip_level = 1.0
+	elif low_bat > 0.05 or threat_factor > 0.2:
+		_flash_dip_cd -= delta * (1.0 + low_bat * 3.8 + threat_factor * 4.2)
+		if _flash_dip_cd <= 0.0:
+			_flash_dip_rem = randf_range(0.035, 0.13)
+			_flash_dip_level = randf_range(0.10, 0.48 if threat_factor > 0.5 else 0.62)
+			_flash_dip_cd = randf_range(0.12, 0.55) if randf() < 0.35 else randf_range(0.85, 2.8)
+
+	var target_v := clampf((1.0 - low_bat * 0.24) * ripple * (_flash_dip_level if _flash_dip_rem > 0.0 else 1.0), 0.08, 1.06)
+	_flash_voltage = lerpf(_flash_voltage, target_v, 1.0 - exp(-28.0 * delta))
+	light.light_energy = flashlight_energy * _flash_voltage
+	# Saat baterai menipis, warna bohlam pijar sedikit lebih hangat/amber
+	light.light_color = _light_base_color.lerp(Color(1.0, 0.78, 0.48, 1.0), low_bat * 0.45)
+	if light_spill:
+		light_spill.light_energy = flashlight_spill_energy * _flash_voltage
+		light_spill.light_color = light.light_color
+
+
 func _set_flashlight(on: bool) -> void:
 	flashlight_on = on
 	Game.flashlight_on = on
 	light.visible = on
+	if light_spill:
+		light_spill.visible = on
 	if flashlight_hand:
 		flashlight_hand.visible = on
 

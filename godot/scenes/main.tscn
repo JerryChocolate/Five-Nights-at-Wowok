@@ -12,11 +12,16 @@ shader = ExtResource("6")
 shader_parameter/intensity = 0.0
 shader_parameter/zoom_amount = 0.0
 shader_parameter/focus_blur = 0.0
-shader_parameter/base_distortion = 0.115
-shader_parameter/base_aberration = 0.0042
-shader_parameter/vignette_strength = 0.44
-shader_parameter/scanline_strength = 0.048
-shader_parameter/vhs_bleed = 0.0024
+shader_parameter/base_distortion = 0.135
+shader_parameter/base_aberration = 0.0056
+shader_parameter/vignette_strength = 0.58
+shader_parameter/scanline_strength = 0.072
+shader_parameter/vhs_bleed = 0.0042
+shader_parameter/analog_softness = 0.72
+shader_parameter/chroma_smear = 1.15
+shader_parameter/shadow_crush = 0.52
+shader_parameter/lowlight_gain = 0.88
+shader_parameter/halation_strength = 0.36
 
 [node name="Main" type="Node"]
 process_mode = 3

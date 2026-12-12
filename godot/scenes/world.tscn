@@ -1,15 +1,15 @@
 [gd_scene format=3 uid="uid://cr7tqbgi7fcru"]
 
 [ext_resource type="Script" uid="uid://ckdcvqt7eouex" path="res://scripts/world.gd" id="1_world"]
-[ext_resource type="Texture2D" uid="uid://dyfpkd24eemf4" path="res://assets/tex/floor_diff.jpg" id="2_fdiff"]
-[ext_resource type="Texture2D" uid="uid://d3dvxwyqeg0b7" path="res://assets/tex/floor_nor.jpg" id="3_fnor"]
-[ext_resource type="Texture2D" uid="uid://cbfbwfxdgg8h7" path="res://assets/tex/floor_rough.jpg" id="4_frough"]
+[ext_resource type="Texture2D" uid="uid://cynemxc1w0osy" path="res://assets/tex/floor_checkered_diff.png" id="2_fdiff"]
+[ext_resource type="Texture2D" uid="uid://c4bqvlx88f0vg" path="res://assets/tex/floor_checkered_nor.png" id="3_fnor"]
+[ext_resource type="Texture2D" uid="uid://dmstm5awutwou" path="res://assets/tex/floor_checkered_rough.png" id="4_frough"]
 [ext_resource type="Texture2D" uid="uid://breq1xwxqgtuh" path="res://assets/tex/ceil_diff.jpg" id="5_cdiff"]
 [ext_resource type="Texture2D" uid="uid://o64h4f4he3k" path="res://assets/tex/ceil_nor.jpg" id="6_cnor"]
 [ext_resource type="Texture2D" uid="uid://cuakhv7m5gtc0" path="res://assets/tex/ceil_rough.jpg" id="7_crough"]
-[ext_resource type="Texture2D" uid="uid://dhgsn3o0xt7kn" path="res://assets/tex/wall_diff.jpg" id="8_wdiff"]
-[ext_resource type="Texture2D" uid="uid://cl3ntokbbdgdp" path="res://assets/tex/wall_nor.jpg" id="9_wnor"]
-[ext_resource type="Texture2D" uid="uid://bw7hdwq6ngvm7" path="res://assets/tex/wall_rough.jpg" id="10_wrough"]
+[ext_resource type="Texture2D" uid="uid://hhprmtga20qm" path="res://assets/tex/wall_diff.webp" id="8_wdiff"]
+[ext_resource type="Texture2D" uid="uid://c44bv64w70l4i" path="res://assets/tex/wall_nor.webp" id="9_wnor"]
+[ext_resource type="Texture2D" uid="uid://ctqjiigf0rb5r" path="res://assets/tex/wall_rough.webp" id="10_wrough"]
 [ext_resource type="Texture2D" uid="uid://bdygp7b6ry3uv" path="res://assets/tex/metal_diff.jpg" id="11_mdiff"]
 [ext_resource type="Texture2D" uid="uid://bt07b7eyvjewi" path="res://assets/tex/metal_nor.jpg" id="12_mnor"]
 [ext_resource type="Texture2D" uid="uid://wvs4s7xwyw7h" path="res://assets/tex/metal_rough.jpg" id="13_mrough"]
@@ -27,30 +27,33 @@
 [ext_resource type="PackedScene" path="res://scenes/props/generator.tscn" id="26_gen"]
 [ext_resource type="PackedScene" path="res://scenes/props/battery.tscn" id="27_bat"]
 [ext_resource type="PackedScene" uid="uid://buvuwixj7pcjq" path="res://assets/models/cctv_camera.glb" id="28_cctv"]
-[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="29_player"]
-[ext_resource type="PackedScene" path="res://scenes/enemy.tscn" id="31_enemy"]
+[ext_resource type="PackedScene" uid="uid://diehi7ao2u6bv" path="res://scenes/player.tscn" id="29_player"]
+[ext_resource type="PackedScene" uid="uid://68xrg8nwkwwe" path="res://scenes/enemy.tscn" id="31_enemy"]
 [ext_resource type="Shader" uid="uid://b5upu6t0yof7l" path="res://shaders/palace_marble.gdshader" id="33_sh_marble"]
 [ext_resource type="Shader" uid="uid://dol7sedxy32a" path="res://shaders/wall_architectural.gdshader" id="34_sh_wall"]
 [ext_resource type="Shader" uid="uid://ccud84yn2auec" path="res://shaders/light_shaft.gdshader" id="35_sh_shaft"]
+[ext_resource type="Texture2D" uid="uid://mmtwypwh5mea" path="res://assets/tex/floor_checkered_ao.png" id="36_fao"]
 
 [sub_resource type="Environment" id="Environment_env_1"]
 background_mode = 1
-background_color = Color(0.02, 0.028, 0.045, 1)
+background_color = Color(0.008, 0.012, 0.02, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.17, 0.2, 0.26, 1)
-ambient_light_energy = 0.92
+ambient_light_color = Color(0.11, 0.135, 0.18, 1)
+ambient_light_energy = 0.2
 tonemap_mode = 4
+tonemap_exposure = 1.08
 glow_enabled = true
-glow_intensity = 0.36
-glow_bloom = 0.08
+glow_intensity = 0.42
+glow_bloom = 0.06
+glow_hdr_threshold = 1.1
 fog_enabled = true
-fog_light_color = Color(0.045, 0.06, 0.085, 1)
-fog_density = 0.0085
+fog_light_color = Color(0.02, 0.028, 0.042, 1)
+fog_density = 0.011
 volumetric_fog_density = 0.008
 volumetric_fog_albedo = Color(0.7, 0.75, 0.82, 1)
 adjustment_enabled = true
-adjustment_contrast = 1.09
-adjustment_saturation = 0.94
+adjustment_contrast = 1.14
+adjustment_saturation = 0.92
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bs_25"]
 size = Vector3(72, 0.2, 62)
@@ -61,12 +64,15 @@ shader = ExtResource("33_sh_marble")
 shader_parameter/tex_albedo = ExtResource("2_fdiff")
 shader_parameter/tex_normal = ExtResource("3_fnor")
 shader_parameter/tex_rough = ExtResource("4_frough")
-shader_parameter/base_tint = Color(0.34, 0.36, 0.4, 1)
-shader_parameter/vein_tint = Color(0.66, 0.61, 0.52, 1)
-shader_parameter/env_sheen_color = Color(0.2, 0.26, 0.35, 1)
-shader_parameter/tile_size = 2.2
-shader_parameter/gloss_roughness = 0.13
-shader_parameter/env_reflect_strength = 0.72
+shader_parameter/tex_ao = ExtResource("36_fao")
+shader_parameter/base_tint = Color(1, 1, 1, 1)
+shader_parameter/vein_tint = Color(0.56, 0.52, 0.45, 1)
+shader_parameter/env_sheen_color = Color(0, 0, 0, 1)
+shader_parameter/tile_size = 0.4
+shader_parameter/gloss_roughness = 0.36
+shader_parameter/env_reflect_strength = 0.0
+shader_parameter/dust_amount = 0.22
+shader_parameter/normal_strength = 1.0
 
 [sub_resource type="BoxMesh" id="BoxMesh_bm_26"]
 size = Vector3(33, 0.1, 33)
@@ -1190,6 +1196,7 @@ shape = SubResource("BoxShape3D_bs_49")
 
 [node name="Glass" type="MeshInstance3D" parent="Architecture/Walls/Out_NorthVIP_Win1" unique_id=39133093]
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_50")
 
 [node name="Out_NorthVIP_S2" type="StaticBody3D" parent="Architecture/Walls" unique_id=525030143]
@@ -1237,6 +1244,7 @@ shape = SubResource("BoxShape3D_bs_49")
 
 [node name="Glass" type="MeshInstance3D" parent="Architecture/Walls/Out_NorthVIP_Win3" unique_id=232744810]
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_50")
 
 [node name="Out_NorthVIP_End" type="StaticBody3D" parent="Architecture/Walls" unique_id=137030554]
@@ -1340,6 +1348,7 @@ shape = SubResource("BoxShape3D_bs_67")
 
 [node name="Glass" type="MeshInstance3D" parent="Architecture/Walls/Out_NE_Win1" unique_id=337780939]
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_68")
 
 [node name="Out_NE_End" type="StaticBody3D" parent="Architecture/Walls" unique_id=1915304709]
@@ -1401,6 +1410,7 @@ shape = SubResource("BoxShape3D_bs_79")
 
 [node name="Glass" type="MeshInstance3D" parent="Architecture/Walls/Out_West_Win1" unique_id=2085569212]
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_80")
 
 [node name="Out_West_End" type="StaticBody3D" parent="Architecture/Walls" unique_id=2059379491]
@@ -1462,6 +1472,7 @@ shape = SubResource("BoxShape3D_bs_79")
 
 [node name="Glass" type="MeshInstance3D" parent="Architecture/Walls/Out_East_Win1" unique_id=43885420]
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_80")
 
 [node name="Out_East_S2" type="StaticBody3D" parent="Architecture/Walls" unique_id=1025046977]
@@ -1509,6 +1520,7 @@ shape = SubResource("BoxShape3D_bs_88")
 
 [node name="Glass" type="MeshInstance3D" parent="Architecture/Walls/Out_East_Win3" unique_id=1897945187]
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_89")
 
 [node name="Out_East_End" type="StaticBody3D" parent="Architecture/Walls" unique_id=868972880]
@@ -1584,6 +1596,7 @@ shape = SubResource("BoxShape3D_bs_98")
 
 [node name="Glass" type="MeshInstance3D" parent="Architecture/Walls/Out_SE_Win1" unique_id=1739640822]
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_99")
 
 [node name="Out_SE_End" type="StaticBody3D" parent="Architecture/Walls" unique_id=147474129]
@@ -1673,6 +1686,7 @@ shape = SubResource("BoxShape3D_bs_107")
 
 [node name="Glass" type="MeshInstance3D" parent="Architecture/Walls/Out_SouthGarudaGlass_Win1" unique_id=1736733285]
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_108")
 
 [node name="Out_SouthGarudaGlass_S2" type="StaticBody3D" parent="Architecture/Walls" unique_id=497750047]
@@ -1717,6 +1731,7 @@ shape = SubResource("BoxShape3D_bs_115")
 
 [node name="Glass" type="MeshInstance3D" parent="Architecture/Walls/Out_SouthGarudaGlass_Win3" unique_id=1605588349]
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_116")
 
 [node name="Out_SouthGarudaGlass_S4" type="StaticBody3D" parent="Architecture/Walls" unique_id=1485705895]
@@ -1761,6 +1776,7 @@ shape = SubResource("BoxShape3D_bs_107")
 
 [node name="Glass" type="MeshInstance3D" parent="Architecture/Walls/Out_SouthGarudaGlass_Win5" unique_id=1510427393]
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_108")
 
 [node name="Out_SouthGarudaGlass_End" type="StaticBody3D" parent="Architecture/Walls" unique_id=1758803100]
@@ -1850,6 +1866,7 @@ shape = SubResource("BoxShape3D_bs_127")
 
 [node name="Glass" type="MeshInstance3D" parent="Architecture/Walls/Ring_North_Win1" unique_id=1380041195]
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_128")
 
 [node name="Ring_North_S2" type="StaticBody3D" parent="Architecture/Walls" unique_id=273644248]
@@ -1922,6 +1939,7 @@ shape = SubResource("BoxShape3D_bs_127")
 
 [node name="Glass" type="MeshInstance3D" parent="Architecture/Walls/Ring_North_Win5" unique_id=142456423]
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_128")
 
 [node name="Ring_North_End" type="StaticBody3D" parent="Architecture/Walls" unique_id=894364363]
@@ -2403,6 +2421,7 @@ shape = SubResource("BoxShape3D_bs_174")
 
 [node name="Glass" type="MeshInstance3D" parent="Architecture/Walls/MidW_NorthSpine_Win1" unique_id=1162369230]
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_175")
 
 [node name="MidW_NorthSpine_End" type="StaticBody3D" parent="Architecture/Walls" unique_id=2019750839]
@@ -2464,6 +2483,7 @@ shape = SubResource("BoxShape3D_bs_174")
 
 [node name="Glass" type="MeshInstance3D" parent="Architecture/Walls/MidW_SouthSpine_Win1" unique_id=817467918]
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_175")
 
 [node name="MidW_SouthSpine_End" type="StaticBody3D" parent="Architecture/Walls" unique_id=1026817370]
@@ -2661,6 +2681,7 @@ shape = SubResource("BoxShape3D_bs_191")
 
 [node name="Glass" type="MeshInstance3D" parent="Architecture/Walls/SE_SecurityWall_Win3" unique_id=912132715]
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_192")
 
 [node name="SE_SecurityWall_End" type="StaticBody3D" parent="Architecture/Walls" unique_id=345136375]
@@ -2722,6 +2743,7 @@ shape = SubResource("BoxShape3D_bs_174")
 
 [node name="Glass" type="MeshInstance3D" parent="Architecture/Walls/MidE_NorthSpine_Win1" unique_id=1377752067]
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_175")
 
 [node name="MidE_NorthSpine_End" type="StaticBody3D" parent="Architecture/Walls" unique_id=508167087]
@@ -2783,6 +2805,7 @@ shape = SubResource("BoxShape3D_bs_174")
 
 [node name="Glass" type="MeshInstance3D" parent="Architecture/Walls/MidE_SouthSpine_Win1" unique_id=848908041]
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_175")
 
 [node name="MidE_SouthSpine_End" type="StaticBody3D" parent="Architecture/Walls" unique_id=304887796]
@@ -2893,13 +2916,17 @@ mesh = SubResource("BoxMesh_bm_197")
 [node name="RotSeg_01" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=1278027028]
 transform = Transform3D(0.25882, 0, 0.96593, 0, 1, 0, -0.96593, 0, 0.25882, 11.10815, 4.9, 2.97642)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_01" unique_id=1325929412]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_01" unique_id=1319020713]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_01" unique_id=32827230]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_01" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=1592204542]
 transform = Transform3D(0.25882, 0, 0.96593, 0, 1, 0, -0.96593, 0, 0.25882, 11.10815, 2.2, 2.97642)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -2907,16 +2934,21 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotSeg_02" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=1136884127]
 transform = Transform3D(0.5, 0, 0.86603, 0, 1, 0, -0.86603, 0, 0.5, 9.95929, 4.9, 5.75)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_02" unique_id=830457389]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_02" unique_id=2101681240]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_02" unique_id=34653717]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_02" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=831708604]
 transform = Transform3D(0.5, 0, 0.86603, 0, 1, 0, -0.86603, 0, 0.5, 9.95929, 2.2, 5.75)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -2924,16 +2956,21 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotSeg_03" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=698249900]
 transform = Transform3D(0.70711, 0, 0.70711, 0, 1, 0, -0.70711, 0, 0.70711, 8.13173, 4.9, 8.13173)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_03" unique_id=1056846544]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_03" unique_id=30812885]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_03" unique_id=261450718]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_03" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=1495325392]
 transform = Transform3D(0.70711, 0, 0.70711, 0, 1, 0, -0.70711, 0, 0.70711, 8.13173, 2.2, 8.13173)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -2941,16 +2978,21 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotSeg_04" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=1609884481]
 transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, 5.75, 4.9, 9.95929)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_04" unique_id=40181480]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_04" unique_id=1000476384]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_04" unique_id=1424344247]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_04" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=1917181975]
 transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, 5.75, 2.2, 9.95929)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -2958,16 +3000,21 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotSeg_05" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=492081880]
 transform = Transform3D(0.96593, 0, 0.25882, 0, 1, 0, -0.25882, 0, 0.96593, 2.97642, 4.9, 11.10815)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_05" unique_id=573791029]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_05" unique_id=42772201]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_05" unique_id=1194923243]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_05" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=1364932039]
 transform = Transform3D(0.96593, 0, 0.25882, 0, 1, 0, -0.25882, 0, 0.96593, 2.97642, 2.2, 11.10815)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -2975,6 +3022,7 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotSouth_JambL" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=1854282413]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.342, 4.9, 11.5)
 collision_mask = 0
@@ -3011,13 +3059,17 @@ mesh = SubResource("BoxMesh_bm_205")
 [node name="RotSeg_07" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=362503680]
 transform = Transform3D(0.96593, 0, -0.25882, 0, 1, 0, 0.25882, 0, 0.96593, -2.97642, 4.9, 11.10815)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_07" unique_id=94160663]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_07" unique_id=373364935]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_07" unique_id=557986108]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_07" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=199704175]
 transform = Transform3D(0.96593, 0, -0.25882, 0, 1, 0, 0.25882, 0, 0.96593, -2.97642, 2.2, 11.10815)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -3025,16 +3077,21 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotSeg_08" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=290277328]
 transform = Transform3D(0.86603, 0, -0.5, 0, 1, 0, 0.5, 0, 0.86603, -5.75, 4.9, 9.95929)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_08" unique_id=879603488]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_08" unique_id=1879691739]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_08" unique_id=1989635448]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_08" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=1242534252]
 transform = Transform3D(0.86603, 0, -0.5, 0, 1, 0, 0.5, 0, 0.86603, -5.75, 2.2, 9.95929)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -3042,16 +3099,21 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotSeg_09" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=37564884]
 transform = Transform3D(0.70711, 0, -0.70711, 0, 1, 0, 0.70711, 0, 0.70711, -8.13173, 4.9, 8.13173)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_09" unique_id=637064137]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_09" unique_id=146205312]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_09" unique_id=22184359]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_09" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=1933621504]
 transform = Transform3D(0.70711, 0, -0.70711, 0, 1, 0, 0.70711, 0, 0.70711, -8.13173, 2.2, 8.13173)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -3059,16 +3121,21 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotSeg_10" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=1623056833]
 transform = Transform3D(0.5, 0, -0.86603, 0, 1, 0, 0.86603, 0, 0.5, -9.95929, 4.9, 5.75)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_10" unique_id=524317948]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_10" unique_id=797572725]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_10" unique_id=1870886761]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_10" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=413682299]
 transform = Transform3D(0.5, 0, -0.86603, 0, 1, 0, 0.86603, 0, 0.5, -9.95929, 2.2, 5.75)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -3076,16 +3143,21 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotSeg_11" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=1002775035]
 transform = Transform3D(0.25882, 0, -0.96593, 0, 1, 0, 0.96593, 0, 0.25882, -11.10815, 4.9, 2.97642)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_11" unique_id=1449271362]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_11" unique_id=2126489021]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_11" unique_id=157301511]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_11" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=1579011740]
 transform = Transform3D(0.25882, 0, -0.96593, 0, 1, 0, 0.96593, 0, 0.25882, -11.10815, 2.2, 2.97642)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -3093,6 +3165,7 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotWest_ArchLintel" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=43336554]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -11.5, 6.6, 0)
 collision_mask = 0
@@ -3107,13 +3180,17 @@ mesh = SubResource("BoxMesh_bm_197")
 [node name="RotSeg_13" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=2033266592]
 transform = Transform3D(-0.25882, 0, -0.96593, 0, 1, 0, 0.96593, 0, -0.25882, -11.10815, 4.9, -2.97642)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_13" unique_id=1124132051]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_13" unique_id=1650463424]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_13" unique_id=882316289]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_13" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=1029333269]
 transform = Transform3D(-0.25882, 0, -0.96593, 0, 1, 0, 0.96593, 0, -0.25882, -11.10815, 2.2, -2.97642)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -3121,16 +3198,21 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotSeg_14" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=1428353700]
 transform = Transform3D(-0.5, 0, -0.86603, 0, 1, 0, 0.86603, 0, -0.5, -9.95929, 4.9, -5.75)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_14" unique_id=1514131298]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_14" unique_id=1691762443]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_14" unique_id=572743411]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_14" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=1107173910]
 transform = Transform3D(-0.5, 0, -0.86603, 0, 1, 0, 0.86603, 0, -0.5, -9.95929, 2.2, -5.75)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -3138,16 +3220,21 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotSeg_15" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=783443243]
 transform = Transform3D(-0.70711, 0, -0.70711, 0, 1, 0, 0.70711, 0, -0.70711, -8.13173, 4.9, -8.13173)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_15" unique_id=1893385274]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_15" unique_id=1482759764]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_15" unique_id=1594821458]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_15" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=1078086922]
 transform = Transform3D(-0.70711, 0, -0.70711, 0, 1, 0, 0.70711, 0, -0.70711, -8.13173, 2.2, -8.13173)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -3155,16 +3242,21 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotSeg_16" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=921972121]
 transform = Transform3D(-0.86603, 0, -0.5, 0, 1, 0, 0.5, 0, -0.86603, -5.75, 4.9, -9.95929)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_16" unique_id=687273737]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_16" unique_id=453199934]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_16" unique_id=1792662900]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_16" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=1795218952]
 transform = Transform3D(-0.86603, 0, -0.5, 0, 1, 0, 0.5, 0, -0.86603, -5.75, 2.2, -9.95929)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -3172,16 +3264,21 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotSeg_17" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=159007937]
 transform = Transform3D(-0.96593, 0, -0.25882, 0, 1, 0, 0.25882, 0, -0.96593, -2.97642, 4.9, -11.10815)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_17" unique_id=197955358]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_17" unique_id=1578472108]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_17" unique_id=1197221924]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_17" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=1230678188]
 transform = Transform3D(-0.96593, 0, -0.25882, 0, 1, 0, 0.25882, 0, -0.96593, -2.97642, 2.2, -11.10815)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -3189,6 +3286,7 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotNorth_JambL" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=2045023616]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.342, 4.9, -11.5)
 collision_mask = 0
@@ -3225,13 +3323,17 @@ mesh = SubResource("BoxMesh_bm_205")
 [node name="RotSeg_19" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=353818709]
 transform = Transform3D(-0.96593, 0, 0.25882, 0, 1, 0, -0.25882, 0, -0.96593, 2.97642, 4.9, -11.10815)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_19" unique_id=999214261]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_19" unique_id=887603195]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_19" unique_id=84556112]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_19" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=747830827]
 transform = Transform3D(-0.96593, 0, 0.25882, 0, 1, 0, -0.25882, 0, -0.96593, 2.97642, 2.2, -11.10815)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -3239,16 +3341,21 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotSeg_20" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=1438221662]
 transform = Transform3D(-0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, -0.86603, 5.75, 4.9, -9.95929)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_20" unique_id=2087278031]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_20" unique_id=697800362]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_20" unique_id=165789008]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_20" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=777409806]
 transform = Transform3D(-0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, -0.86603, 5.75, 2.2, -9.95929)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -3256,16 +3363,21 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotSeg_21" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=226395620]
 transform = Transform3D(-0.70711, 0, 0.70711, 0, 1, 0, -0.70711, 0, -0.70711, 8.13173, 4.9, -8.13173)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_21" unique_id=1459558240]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_21" unique_id=1424525973]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_21" unique_id=475301711]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_21" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=1010063782]
 transform = Transform3D(-0.70711, 0, 0.70711, 0, 1, 0, -0.70711, 0, -0.70711, 8.13173, 2.2, -8.13173)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -3273,16 +3385,21 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotSeg_22" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=832168150]
 transform = Transform3D(-0.5, 0, 0.86603, 0, 1, 0, -0.86603, 0, -0.5, 9.95929, 4.9, -5.75)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_22" unique_id=864745066]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_22" unique_id=1270959940]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_22" unique_id=1954468071]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_22" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=2053426551]
 transform = Transform3D(-0.5, 0, 0.86603, 0, 1, 0, -0.86603, 0, -0.5, 9.95929, 2.2, -5.75)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -3290,16 +3407,21 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RotSeg_23" type="StaticBody3D" parent="Architecture/Rotunda" unique_id=2079073207]
 transform = Transform3D(-0.25882, 0, 0.96593, 0, 1, 0, -0.96593, 0, -0.25882, 11.10815, 4.9, -2.97642)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Architecture/Rotunda/RotSeg_23" unique_id=2113383903]
 shape = SubResource("BoxShape3D_bs_198")
+
 [node name="Mesh" type="MeshInstance3D" parent="Architecture/Rotunda/RotSeg_23" unique_id=347638599]
 material_override = SubResource("ShaderMaterial_rotunda_wood_4")
 mesh = SubResource("BoxMesh_bm_199")
+
 [node name="Occ" type="OccluderInstance3D" parent="Architecture/Rotunda/RotSeg_23" unique_id=845393540]
 occluder = SubResource("BoxOccluder3D_bo_200")
+
 [node name="RotRib_23" type="MeshInstance3D" parent="Architecture/Rotunda" unique_id=1241575950]
 transform = Transform3D(-0.25882, 0, 0.96593, 0, 1, 0, -0.96593, 0, -0.25882, 11.10815, 2.2, -2.97642)
 material_override = SubResource("StandardMaterial3D_gold_12")
@@ -3307,6 +3429,7 @@ visibility_range_end = 38.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_201")
+
 [node name="RingPlanters" type="Node3D" parent="Architecture" unique_id=485989424]
 
 [node name="Planter_NW" type="Node3D" parent="Architecture/RingPlanters" unique_id=744839659]
@@ -3351,6 +3474,7 @@ mesh = SubResource("BoxMesh_bm_210")
 [node name="GlassEnclosure" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_NW" unique_id=774103029]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, 0)
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_211")
 
 [node name="Planter_NE" type="Node3D" parent="Architecture/RingPlanters" unique_id=1293858640]
@@ -3395,6 +3519,7 @@ mesh = SubResource("BoxMesh_bm_210")
 [node name="GlassEnclosure" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_NE" unique_id=1771199121]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, 0)
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_211")
 
 [node name="Planter_SW" type="Node3D" parent="Architecture/RingPlanters" unique_id=487183820]
@@ -3439,6 +3564,7 @@ mesh = SubResource("BoxMesh_bm_210")
 [node name="GlassEnclosure" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_SW" unique_id=1230527713]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, 0)
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_211")
 
 [node name="Planter_SE" type="Node3D" parent="Architecture/RingPlanters" unique_id=18168175]
@@ -3483,6 +3609,7 @@ mesh = SubResource("BoxMesh_bm_210")
 [node name="GlassEnclosure" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_SE" unique_id=1525109245]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, 0)
 material_override = SubResource("StandardMaterial3D_glass_13")
+cast_shadow = 0
 mesh = SubResource("BoxMesh_bm_211")
 
 [node name="BlockedStairwells" type="Node3D" parent="Architecture" unique_id=1469531704]
@@ -4085,6 +4212,7 @@ font_size = 52
 
 [node name="Sign_Sekuriti_W" type="Node3D" parent="Architecture/Signage" unique_id=679399377]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 16.25, 3.05, 20.8)
+
 [node name="Plate" type="MeshInstance3D" parent="Architecture/Signage/Sign_Sekuriti_W" unique_id=1527522146]
 material_override = SubResource("StandardMaterial3D_metal_15")
 visibility_range_end = 36.0
@@ -4192,6 +4320,7 @@ font_size = 52
 
 [node name="Sign_Arrow_Gen_Ring" type="Node3D" parent="Architecture/Signage" unique_id=1937461545]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -16.25, 3.7, -5.5)
+
 [node name="Plate" type="MeshInstance3D" parent="Architecture/Signage/Sign_Arrow_Gen_Ring" unique_id=2076710197]
 material_override = SubResource("StandardMaterial3D_metal_15")
 visibility_range_end = 36.0
@@ -4371,7 +4500,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_240")
 
 [node name="ExtLight_0" type="SpotLight3D" parent="Exterior" unique_id=605566965]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -9, 3.4, 36.5)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -9, 3.4, 36.5)
 light_color = Color(1, 0.78, 0.45, 1)
 light_energy = 1.6
 spot_range = 8.5
@@ -4395,7 +4524,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_240")
 
 [node name="ExtLight_1" type="SpotLight3D" parent="Exterior" unique_id=1904386476]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 9, 3.4, 36.5)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 9, 3.4, 36.5)
 light_color = Color(1, 0.78, 0.45, 1)
 light_energy = 1.6
 spot_range = 8.5
@@ -4419,7 +4548,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_240")
 
 [node name="ExtLight_2" type="SpotLight3D" parent="Exterior" unique_id=1908272681]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -44, 3.4, -8)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -44, 3.4, -8)
 light_color = Color(1, 0.78, 0.45, 1)
 light_energy = 1.6
 spot_range = 8.5
@@ -4443,7 +4572,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_240")
 
 [node name="ExtLight_3" type="SpotLight3D" parent="Exterior" unique_id=2004398542]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -44, 3.4, 8)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -44, 3.4, 8)
 light_color = Color(1, 0.78, 0.45, 1)
 light_energy = 1.6
 spot_range = 8.5
@@ -4467,7 +4596,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_240")
 
 [node name="ExtLight_4" type="SpotLight3D" parent="Exterior" unique_id=1333476941]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 44, 3.4, -6)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 44, 3.4, -6)
 light_color = Color(1, 0.78, 0.45, 1)
 light_energy = 1.6
 spot_range = 8.5
@@ -4491,7 +4620,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_240")
 
 [node name="ExtLight_5" type="SpotLight3D" parent="Exterior" unique_id=847586826]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 44, 3.4, 10)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 44, 3.4, 10)
 light_color = Color(1, 0.78, 0.45, 1)
 light_energy = 1.6
 spot_range = 8.5
@@ -4647,6 +4776,7 @@ mesh = SubResource("BoxMesh_bm_254")
 [node name="Bench_West_R0_S0" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=1814192424]
 transform = Transform3D(0.97395, 0, -0.22677, 0, 1, 0, 0.22677, 0, 0.97395, -2.11262, 0.52, 1.97326)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Bench_West_R0_S0" unique_id=1543362771]
 shape = SubResource("BoxShape3D_bs_255")
 
@@ -4661,9 +4791,11 @@ visibility_range_end = 30.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_257")
+
 [node name="Chair_West_R0_S0" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=1301564656]
 transform = Transform3D(-0.97395, 0, 0.22677, 0, 1, 0, -0.22677, 0, -0.97395, -2.28497, 0.06, 2.71346)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Chair_West_R0_S0" unique_id=273741333]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_bs_247")
@@ -4677,6 +4809,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 [node name="Bench_West_R0_S1" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=1342764812]
 transform = Transform3D(0.91173, 0, -0.41078, 0, 1, 0, 0.41078, 0, 0.91173, -3.54605, 0.52, 0.77048)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Bench_West_R0_S1" unique_id=1878521632]
 shape = SubResource("BoxShape3D_bs_255")
 
@@ -4691,9 +4824,11 @@ visibility_range_end = 30.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_257")
+
 [node name="Chair_West_R0_S1" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=2079528289]
 transform = Transform3D(-0.91173, 0, 0.41078, 0, 1, 0, -0.41078, 0, -0.91173, -3.85824, 0.06, 1.46339)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Chair_West_R0_S1" unique_id=1891613318]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_bs_247")
@@ -4707,6 +4842,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 [node name="Bench_West_R1_S0" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=1088321966]
 transform = Transform3D(0.96414, 0, -0.26539, 0, 1, 0, 0.26539, 0, 0.96414, -2.91072, 0.59, 3.47428)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Bench_West_R1_S0" unique_id=1864002227]
 shape = SubResource("BoxShape3D_bs_255")
 
@@ -4721,9 +4857,11 @@ visibility_range_end = 30.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_257")
+
 [node name="Chair_West_R1_S0" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=2071585623]
 transform = Transform3D(-0.96414, 0, 0.26539, 0, 1, 0, -0.26539, 0, -0.96414, -3.11242, 0.13, 4.20702)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Chair_West_R1_S0" unique_id=157992357]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_bs_247")
@@ -4737,6 +4875,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 [node name="Bench_West_R1_S1" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=3078561]
 transform = Transform3D(0.87699, 0, -0.4805, 0, 1, 0, 0.4805, 0, 0.87699, -4.88567, 0.59, 1.8171)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Bench_West_R1_S1" unique_id=1659936432]
 shape = SubResource("BoxShape3D_bs_255")
 
@@ -4751,9 +4890,11 @@ visibility_range_end = 30.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_257")
+
 [node name="Chair_West_R1_S1" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=1406242358]
 transform = Transform3D(-0.87699, 0, 0.4805, 0, 1, 0, -0.4805, 0, -0.87699, -5.25085, 0.13, 2.48362)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Chair_West_R1_S1" unique_id=1633032684]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_bs_247")
@@ -4767,6 +4908,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 [node name="Bench_West_R2_S0" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=2110931703]
 transform = Transform3D(0.95593, 0, -0.29361, 0, 1, 0, 0.29361, 0, 0.95593, -3.70883, 0.66, 4.97529)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Bench_West_R2_S0" unique_id=656598464]
 shape = SubResource("BoxShape3D_bs_255")
 
@@ -4781,9 +4923,11 @@ visibility_range_end = 30.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_257")
+
 [node name="Chair_West_R2_S0" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=832298162]
 transform = Transform3D(-0.95593, 0, 0.29361, 0, 1, 0, -0.29361, 0, -0.95593, -3.93197, 0.2, 5.70179)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Chair_West_R2_S0" unique_id=180440206]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_bs_247")
@@ -4797,6 +4941,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 [node name="Bench_West_R2_S1" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=618907084]
 transform = Transform3D(0.84808, 0, -0.52987, 0, 1, 0, 0.52987, 0, 0.84808, -6.22528, 0.66, 2.86373)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Bench_West_R2_S1" unique_id=1775929031]
 shape = SubResource("BoxShape3D_bs_255")
 
@@ -4811,9 +4956,11 @@ visibility_range_end = 30.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_257")
+
 [node name="Chair_West_R2_S1" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=1418496699]
 transform = Transform3D(-0.84808, 0, 0.52987, 0, 1, 0, -0.52987, 0, -0.84808, -6.62799, 0.2, 3.50826)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Chair_West_R2_S1" unique_id=656708938]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_bs_247")
@@ -4838,6 +4985,7 @@ mesh = SubResource("BoxMesh_bm_254")
 [node name="Bench_East_R0_S0" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=876103177]
 transform = Transform3D(0.97395, 0, 0.22677, 0, 1, 0, -0.22677, 0, 0.97395, 2.11262, 0.52, 1.97326)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Bench_East_R0_S0" unique_id=1958424473]
 shape = SubResource("BoxShape3D_bs_255")
 
@@ -4852,9 +5000,11 @@ visibility_range_end = 30.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_257")
+
 [node name="Chair_East_R0_S0" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=1692027012]
 transform = Transform3D(-0.97395, 0, -0.22677, 0, 1, 0, 0.22677, 0, -0.97395, 2.28497, 0.06, 2.71346)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Chair_East_R0_S0" unique_id=1371973839]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_bs_247")
@@ -4868,6 +5018,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 [node name="Bench_East_R0_S1" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=1706200403]
 transform = Transform3D(0.91173, 0, 0.41078, 0, 1, 0, -0.41078, 0, 0.91173, 3.54605, 0.52, 0.77048)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Bench_East_R0_S1" unique_id=1747345417]
 shape = SubResource("BoxShape3D_bs_255")
 
@@ -4882,9 +5033,11 @@ visibility_range_end = 30.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_257")
+
 [node name="Chair_East_R0_S1" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=1966361199]
 transform = Transform3D(-0.91173, 0, -0.41078, 0, 1, 0, 0.41078, 0, -0.91173, 3.85824, 0.06, 1.46339)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Chair_East_R0_S1" unique_id=2126035177]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_bs_247")
@@ -4898,6 +5051,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 [node name="Bench_East_R1_S0" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=1163437131]
 transform = Transform3D(0.96414, 0, 0.26539, 0, 1, 0, -0.26539, 0, 0.96414, 2.91072, 0.59, 3.47428)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Bench_East_R1_S0" unique_id=1951230641]
 shape = SubResource("BoxShape3D_bs_255")
 
@@ -4912,9 +5066,11 @@ visibility_range_end = 30.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_257")
+
 [node name="Chair_East_R1_S0" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=2052646112]
 transform = Transform3D(-0.96414, 0, -0.26539, 0, 1, 0, 0.26539, 0, -0.96414, 3.11242, 0.13, 4.20702)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Chair_East_R1_S0" unique_id=126716989]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_bs_247")
@@ -4928,6 +5084,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 [node name="Bench_East_R1_S1" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=1290454987]
 transform = Transform3D(0.87699, 0, 0.4805, 0, 1, 0, -0.4805, 0, 0.87699, 4.88567, 0.59, 1.8171)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Bench_East_R1_S1" unique_id=2113818450]
 shape = SubResource("BoxShape3D_bs_255")
 
@@ -4942,9 +5099,11 @@ visibility_range_end = 30.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_257")
+
 [node name="Chair_East_R1_S1" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=1967561188]
 transform = Transform3D(-0.87699, 0, -0.4805, 0, 1, 0, 0.4805, 0, -0.87699, 5.25085, 0.13, 2.48362)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Chair_East_R1_S1" unique_id=1249665809]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_bs_247")
@@ -4958,6 +5117,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 [node name="Bench_East_R2_S0" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=1152425436]
 transform = Transform3D(0.95593, 0, 0.29361, 0, 1, 0, -0.29361, 0, 0.95593, 3.70883, 0.66, 4.97529)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Bench_East_R2_S0" unique_id=2089364757]
 shape = SubResource("BoxShape3D_bs_255")
 
@@ -4972,9 +5132,11 @@ visibility_range_end = 30.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_257")
+
 [node name="Chair_East_R2_S0" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=1951255484]
 transform = Transform3D(-0.95593, 0, -0.29361, 0, 1, 0, 0.29361, 0, -0.95593, 3.93197, 0.2, 5.70179)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Chair_East_R2_S0" unique_id=1565916657]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_bs_247")
@@ -4988,6 +5150,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 [node name="Bench_East_R2_S1" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=754753846]
 transform = Transform3D(0.84808, 0, 0.52987, 0, 1, 0, -0.52987, 0, 0.84808, 6.22528, 0.66, 2.86373)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Bench_East_R2_S1" unique_id=136686893]
 shape = SubResource("BoxShape3D_bs_255")
 
@@ -5002,9 +5165,11 @@ visibility_range_end = 30.0
 visibility_range_end_margin = 3.0
 visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_257")
+
 [node name="Chair_East_R2_S1" type="StaticBody3D" parent="Rooms/RuangSidangParipurna" unique_id=917886186]
 transform = Transform3D(-0.84808, 0, -0.52987, 0, 1, 0, 0.52987, 0, -0.84808, 6.62799, 0.2, 3.50826)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangSidangParipurna/Chair_East_R2_S1" unique_id=1138991413]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_bs_247")
@@ -5102,6 +5267,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 [node name="VIPSofa_West" type="StaticBody3D" parent="Rooms/RuangPimpinanUtara" unique_id=258867627]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -8.5, 0, -23.5)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangPimpinanUtara/VIPSofa_West" unique_id=237583057]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.48, 0)
 shape = SubResource("BoxShape3D_bs_259")
@@ -5114,6 +5280,7 @@ transform = Transform3D(0.48, 0, 0, 0, 0.48, 0, 0, 0, 0.48, 0, 0, 0)
 [node name="VIPSofa_East" type="StaticBody3D" parent="Rooms/RuangPimpinanUtara" unique_id=1644011453]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 11.8, 0, -23.5)
 collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangPimpinanUtara/VIPSofa_East" unique_id=1057901050]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.48, 0)
 shape = SubResource("BoxShape3D_bs_259")
@@ -5639,7 +5806,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.044, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.5, 1.35, -23.4)
 light_color = Color(0.55, 0.85, 1, 1)
 light_energy = 0.45
-omni_range = 2.6
+light_specular = 0.2
+omni_range = 2.0
+omni_attenuation = 1.8
 
 [node name="Vending_2" type="StaticBody3D" parent="Rooms/LoungeTimurLaut" unique_id=1709883597]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.2, 0, -24.1)
@@ -5659,7 +5828,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.044, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.2, 1.35, -23.4)
 light_color = Color(0.55, 0.85, 1, 1)
 light_energy = 0.45
-omni_range = 2.6
+light_specular = 0.2
+omni_range = 2.0
+omni_attenuation = 1.8
 
 [node name="LoungeSofa_1" type="StaticBody3D" parent="Rooms/LoungeTimurLaut" unique_id=1959903453]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 29, 0, -21.5)
@@ -6112,20 +6283,28 @@ mesh = SubResource("BoxMesh_bm_280")
 
 [node name="Locker_1_Pimpinan" parent="Lockers" unique_id=1828637587 instance=ExtResource("24_locker")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -13.1, 1, -20.5)
+
 [node name="Locker_2_LobiGaruda" parent="Lockers" unique_id=156111996 instance=ExtResource("24_locker")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -13.1, 1, 23.8)
+
 [node name="Locker_3_PosSekuriti" parent="Lockers" unique_id=1351020294 instance=ExtResource("24_locker")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 34.1, 1, 21.5)
+
 [node name="Locker_4_FraksiTimur" parent="Lockers" unique_id=198853181 instance=ExtResource("24_locker")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 34.1, 1, 7.2)
+
 [node name="Locker_5_LoungeNE" parent="Lockers" unique_id=1752433109 instance=ExtResource("24_locker")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 17.4, 1, -20.5)
+
 [node name="Locker_6_ServerNW" parent="Lockers" unique_id=401394099 instance=ExtResource("24_locker")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -17.4, 1, -18.5)
+
 [node name="Locker_7_FraksiBarat" parent="Lockers" unique_id=2033259525 instance=ExtResource("24_locker")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -34.1, 1, -7.2)
+
 [node name="Locker_8_GudangSW" parent="Lockers" unique_id=748167352 instance=ExtResource("24_locker")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -17.4, 1, 18)
+
 [node name="Interactables" type="Node3D" parent="." unique_id=1387783103]
 
 [node name="Generator_ServerNW" parent="Interactables" unique_id=2008784893 instance=ExtResource("26_gen")]
@@ -6169,7 +6348,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.5, 0.96, 9)
 [node name="RoomLights" type="Node3D" parent="Lighting" unique_id=505202216]
 
 [node name="Light_Dome_Center" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=774993863]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 8.5, 0)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 8.5, 0)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 4.64
 distance_fade_enabled = true
@@ -6183,7 +6362,7 @@ spot_angle_attenuation = 1.45
 metadata/flicker = true
 
 [node name="Light_Dome_Podium" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=678590840]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 5.8, -7.2)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 5.8, -7.2)
 light_color = Color(1, 0.88, 0.65, 1)
 light_energy = 3.19
 distance_fade_enabled = true
@@ -6197,7 +6376,7 @@ spot_angle_attenuation = 1.45
 metadata/flicker = false
 
 [node name="Light_Ring_N" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=1881505844]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 4.28, -14.2)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 4.28, -14.2)
 light_color = Color(0.75, 0.88, 1, 1)
 light_energy = 2.3925
 distance_fade_enabled = true
@@ -6219,7 +6398,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_283")
 
 [node name="Light_Ring_S" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=711238391]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 4.28, 14.2)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 4.28, 14.2)
 light_color = Color(0.75, 0.88, 1, 1)
 light_energy = 2.3925
 distance_fade_enabled = true
@@ -6241,7 +6420,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_283")
 
 [node name="Light_Ring_W" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=331396582]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -14.2, 4.28, 0)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -14.2, 4.28, 0)
 light_color = Color(0.75, 0.88, 1, 1)
 light_energy = 2.3925
 distance_fade_enabled = true
@@ -6263,7 +6442,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_283")
 
 [node name="Light_Ring_E" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=771496698]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 14.2, 4.28, 0)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 14.2, 4.28, 0)
 light_color = Color(0.75, 0.88, 1, 1)
 light_energy = 2.3925
 distance_fade_enabled = true
@@ -6285,7 +6464,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_283")
 
 [node name="Light_Pimpinan_VIP" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=1379940616]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 4.28, -23.2)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 4.28, -23.2)
 light_color = Color(1, 0.82, 0.55, 1)
 light_energy = 3.045
 distance_fade_enabled = true
@@ -6307,7 +6486,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_283")
 
 [node name="Light_Lobi_Garuda" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=1169576753]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 4.28, 23.2)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 4.28, 23.2)
 light_color = Color(1, 0.85, 0.6, 1)
 light_energy = 3.2625
 distance_fade_enabled = true
@@ -6329,7 +6508,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_283")
 
 [node name="Light_Pos_Sekuriti" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=1926358154]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 26.2, 4.28, 20.2)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 26.2, 4.28, 20.2)
 light_color = Color(0.72, 0.88, 1, 1)
 light_energy = 2.9
 distance_fade_enabled = true
@@ -6351,7 +6530,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_283")
 
 [node name="Light_Server_NW" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=1499611614]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -25.5, 4.28, -20.2)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -25.5, 4.28, -20.2)
 light_color = Color(0.62, 0.86, 1, 1)
 light_energy = 2.8275
 distance_fade_enabled = true
@@ -6373,7 +6552,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_283")
 
 [node name="Light_Gudang_SW" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=1301067234]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -25.5, 4.28, 20.2)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -25.5, 4.28, 20.2)
 light_color = Color(1, 0.8, 0.52, 1)
 light_energy = 2.5375
 distance_fade_enabled = true
@@ -6395,7 +6574,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_283")
 
 [node name="Light_Lounge_NE" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=1223346443]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 25.5, 4.28, -20.2)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 25.5, 4.28, -20.2)
 light_color = Color(1, 0.84, 0.58, 1)
 light_energy = 2.6825
 distance_fade_enabled = true
@@ -6417,7 +6596,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_283")
 
 [node name="Light_West_Spine" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=64455771]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -19.5, 4.28, 0)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -19.5, 4.28, 0)
 light_color = Color(0.72, 0.88, 1, 1)
 light_energy = 2.5375
 distance_fade_enabled = true
@@ -6439,7 +6618,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_283")
 
 [node name="Light_West_Cross" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=1217111718]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -29.2, 4.28, 0)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -29.2, 4.28, 0)
 light_color = Color(0.72, 0.88, 1, 1)
 light_energy = 2.3925
 distance_fade_enabled = true
@@ -6461,7 +6640,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_283")
 
 [node name="Light_Fraksi_WN" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=651052618]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -28.8, 4.28, -9)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -28.8, 4.28, -9)
 light_color = Color(1, 0.84, 0.58, 1)
 light_energy = 2.3925
 distance_fade_enabled = true
@@ -6483,7 +6662,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_283")
 
 [node name="Light_Fraksi_WS" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=1266973429]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -28.8, 4.28, 9)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -28.8, 4.28, 9)
 light_color = Color(1, 0.84, 0.58, 1)
 light_energy = 2.3925
 distance_fade_enabled = true
@@ -6505,7 +6684,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_283")
 
 [node name="Light_East_Spine" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=1663042125]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 19.5, 4.28, 0)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 19.5, 4.28, 0)
 light_color = Color(0.72, 0.88, 1, 1)
 light_energy = 2.5375
 distance_fade_enabled = true
@@ -6527,7 +6706,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_283")
 
 [node name="Light_East_Cross" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=253507876]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 29.2, 4.28, 0)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 29.2, 4.28, 0)
 light_color = Color(0.72, 0.88, 1, 1)
 light_energy = 2.3925
 distance_fade_enabled = true
@@ -6549,7 +6728,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_283")
 
 [node name="Light_Fraksi_EN" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=1709995266]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 28.8, 4.28, -9)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 28.8, 4.28, -9)
 light_color = Color(1, 0.84, 0.58, 1)
 light_energy = 2.3925
 distance_fade_enabled = true
@@ -6571,7 +6750,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("BoxMesh_bm_283")
 
 [node name="Light_Fraksi_ES" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=807248434]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 28.8, 4.28, 9)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 28.8, 4.28, 9)
 light_color = Color(1, 0.84, 0.58, 1)
 light_energy = 2.3925
 distance_fade_enabled = true
@@ -6684,10 +6863,100 @@ visibility_range_end_margin = 4.0
 visibility_range_fade_mode = 1
 mesh = SubResource("CylinderMesh_cm_282")
 
+[node name="Shaft_Light_Ring_N" type="MeshInstance3D" parent="Lighting/LightShafts" unique_id=1461593901]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.28, -14.2)
+material_override = SubResource("ShaderMaterial_shaft_cool_6")
+cast_shadow = 0
+visibility_range_end = 36.0
+visibility_range_end_margin = 4.0
+visibility_range_fade_mode = 1
+mesh = SubResource("CylinderMesh_cm_282")
+
+[node name="Shaft_Light_Ring_S" type="MeshInstance3D" parent="Lighting/LightShafts" unique_id=1461593902]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.28, 14.2)
+material_override = SubResource("ShaderMaterial_shaft_cool_6")
+cast_shadow = 0
+visibility_range_end = 36.0
+visibility_range_end_margin = 4.0
+visibility_range_fade_mode = 1
+mesh = SubResource("CylinderMesh_cm_282")
+
+[node name="Shaft_Light_Gudang_SW" type="MeshInstance3D" parent="Lighting/LightShafts" unique_id=1461593903]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.5, 2.28, 20.2)
+material_override = SubResource("ShaderMaterial_shaft_warm_5")
+cast_shadow = 0
+visibility_range_end = 36.0
+visibility_range_end_margin = 4.0
+visibility_range_fade_mode = 1
+mesh = SubResource("CylinderMesh_cm_282")
+
+[node name="Shaft_Light_Lounge_NE" type="MeshInstance3D" parent="Lighting/LightShafts" unique_id=1461593904]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 2.28, -20.2)
+material_override = SubResource("ShaderMaterial_shaft_warm_5")
+cast_shadow = 0
+visibility_range_end = 36.0
+visibility_range_end_margin = 4.0
+visibility_range_fade_mode = 1
+mesh = SubResource("CylinderMesh_cm_282")
+
+[node name="Shaft_Light_West_Cross" type="MeshInstance3D" parent="Lighting/LightShafts" unique_id=1461593905]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.2, 2.28, 0)
+material_override = SubResource("ShaderMaterial_shaft_cool_6")
+cast_shadow = 0
+visibility_range_end = 36.0
+visibility_range_end_margin = 4.0
+visibility_range_fade_mode = 1
+mesh = SubResource("CylinderMesh_cm_282")
+
+[node name="Shaft_Light_Fraksi_WN" type="MeshInstance3D" parent="Lighting/LightShafts" unique_id=1461593906]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.8, 2.28, -9)
+material_override = SubResource("ShaderMaterial_shaft_warm_5")
+cast_shadow = 0
+visibility_range_end = 36.0
+visibility_range_end_margin = 4.0
+visibility_range_fade_mode = 1
+mesh = SubResource("CylinderMesh_cm_282")
+
+[node name="Shaft_Light_Fraksi_WS" type="MeshInstance3D" parent="Lighting/LightShafts" unique_id=1461593907]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.8, 2.28, 9)
+material_override = SubResource("ShaderMaterial_shaft_warm_5")
+cast_shadow = 0
+visibility_range_end = 36.0
+visibility_range_end_margin = 4.0
+visibility_range_fade_mode = 1
+mesh = SubResource("CylinderMesh_cm_282")
+
+[node name="Shaft_Light_East_Cross" type="MeshInstance3D" parent="Lighting/LightShafts" unique_id=1461593908]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.2, 2.28, 0)
+material_override = SubResource("ShaderMaterial_shaft_cool_6")
+cast_shadow = 0
+visibility_range_end = 36.0
+visibility_range_end_margin = 4.0
+visibility_range_fade_mode = 1
+mesh = SubResource("CylinderMesh_cm_282")
+
+[node name="Shaft_Light_Fraksi_EN" type="MeshInstance3D" parent="Lighting/LightShafts" unique_id=1461593909]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.8, 2.28, -9)
+material_override = SubResource("ShaderMaterial_shaft_warm_5")
+cast_shadow = 0
+visibility_range_end = 36.0
+visibility_range_end_margin = 4.0
+visibility_range_fade_mode = 1
+mesh = SubResource("CylinderMesh_cm_282")
+
+[node name="Shaft_Light_Fraksi_ES" type="MeshInstance3D" parent="Lighting/LightShafts" unique_id=1461593910]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.8, 2.28, 9)
+material_override = SubResource("ShaderMaterial_shaft_warm_5")
+cast_shadow = 0
+visibility_range_end = 36.0
+visibility_range_end_margin = 4.0
+visibility_range_fade_mode = 1
+mesh = SubResource("CylinderMesh_cm_282")
+
 [node name="EmergencyLights" type="Node3D" parent="Lighting" unique_id=1085680582]
 
 [node name="EmergencyLight_0" type="SpotLight3D" parent="Lighting/EmergencyLights" unique_id=2139106797]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 6.5, 0)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 6.5, 0)
 visible = false
 light_color = Color(1, 0.12, 0.08, 1)
 light_energy = 1.45
@@ -6696,7 +6965,7 @@ spot_angle = 64.0
 spot_angle_attenuation = 1.5
 
 [node name="EmergencyLight_1" type="SpotLight3D" parent="Lighting/EmergencyLights" unique_id=588532913]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 3.8, -14)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 3.8, -14)
 visible = false
 light_color = Color(1, 0.12, 0.08, 1)
 light_energy = 1.45
@@ -6705,7 +6974,7 @@ spot_angle = 64.0
 spot_angle_attenuation = 1.5
 
 [node name="EmergencyLight_2" type="SpotLight3D" parent="Lighting/EmergencyLights" unique_id=53278465]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 3.8, 20)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 3.8, 20)
 visible = false
 light_color = Color(1, 0.12, 0.08, 1)
 light_energy = 1.45
@@ -6714,7 +6983,7 @@ spot_angle = 64.0
 spot_angle_attenuation = 1.5
 
 [node name="EmergencyLight_3" type="SpotLight3D" parent="Lighting/EmergencyLights" unique_id=935716974]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 24, 3.8, 19.5)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 24, 3.8, 19.5)
 visible = false
 light_color = Color(1, 0.12, 0.08, 1)
 light_energy = 1.45
@@ -6723,7 +6992,7 @@ spot_angle = 64.0
 spot_angle_attenuation = 1.5
 
 [node name="EmergencyLight_4" type="SpotLight3D" parent="Lighting/EmergencyLights" unique_id=800463495]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -24, 3.8, -19.5)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -24, 3.8, -19.5)
 visible = false
 light_color = Color(1, 0.12, 0.08, 1)
 light_energy = 1.45
@@ -6732,7 +7001,7 @@ spot_angle = 64.0
 spot_angle_attenuation = 1.5
 
 [node name="EmergencyLight_5" type="SpotLight3D" parent="Lighting/EmergencyLights" unique_id=1281464581]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -19.5, 3.8, 0)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -19.5, 3.8, 0)
 visible = false
 light_color = Color(1, 0.12, 0.08, 1)
 light_energy = 1.45
@@ -6741,7 +7010,7 @@ spot_angle = 64.0
 spot_angle_attenuation = 1.5
 
 [node name="EmergencyLight_6" type="SpotLight3D" parent="Lighting/EmergencyLights" unique_id=836815192]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 19.5, 3.8, 0)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 19.5, 3.8, 0)
 visible = false
 light_color = Color(1, 0.12, 0.08, 1)
 light_energy = 1.45
@@ -6750,7 +7019,7 @@ spot_angle = 64.0
 spot_angle_attenuation = 1.5
 
 [node name="EmergencyLight_7" type="SpotLight3D" parent="Lighting/EmergencyLights" unique_id=1486566196]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -24, 3.8, 19.5)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -24, 3.8, 19.5)
 visible = false
 light_color = Color(1, 0.12, 0.08, 1)
 light_energy = 1.45
@@ -6759,7 +7028,7 @@ spot_angle = 64.0
 spot_angle_attenuation = 1.5
 
 [node name="EmergencyLight_8" type="SpotLight3D" parent="Lighting/EmergencyLights" unique_id=1864344811]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 24, 3.8, -19.5)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 24, 3.8, -19.5)
 visible = false
 light_color = Color(1, 0.12, 0.08, 1)
 light_energy = 1.45
@@ -6779,7 +7048,7 @@ metadata/room_half_extents = Vector2(11.6, 11.6)
 metadata/is_ring = false
 
 [node name="Cam2_Pimpinan" type="Camera3D" parent="CCTVCameras" unique_id=1298071994]
-transform = Transform3D(0.4098, 0, 0.9122, 0.1574, 0.985, -0.0707, -0.8985, 0.1725, 0.4037, -12.8, 3.85, -17.3)
+transform = Transform3D(0.37675473, 0.027248912, -1.1172456, -0.010237251, 0.98157775, 0.03152291, 0.42872834, -0.0005073091, 0.9825574, -12.711451, 3.7417014, -17.45585)
 fov = 84.0
 metadata/cam_title = "CAM 2 / PIMPINAN UTARA"
 metadata/cam_short = "PIMPINAN"
@@ -6788,7 +7057,7 @@ metadata/room_half_extents = Vector2(14.2, 7)
 metadata/is_ring = false
 
 [node name="Cam3_LobiGaruda" type="Camera3D" parent="CCTVCameras" unique_id=1271395242]
-transform = Transform3D(-0.4098, 0, -0.9122, -0.1631, 0.9839, 0.0733, 0.8975, 0.1788, -0.4032, 12.8, 3.95, 17.3)
+transform = Transform3D(-0.45979896, -0.038283303, 0.8871975, 0.013309586, 0.998661, 0.04999089, -0.88792324, 0.034793984, -0.45867366, 12.586449, 3.7694814, 17.3)
 fov = 84.0
 metadata/cam_title = "CAM 3 / LOBI UTAMA GARUDA"
 metadata/cam_short = "LOBI"
@@ -6797,7 +7066,7 @@ metadata/room_half_extents = Vector2(16.5, 7)
 metadata/is_ring = false
 
 [node name="Cam4_KoridorCincin" type="Camera3D" parent="CCTVCameras" unique_id=956399896]
-transform = Transform3D(-0.0905, 0, 0.9959, 0.1422, 0.9897, 0.0129, -0.9857, 0.1428, -0.0896, -15.6, 3.95, -15.6)
+transform = Transform3D(-0.75574285, 0.29542822, -0.5844443, 0.037373386, 0.910463, 0.4118986, 0.6538014, 0.28944677, -0.69911695, -15.6, 3.95, -15.6)
 fov = 84.0
 metadata/cam_title = "CAM 4 / KORIDOR CINCIN"
 metadata/cam_short = "CINCIN"
@@ -6824,7 +7093,7 @@ metadata/room_half_extents = Vector2(9.5, 19.5)
 metadata/is_ring = false
 
 [node name="Cam7_LoungeNE" type="Camera3D" parent="CCTVCameras" unique_id=74597733]
-transform = Transform3D(0.4921, 0, 0.8706, 0.2117, 0.97, -0.1197, -0.8444, 0.2432, 0.4773, 17.3, 3.85, -15.3)
+transform = Transform3D(0.71073383, 0.24660037, -0.65882146, -0.048091527, 0.9513847, 0.30422744, 0.70181525, -0.18454099, 0.68804073, 17.289099, 3.7654545, -15.376992)
 fov = 84.0
 metadata/cam_title = "CAM 7 / LOUNGE TIMUR LAUT"
 metadata/cam_short = "LOUNGE"
@@ -6853,7 +7122,7 @@ transform = Transform3D(0, 0, -0.12, 0, 0.12, 0, 0.12, 0, 0, 0, 0, 0.15)
 transform = Transform3D(0.94263977, -0.33278555, 0.026155304, 0.319156, 0.92144483, 0.22153759, -0.09782516, -0.20048253, 0.97480094, 0, 0, 0)
 
 [node name="Mount_Cam2_Pimpinan" type="Node3D" parent="CCTVWallMounts" unique_id=1405537387]
-transform = Transform3D(0.4098, 0, 0.9122, 0.1574, 0.985, -0.0707, -0.8985, 0.1725, 0.4037, -12.8, 3.85, -17.3)
+transform = Transform3D(0.8036689, -0.16932327, -0.57052374, 0.1574, 0.985, -0.07070001, 0.5738943, -0.032952774, 0.8182818, -12.8, 3.85, -17.3)
 
 [node name="ModelPivot" type="Node3D" parent="CCTVWallMounts/Mount_Cam2_Pimpinan" unique_id=1012693174]
 transform = Transform3D(0, 0, -0.12, 0, 0.12, 0, 0.12, 0, 0, 0, 0, 0.15)

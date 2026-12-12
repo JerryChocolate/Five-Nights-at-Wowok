@@ -201,6 +201,7 @@ func interact(player: Player) -> void:
 			Game.toast.emit("+ Baterai senter (+45%)")
 			queue_free()
 		Kind.GENERATOR:
+			Game.complete_objective(&"generator")
 			if Game.use_generator(global_position):
 				if _sfx:
 					_sfx.pitch_scale = randf_range(0.92, 1.06)

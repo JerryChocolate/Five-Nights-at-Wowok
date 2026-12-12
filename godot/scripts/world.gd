@@ -10,6 +10,8 @@ class_name World
 @export var standalone_god_mode: bool = false
 @export var standalone_freeze_enemy: bool = false
 
+const PropShaderUtil := preload("res://scripts/prop_shader_util.gd")
+const JOKOWI_SCENE := preload("res://scenes/jokowi.tscn")
 const GRID_CELL := 0.5
 const GRID_MIN := Vector2(-35.5, -30.5)
 const GRID_SIZE := Vector2i(142, 122) # mencakup X[-35.5..+35.5], Z[-30.5..+30.5]
@@ -17,6 +19,7 @@ const GRID_SIZE := Vector2i(142, 122) # mencakup X[-35.5..+35.5], Z[-30.5..+30.5
 var managed_by_main := false
 var player: Player
 var enemy: Enemy
+var jokowi: Node3D
 var nav := AStar3D.new()
 var nav_grid := AStarGrid2D.new()
 var nav_grid_ready := false
@@ -29,7 +32,10 @@ var _lights: Array[Dictionary] = []
 var _emergency: Array[Light3D] = []
 var _shafts: Array[Node3D] = []
 var _we: WorldEnvironment
-var _flicker_t := 0.0
+var _light_time := 0.0
+var _emergency_bases: Array[float] = []
+var _ballast_sfx: AudioStreamPlayer3D
+var _ballast_sfx_cd := 0.0
 var _shadow_t := 0.0
 var _max_shadow_lights := 5
 var _is_compat := false
@@ -45,6 +51,7 @@ func _ready() -> void:
 	var method := RenderingServer.get_current_rendering_method()
 	_is_compat = method == "gl_compatibility" or method == "mobile" or OS.has_feature("web")
 	_collect_scene_nodes()
+	_apply_prop_grime_shaders()
 	_apply_graphics_preset(Game.graphics_preset)
 	Game.graphics_changed.connect(_apply_graphics_preset)
 	Game.door_state_changed.connect(_on_door_grid_weight)
@@ -304,43 +311,95 @@ func _collect_scene_nodes() -> void:
 	if _we and _we.environment:
 		_we.environment = _we.environment.duplicate() as Environment
 		if _is_compat:
-			_we.environment.background_color = Color(0.02, 0.025, 0.035)
-			_we.environment.ambient_light_color = Color(0.16, 0.19, 0.24)
-			_we.environment.ambient_light_energy = 0.92
+			_we.environment.background_color = Color(0.008, 0.012, 0.02)
+			_we.environment.ambient_light_color = Color(0.11, 0.135, 0.18)
+			_we.environment.ambient_light_energy = 0.22
 			_we.environment.glow_enabled = false
 			_we.environment.ssao_enabled = false
-			_we.environment.fog_density = 0.008
+			_we.environment.fog_density = 0.010
 			_we.environment.volumetric_fog_enabled = false
 
 	_lights.clear()
 	var rl := get_node_or_null("Lighting/RoomLights")
 	if rl:
+		var l_idx := 0
 		for ch in rl.get_children():
 			if ch is Light3D:
 				var l := ch as Light3D
 				if _is_compat:
 					l.light_energy *= 1.18
 				l.shadow_enabled = false
+				var fix_mat: StandardMaterial3D = null
+				var fix_base_em := 1.0
+				var fix_node := rl.get_node_or_null(String(l.name) + "_Fixture") as MeshInstance3D
+				if fix_node and fix_node.material_override is StandardMaterial3D:
+					fix_mat = (fix_node.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+					fix_node.material_override = fix_mat
+					fix_base_em = fix_mat.emission_energy_multiplier
+				var is_cool := l.light_color.b > l.light_color.r
 				_lights.append({
 					"node": l,
 					"base": l.light_energy,
 					"color": l.light_color,
 					"flicker": bool(l.get_meta("flicker", false)),
+					"is_cool": is_cool,
+					"phase": float(l_idx) * 2.17 + randf() * 3.14,
+					"hum_rate": (19.0 + float(l_idx % 5) * 3.7) if is_cool else (2.1 + float(l_idx % 4) * 0.45),
+					"dip_timer": randf_range(0.6, 4.5),
+					"dip_rem": 0.0,
+					"dip_level": 1.0,
+					"fixture_mat": fix_mat,
+					"fixture_base_em": fix_base_em,
+					"shaft_mat": null,
 				})
+				l_idx += 1
 
 	_shafts.clear()
 	var ls := get_node_or_null("Lighting/LightShafts")
 	if ls:
 		for ch in ls.get_children():
 			if ch is Node3D:
-				_shafts.append(ch as Node3D)
+				var sn := ch as Node3D
+				_shafts.append(sn)
+				# Pasangkan tiap LightShaft dengan RoomLight terdekat agar berkedip & redup sinkron!
+				if sn is MeshInstance3D:
+					var smi := sn as MeshInstance3D
+					if smi.material_override is ShaderMaterial:
+						var dup_sm := (smi.material_override as ShaderMaterial).duplicate() as ShaderMaterial
+						smi.material_override = dup_sm
+						var best_d := 2.6
+						var best_idx := -1
+						for li in _lights.size():
+							var ln: Light3D = _lights[li].node
+							var dx := sn.position.x - ln.position.x
+							var dz := sn.position.z - ln.position.z
+							var d := sqrt(dx * dx + dz * dz)
+							if d < best_d:
+								best_d = d
+								best_idx = li
+						if best_idx >= 0:
+							_lights[best_idx].shaft_mat = dup_sm
+
+	if _ballast_sfx == null:
+		_ballast_sfx = AudioStreamPlayer3D.new()
+		_ballast_sfx.bus = &"SFX"
+		_ballast_sfx.stream = Game.synth_burst(0.055, 2.6, 0.55, 0.78)
+		_ballast_sfx.volume_db = -14.0
+		_ballast_sfx.unit_size = 5.5
+		_ballast_sfx.max_distance = 16.0
+		add_child(_ballast_sfx)
 
 	_emergency.clear()
+	_emergency_bases.clear()
 	var el := get_node_or_null("Lighting/EmergencyLights")
 	if el:
 		for ch in el.get_children():
 			if ch is Light3D:
-				_emergency.append(ch as Light3D)
+				var em_l := ch as Light3D
+				_emergency.append(em_l)
+				_emergency_bases.append(maxf(em_l.light_energy, 1.4))
+
+	_disable_glass_shadows(self)
 
 	nav.clear()
 	patrol_ids.clear()
@@ -384,22 +443,56 @@ func _collect_scene_nodes() -> void:
 				})
 
 
+func _disable_glass_shadows(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		var is_glass := mi.name.to_lower().contains("glass")
+		if not is_glass and mi.material_override is BaseMaterial3D:
+			is_glass = (mi.material_override as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
+		if not is_glass and mi.mesh != null and mi.mesh.get_surface_count() > 0:
+			var all_trans := true
+			for s in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(s)
+				if not (m is BaseMaterial3D and (m as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED):
+					all_trans = false
+					break
+			is_glass = all_trans
+		if is_glass:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for ch in node.get_children():
+		_disable_glass_shadows(ch)
+
+
+func _apply_prop_grime_shaders() -> void:
+	var prop_opts := {
+		"grime_strength": 0.44,
+		"dust_strength": 0.28,
+		"grime_scale": 2.1,
+		"floor_ao_strength": 0.52,
+		"desaturate_amount": 0.16,
+	}
+	for group_name in ["Rooms", "Doors", "Lockers", "Interactables", "CCTVWallMounts"]:
+		var container := get_node_or_null(group_name)
+		if container != null:
+			PropShaderUtil.apply_to_subtree(container, prop_opts)
+
+
 func _apply_graphics_preset(preset: int) -> void:
 	match preset:
 		Game.Gfx.LOW:
-			_max_shadow_lights = 0 if _is_compat else 2
+			_max_shadow_lights = 0 if _is_compat else 3
 			if _we and _we.environment and not _is_compat:
 				_we.environment.ssao_enabled = false
 				_we.environment.glow_enabled = false
 				_we.environment.volumetric_fog_enabled = false
 		Game.Gfx.BALANCED:
-			_max_shadow_lights = 0 if _is_compat else 5
+			_max_shadow_lights = 0 if _is_compat else 6
 			if _we and _we.environment and not _is_compat:
 				_we.environment.ssao_enabled = false
 				_we.environment.glow_enabled = true
 				_we.environment.volumetric_fog_enabled = false
 		_:
-			_max_shadow_lights = 0 if _is_compat else 9
+			_max_shadow_lights = 0 if _is_compat else 10
 			if _we and _we.environment and not _is_compat:
 				_we.environment.ssao_enabled = true
 				_we.environment.glow_enabled = true
@@ -454,6 +547,11 @@ func build(night: int) -> void:
 
 	_update_nearest_shadows()
 
+	if jokowi == null or not is_instance_valid(jokowi):
+		jokowi = JOKOWI_SCENE.instantiate() as Node3D
+		add_child(jokowi)
+	jokowi.call("setup", self, player, nav, patrol_ids)
+
 	if not _built:
 		_built = true
 		Game.power_out.connect(_on_power_out)
@@ -461,23 +559,85 @@ func build(night: int) -> void:
 
 
 func _process(delta: float) -> void:
+	_light_time += delta
 	_shadow_t -= delta
 	if _shadow_t <= 0.0:
 		_shadow_t = 0.18
 		_update_nearest_shadows()
 
 	if Game.power_is_out:
+		# Denyut alarm merah organik untuk lampu darurat saat listrik padam
+		for i in _emergency.size():
+			var em_l := _emergency[i]
+			if is_instance_valid(em_l) and em_l.visible:
+				var pulse := 0.5 + 0.5 * sin(_light_time * 3.1 + float(i) * 1.35)
+				var sharpened := pow(pulse, 1.8)
+				em_l.light_energy = _emergency_bases[i] * lerpf(0.28, 1.28, sharpened)
 		return
-	_flicker_t -= delta
-	if _flicker_t > 0.0:
-		return
-	_flicker_t = 0.07
-	var chance := 0.04 + 0.18 * float(Game.threat) + (0.12 if Game.generator_sabotaged else 0.0)
+
+	var has_enemy := enemy != null and is_instance_valid(enemy) and enemy.is_inside_tree()
+	var enemy_pos := enemy.global_position if has_enemy else Vector3(1e5, 0.0, 1e5)
+	var has_player := player != null and is_instance_valid(player) and player.is_inside_tree()
+	var player_pos := player.global_position if has_player else Vector3(1e5, 0.0, 1e5)
+	_ballast_sfx_cd = maxf(0.0, _ballast_sfx_cd - delta)
+
 	for l in _lights:
-		if l.flicker or Game.generator_sabotaged:
-			var n: Light3D = l.node
-			if is_instance_valid(n):
-				n.light_energy = float(l.base) * (randf_range(0.08, 0.55) if randf() < chance else 1.0)
+		var n: Light3D = l.node
+		if not is_instance_valid(n):
+			continue
+		var base_e := float(l.base)
+		var ph := float(l.phase)
+		var is_cool := bool(l.is_cool)
+		var hum_rate := float(l.hum_rate)
+
+		# 1. Getaran ballast fluoresen halus / napas listrik hangat agar lampu tidak pernah terasa mati/statis
+		var organic := 1.0
+		if is_cool:
+			organic += sin(_light_time * hum_rate + ph) * 0.028 + sin(_light_time * 43.0 + ph * 1.7) * 0.016
+		else:
+			organic += sin(_light_time * hum_rate + ph) * 0.032 + cos(_light_time * 5.3 + ph) * 0.012
+
+		# 2. Interferensi elektromagnetik saat Wowok mendekati ruangan (< 13m) atau generator disabotase
+		var emi := 0.0
+		if has_enemy:
+			var dist := n.global_position.distance_to(enemy_pos)
+			if dist < 13.5:
+				emi = clampf((13.5 - dist) / 10.0, 0.0, 1.0)
+		var unstable := bool(l.flicker) or Game.generator_sabotaged or emi > 0.12
+
+		# 3. Envelope kedip ballast organik (burst pendek lalu pulih halus)
+		var dip_rem := float(l.dip_rem)
+		var dip_level := float(l.dip_level)
+		if dip_rem > 0.0:
+			dip_rem = maxf(0.0, dip_rem - delta)
+			l.dip_rem = dip_rem
+			if dip_rem <= 0.0:
+				l.dip_level = 1.0
+		elif unstable:
+			var dip_timer := float(l.dip_timer) - delta * (1.0 + emi * 4.5 + float(Game.threat) * 1.1 + (2.2 if Game.generator_sabotaged else 0.0))
+			if dip_timer <= 0.0:
+				l.dip_rem = randf_range(0.04, 0.16)
+				l.dip_level = randf_range(0.06, 0.42 if emi > 0.3 else 0.58)
+				l.dip_timer = randf_range(0.08, 0.45) if randf() < 0.42 else randf_range(0.9, 3.6)
+				# Game feel: suara cetek/percikan ballast 3D halus jika lampu di dekat pemain berkedip tajam
+				if has_player and _ballast_sfx and _ballast_sfx_cd <= 0.0 and n.global_position.distance_to(player_pos) < 14.0:
+					_ballast_sfx.global_position = n.global_position
+					_ballast_sfx.pitch_scale = randf_range(0.86, 1.18)
+					_ballast_sfx.play()
+					_ballast_sfx_cd = randf_range(0.45, 0.95)
+			else:
+				l.dip_timer = dip_timer
+
+		var factor := clampf(organic * lerpf(1.0, dip_level, 1.0 if dip_rem > 0.0 else 0.0) * (1.0 - emi * 0.22), 0.04, 1.12)
+		n.light_energy = lerpf(n.light_energy, base_e * factor, 1.0 - exp(-26.0 * delta))
+
+		# Sinkronkan kecerahan emisi fisik kap lampu & berkas LightShaft di plafon
+		var fix_mat: StandardMaterial3D = l.fixture_mat
+		if fix_mat != null:
+			fix_mat.emission_energy_multiplier = float(l.fixture_base_em) * factor
+		var s_mat: ShaderMaterial = l.shaft_mat
+		if s_mat != null:
+			s_mat.set_shader_parameter("energy_scale", factor)
 
 
 func _on_power_out() -> void:
@@ -490,6 +650,9 @@ func _on_power_out() -> void:
 			n.shadow_enabled = false
 			var t := create_tween()
 			t.tween_property(n, "light_energy", 0.0, 1.1)
+			var fix_mat: StandardMaterial3D = l.fixture_mat
+			if fix_mat != null:
+				t.parallel().tween_property(fix_mat, "emission_energy_multiplier", 0.0, 1.1)
 	await get_tree().create_timer(1.2).timeout
 	if not is_inside_tree() or not Game.power_is_out:
 		return
@@ -510,4 +673,7 @@ func _on_power_restored() -> void:
 		if is_instance_valid(n):
 			var t := create_tween()
 			t.tween_property(n, "light_energy", float(l.base), 0.7)
+			var fix_mat: StandardMaterial3D = l.fixture_mat
+			if fix_mat != null:
+				t.parallel().tween_property(fix_mat, "emission_energy_multiplier", float(l.fixture_base_em), 0.7)
 	_update_nearest_shadows()

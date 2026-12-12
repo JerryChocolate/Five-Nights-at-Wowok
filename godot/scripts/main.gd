@@ -6,6 +6,11 @@ const WORLD_SCENE := preload("res://scenes/world.tscn")
 const HUD_SCENE := preload("res://scenes/hud.tscn")
 const CCTV_SCENE := preload("res://scenes/cctv.tscn")
 const MENU_BG := "res://assets/img/wowok_menu.jpg"
+const MENU_FLICKER_BG := "res://assets/img/jokowi_menu_flicker.jpg"
+const KILLER_DEATH_INFO := {
+	&"wowok": {"name": "PRABOWO", "tip": "JAGA JARAK.", "poster": "res://assets/img/wowok_menu.jpg"},
+	&"jokowi": {"name": "JOKOWI", "tip": "SELESAIKAN OBJEKTIF.", "poster": "res://assets/img/jokowi_death_poster.jpg"},
+}
 
 @export_group("Editor Debug & Quick Test")
 @export_range(0, 6, 1) var skip_menu_to_night: int = 0
@@ -133,7 +138,7 @@ func _on_threat_audio_and_fx(l: int) -> void:
 
 	if Game.state == Game.S.PLAYING:
 		if l == 2 and _prev_threat < 2:
-			if _stinger_cd <= 0.0:
+			if not Game.suppress_next_threat_stinger and _stinger_cd <= 0.0:
 				_stinger_cd = 7.0
 				stinger_sfx.pitch_scale = randf_range(0.95, 1.06)
 				stinger_sfx.play()
@@ -193,7 +198,8 @@ func show_main_menu() -> void:
 		{"text": "KELUAR", "cb": func() -> void: get_tree().quit()},
 	]
 	var bg: Texture2D = load(MENU_BG)
-	ui.push(ui.make_menu("FIVE NIGHTS\nAT WOWOK", "Bertahan hidup sampai jam 06:00 pagi.", items, bg))
+	var bg_alt: Texture2D = load(MENU_FLICKER_BG)
+	ui.push(ui.make_title_menu("FIVE NIGHTS", "AT WOWOK", "Bertahan hidup sampai jam 06:00 pagi", items, bg, bg_alt))
 
 func _open_settings() -> void:
 	ui.push(ui.make_settings(func() -> void: ui.pop()))
@@ -226,6 +232,9 @@ func _teardown_world() -> void:
 		chase_pulse_music.stop()
 	for n in [world, hud, cctv, scare_layer, intro_layer]:
 		if is_instance_valid(n):
+			n.process_mode = Node.PROCESS_MODE_DISABLED
+			if n.get_parent() != null:
+				n.get_parent().remove_child(n)
 			n.queue_free()
 	world = null
 	hud = null
@@ -296,6 +305,8 @@ func _night_intro(n: int) -> void:
 func _on_state(s: int) -> void:
 	if fx_layer:
 		fx_layer.visible = (s == Game.S.PLAYING) and not Game.camera_open
+	if is_instance_valid(hud):
+		hud.visible = (s == Game.S.PLAYING)
 	_update_mouse()
 	if s == Game.S.WON:
 		_show_win()
@@ -338,38 +349,101 @@ func _on_caught() -> void:
 	scare_layer.layer = 40
 	add_child(scare_layer)
 
-	var a := AudioStreamPlayer.new()
-	a.bus = &"Voice"
-	a.stream = custom_jumpscare_scream if custom_jumpscare_scream != null else load("res://assets/audio/antek-antek.mp3")
-	a.volume_db = 2.0
-	scare_layer.add_child(a)
-	a.play()
+	var is_jokowi := (Game.caught_killer_id == &"jokowi")
+	if is_jokowi:
+		# Hentikan SELURUH audio lain di game agar hanya 2 audio jumpscare Jokowi yang terdengar!
+		_stop_all_audio_except(scare_layer)
+		# 2 audio jumpscare Jokowi diputar bersamaan!
+		var a_line := AudioStreamPlayer.new()
+		a_line.bus = &"Voice"
+		a_line.stream = load("res://assets/audio/jokowi-jumpscare-line.mp3")
+		a_line.volume_db = 2.5
+		scare_layer.add_child(a_line)
+		a_line.play()
 
-	# Tahap 1 (0.45s): Kamera 3D pemain terkunci menatap sosok Wowok dengan trauma shake
-	await get_tree().create_timer(0.45).timeout
+		var a_scare := AudioStreamPlayer.new()
+		a_scare.bus = &"SFX"
+		a_scare.stream = load("res://assets/audio/frickbears-3-jumpscare-normal.mp3")
+		a_scare.volume_db = 2.0
+		scare_layer.add_child(a_scare)
+		a_scare.play()
+	else:
+		var a := AudioStreamPlayer.new()
+		a.bus = &"Voice"
+		a.stream = custom_jumpscare_scream if custom_jumpscare_scream != null else load("res://assets/audio/antek-antek.mp3")
+		a.volume_db = 2.0
+		scare_layer.add_child(a)
+		a.play()
+
+	# Tahap 1: Kamera 3D pemain terkunci menatap sosok musuh dengan trauma shake
+	await get_tree().create_timer(0.18 if is_jokowi else 0.45).timeout
 	if my != _death_seq or not is_inside_tree():
 		return
 
-	# Tahap 2 (1.35s): Smash-cut wajah penuh prabowo.jpg berguncang dengan kilatan merah
+	# Tahap 2: Smash-cut jumpscare (Wowok tetap utuh prabowo.jpg; Jokowi animasi 2-frame ancang-ancang -> tinju!)
 	var tr := TextureRect.new()
-	tr.texture = load("res://assets/img/prabowo.jpg")
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scare_layer.add_child(tr)
+	var t: Tween
+	if is_jokowi:
+		var dark_bg := ColorRect.new()
+		dark_bg.color = Color(0.05, 0.0, 0.0, 0.92)
+		dark_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		dark_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		scare_layer.add_child(dark_bg)
 
-	var red_flash := ColorRect.new()
-	red_flash.color = Color(0.85, 0.0, 0.0, 0.28)
-	red_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	red_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	scare_layer.add_child(red_flash)
+		var f1 := load("res://assets/img/jokowi_jumpscare_1.png") as Texture2D
+		var f2 := load("res://assets/img/jokowi_jumpscare_2.png") as Texture2D
+		tr.texture = f1
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		tr.pivot_offset = get_viewport().get_visible_rect().size * 0.5
+		tr.scale = Vector2(0.80, 0.80)
+		scare_layer.add_child(tr)
 
-	var shake_amp := 32.0 * maxf(0.25, Game.shake_strength)
-	var t := create_tween().set_loops(18)
-	t.tween_property(tr, "position", Vector2(randf_range(-shake_amp, shake_amp), randf_range(-shake_amp, shake_amp)), 0.038)
-	t.tween_property(tr, "position", Vector2(randf_range(-shake_amp, shake_amp), randf_range(-shake_amp, shake_amp)), 0.038)
+		var red_flash := ColorRect.new()
+		red_flash.color = Color(0.9, 0.0, 0.0, 0.24)
+		red_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		red_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		scare_layer.add_child(red_flash)
 
-	await get_tree().create_timer(1.35).timeout
+		var shake_amp := 36.0 * maxf(0.25, Game.shake_strength)
+		var scale_tw := create_tween()
+		scale_tw.tween_property(tr, "scale", Vector2(1.06, 1.06), 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+		scale_tw.tween_callback(func() -> void:
+			if is_instance_valid(tr) and f2 != null:
+				tr.texture = f2
+				tr.scale = Vector2(1.08, 1.08)
+			if is_instance_valid(red_flash):
+				red_flash.color = Color(1.0, 0.05, 0.0, 0.44))
+		scale_tw.tween_property(tr, "scale", Vector2(1.32, 1.32), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		scale_tw.parallel().tween_property(red_flash, "color:a", 0.22, 0.35)
+
+		t = create_tween().set_loops(20)
+		t.tween_property(tr, "position", Vector2(randf_range(-shake_amp, shake_amp), randf_range(-shake_amp, shake_amp)), 0.035)
+		t.tween_property(tr, "position", Vector2(randf_range(-shake_amp, shake_amp), randf_range(-shake_amp, shake_amp)), 0.035)
+
+		await get_tree().create_timer(1.45).timeout
+		if scale_tw:
+			scale_tw.kill()
+	else:
+		tr.texture = load("res://assets/img/prabowo.jpg")
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		scare_layer.add_child(tr)
+
+		var red_flash := ColorRect.new()
+		red_flash.color = Color(0.85, 0.0, 0.0, 0.28)
+		red_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		red_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		scare_layer.add_child(red_flash)
+
+		var shake_amp := 32.0 * maxf(0.25, Game.shake_strength)
+		t = create_tween().set_loops(18)
+		t.tween_property(tr, "position", Vector2(randf_range(-shake_amp, shake_amp), randf_range(-shake_amp, shake_amp)), 0.038)
+		t.tween_property(tr, "position", Vector2(randf_range(-shake_amp, shake_amp), randf_range(-shake_amp, shake_amp)), 0.038)
+
+		await get_tree().create_timer(1.35).timeout
 	if my != _death_seq or not is_inside_tree():
 		return
 	t.kill()
@@ -379,4 +453,26 @@ func _on_caught() -> void:
 		{"text": "COBA LAGI", "cb": func() -> void: start_night(Game.night)},
 		{"text": "MENU UTAMA", "cb": show_main_menu},
 	]
-	ui.push(ui.make_menu("KAMU TERTANGKAP", "Malam %d, jam %s" % [Game.night, "12 AM" if Game.hour == 0 else "%d AM" % Game.hour], items))
+	var info: Dictionary = KILLER_DEATH_INFO.get(Game.caught_killer_id, KILLER_DEATH_INFO[&"wowok"])
+	var poster: Texture2D = load(String(info.poster)) as Texture2D
+	var sub := "Malam %d, jam %s" % [Game.night, "12 AM" if Game.hour == 0 else "%d AM" % Game.hour]
+	ui.push(ui.make_death_screen(String(info.name), String(info.tip), sub, items, poster))
+
+
+func _stop_all_audio_except(keep_root: Node) -> void:
+	_stop_audio_walk(get_tree().root, keep_root)
+
+
+func _stop_audio_walk(n: Node, keep_root: Node) -> void:
+	if n == keep_root:
+		return
+	if n is AudioStreamPlayer:
+		var ap := n as AudioStreamPlayer
+		if ap.playing:
+			ap.stop()
+	elif n is AudioStreamPlayer3D:
+		var ap3 := n as AudioStreamPlayer3D
+		if ap3.playing:
+			ap3.stop()
+	for ch in n.get_children():
+		_stop_audio_walk(ch, keep_root)

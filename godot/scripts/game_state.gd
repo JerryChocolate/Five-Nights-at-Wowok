@@ -24,6 +24,8 @@ signal cam_lens_updated(zoom_amount: float, focus_blur: float)
 signal door_count_changed(count: int)
 signal door_state_changed(door_id: int, closed: bool)
 signal graphics_changed(preset: int)
+signal objective_changed(title: String, time_left: float, active: bool, failed: bool)
+signal objective_failed(reason: String)
 
 enum S { MENU, PLAYING, DEAD, WON }
 enum Gfx { LOW = 0, BALANCED = 1, HIGH = 2 }
@@ -53,11 +55,23 @@ var power_is_out := false
 var is_hidden := false
 var flashlight_on := false
 var threat := 0
+var suppress_next_threat_stinger := false
 var ammo := 0
 var using_pad := false
 var caught_killer_pos := Vector3.INF
+var caught_killer_id: StringName = &"wowok"
 var debug_infinite_power := false
 var debug_god_mode := false
+
+var objective_active := false
+var objective_failed_flag := false
+var jokowi_summoned_this_night := false
+var objective_kind: StringName = &""
+var objective_title := ""
+var objective_timer := 0.0
+var _objective_next_cd := 22.0
+var _last_obj_q := -1.0
+var _obj_cycle := 0
 
 var master_volume := 0.85
 var music_volume := 0.80
@@ -84,6 +98,9 @@ func _input(event: InputEvent) -> void:
 		using_pad = true
 	elif event is InputEventKey or event is InputEventMouseButton:
 		using_pad = false
+		if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_J:
+			if state == S.PLAYING and not get_tree().paused:
+				debug_summon_jokowi()
 
 
 # ---------- Input map ----------
@@ -173,8 +190,19 @@ func start_night(n: int) -> void:
 	is_hidden = false
 	flashlight_on = false
 	threat = 0
+	suppress_next_threat_stinger = false
 	ammo = 0
 	caught_killer_pos = Vector3.INF
+	caught_killer_id = &"wowok"
+	objective_active = false
+	objective_failed_flag = false
+	jokowi_summoned_this_night = false
+	objective_kind = &""
+	objective_title = ""
+	objective_timer = 0.0
+	_objective_next_cd = maxf(14.0, 26.0 - float(night) * 2.0)
+	_last_obj_q = -1.0
+	_obj_cycle = 0
 	_last_power_q = 100.0
 	_last_battery_q = 100.0
 	_last_breath_q = 100.0
@@ -192,6 +220,7 @@ func start_night(n: int) -> void:
 	camera_toggled.emit(false)
 	cam_lens_updated.emit(0.0, 0.0)
 	door_count_changed.emit(0)
+	objective_changed.emit("", 0.0, false, false)
 	set_state(S.PLAYING)
 
 func die(killer_pos: Vector3 = Vector3.INF) -> void:
@@ -234,6 +263,27 @@ func _process(delta: float) -> void:
 		if gq != _last_gen_q:
 			_last_gen_q = gq
 			generator_changed.emit(gen_cooldown, generator_sabotaged)
+
+	# Objektif malam berkala (jika gagal dipenuhi sebelum countdown habis -> entitas Jokowi berlari mengejar!)
+	if not objective_failed_flag:
+		if objective_active:
+			objective_timer = maxf(0.0, objective_timer - delta)
+			var oq := ceilf(objective_timer)
+			if oq != _last_obj_q:
+				_last_obj_q = oq
+				objective_changed.emit(objective_title, objective_timer, true, false)
+			if objective_timer <= 0.0:
+				objective_active = false
+				objective_failed_flag = true
+				jokowi_summoned_this_night = true
+				objective_changed.emit(objective_title, 0.0, false, true)
+				objective_failed.emit(objective_title)
+				add_trauma(0.32)
+				toast.emit("OBJEKTIF GAGAL! Suara asing mulai terdengar...")
+		else:
+			_objective_next_cd = maxf(0.0, _objective_next_cd - delta)
+			if _objective_next_cd <= 0.0:
+				_start_next_objective()
 
 	# Napas / ketenangan di loker (anti-camping)
 	if is_hidden:
@@ -279,10 +329,12 @@ func add_trauma(amount: float) -> void:
 	if amount > 0.0:
 		trauma_added.emit(amount)
 
-func set_threat(level: int) -> void:
+func set_threat(level: int, suppress_stinger: bool = false) -> void:
 	if level != threat:
+		suppress_next_threat_stinger = suppress_stinger
 		threat = level
 		threat_changed.emit(level)
+		suppress_next_threat_stinger = false
 
 func set_hidden(h: bool) -> void:
 	if h != is_hidden:
@@ -300,6 +352,8 @@ func set_camera(open: bool) -> void:
 		camera_open = open
 		_recalc_usage()
 		camera_toggled.emit(open)
+		if open:
+			complete_objective(&"cctv")
 
 func toggle_camera() -> void:
 	set_camera(not camera_open)
@@ -314,6 +368,53 @@ func change_doors(delta: int, door_id: int = -1, closed_val: bool = false) -> vo
 		door_state_changed.emit(door_id, closed_val)
 	_recalc_usage()
 	door_count_changed.emit(closed_doors)
+	if closed_val:
+		complete_objective(&"door")
+
+
+func _start_next_objective() -> void:
+	var pool := [
+		{"kind": &"cctv", "title": "Cek Tablet CCTV [C]"},
+		{"kind": &"door", "title": "Uji Tutup Pintu Sekuriti [E]"},
+		{"kind": &"generator", "title": "Periksa Generator Barat Laut [E]"},
+	]
+	var pick: Dictionary = pool[_obj_cycle % pool.size()]
+	_obj_cycle += 1
+	objective_kind = pick.kind
+	objective_title = pick.title
+	objective_timer = clampf(44.0 - float(night) * 2.5, 28.0, 44.0)
+	objective_active = true
+	_last_obj_q = ceilf(objective_timer)
+	objective_changed.emit(objective_title, objective_timer, true, false)
+	toast.emit("TUGAS BARU: %s (%ds)" % [objective_title, int(_last_obj_q)])
+
+
+func complete_objective(kind: StringName) -> void:
+	if not objective_active or objective_kind != kind:
+		return
+	objective_active = false
+	objective_kind = &""
+	objective_title = ""
+	objective_timer = 0.0
+	_objective_next_cd = clampf(42.0 - float(night) * 3.0, 24.0, 42.0)
+	_last_obj_q = -1.0
+	objective_changed.emit("", 0.0, false, false)
+	toast.emit("Tugas malam selesai! Tetap waspada.")
+
+
+func debug_summon_jokowi() -> void:
+	if state != S.PLAYING:
+		return
+	if jokowi_summoned_this_night:
+		toast.emit("[DEBUG] Jokowi sudah muncul di malam ini (maks 1/malam).")
+		return
+	jokowi_summoned_this_night = true
+	objective_active = false
+	objective_failed_flag = true
+	objective_changed.emit("DEBUG SUMMON", 0.0, false, true)
+	objective_failed.emit("DEBUG")
+	add_trauma(0.32)
+	toast.emit("[DEBUG] Memanggil Jokowi... dengarkan suaranya!")
 
 func sabotage_generator() -> void:
 	if generator_sabotaged or power_is_out:

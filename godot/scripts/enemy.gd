@@ -4,6 +4,8 @@ class_name Enemy
 ## steering kumis 3-arah (priority-truncated), memutar otomatis saat pintu sebelah ditutup,
 ## serta variasi langkah AudioStreamRandomizer (/godot-audio) & slot MP3 kustom di Inspector.
 
+const PropShaderUtil := preload("res://scripts/prop_shader_util.gd")
+
 enum St { IDLE, PATROL, INVESTIGATE, CHASE, SEARCH, BLOCKED, STUNNED, SABOTAGE }
 
 @export_group("Enemy Config & Custom Model")
@@ -14,6 +16,8 @@ enum St { IDLE, PATROL, INVESTIGATE, CHASE, SEARCH, BLOCKED, STUNNED, SABOTAGE }
 @export_group("Custom Audio Overrides (.mp3 / .wav)")
 @export var custom_footstep_stream: AudioStream
 @export var custom_voice_stream: AudioStream
+@export var custom_hit_voice_stream: AudioStream
+@export var custom_bang_voice_stream: AudioStream
 
 @onready var rig: Node3D = %Rig
 @onready var model_root: Node3D = %BusinessmanModel
@@ -25,6 +29,9 @@ var anim_player: AnimationPlayer
 var skel: Skeleton3D
 var head_bone_idx: int = -1
 var step_sfx: AudioStreamPlayer3D
+var hit_voice_sfx: AudioStreamPlayer3D
+var bang_voice_sfx: AudioStreamPlayer3D
+var _bang_voice_cd := 0.0
 var _cur_anim: StringName = &""
 
 var st: int = St.IDLE
@@ -83,9 +90,31 @@ func _ready() -> void:
 		face.visible = not use_3d_head_instead_of_photo
 
 	_setup_character_rig()
+	PropShaderUtil.apply_to_subtree(model_root, {
+		"grime_strength": 0.38,
+		"dust_strength": 0.14,
+		"grime_scale": 3.2,
+		"floor_ao_strength": 0.35,
+		"desaturate_amount": 0.15,
+	})
 
 	if custom_voice_stream != null and voice != null:
 		voice.stream = custom_voice_stream
+
+	# Suara reaksi khusus saat terkena tembakan (prabowo_anjing.mp3) & memukul pintu (prabowo_bajingan1.mp3)
+	hit_voice_sfx = AudioStreamPlayer3D.new()
+	hit_voice_sfx.bus = &"SFX"
+	hit_voice_sfx.stream = custom_hit_voice_stream if custom_hit_voice_stream != null else (load("res://assets/audio/prabowo_anjing.mp3") as AudioStream)
+	hit_voice_sfx.unit_size = 14.0
+	hit_voice_sfx.max_distance = 58.0
+	add_child(hit_voice_sfx)
+
+	bang_voice_sfx = AudioStreamPlayer3D.new()
+	bang_voice_sfx.bus = &"SFX"
+	bang_voice_sfx.stream = custom_bang_voice_stream if custom_bang_voice_stream != null else (load("res://assets/audio/prabowo_bajingan1.mp3") as AudioStream)
+	bang_voice_sfx.unit_size = 14.0
+	bang_voice_sfx.max_distance = 58.0
+	add_child(bang_voice_sfx)
 
 	# Langkah kaki ber-variasi AudioStreamRandomizer (anti suara mesin tik repetitif!)
 	step_sfx = AudioStreamPlayer3D.new()
@@ -201,6 +230,8 @@ func _can_see() -> bool:
 	return _los(max_d + 1.0)
 
 func _on_noise(pos: Vector3, radius: float) -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
 	if st == St.IDLE or st == St.CHASE or st == St.STUNNED or st == St.BLOCKED:
 		return
 	var flat := Vector2(pos.x - global_position.x, pos.z - global_position.z).length()
@@ -210,6 +241,8 @@ func _on_noise(pos: Vector3, radius: float) -> void:
 		_set_state(St.INVESTIGATE)
 
 func _on_player_hidden(h: bool) -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
 	saw_hide = h and (st == St.CHASE or _los(14.0))
 
 
@@ -302,8 +335,9 @@ func _move_along(delta: float, speed: float) -> bool:
 		var c := get_slide_collision(i).get_collider()
 		if c is Interactable and c.kind == Interactable.Kind.DOOR and c.closed:
 			blocked_door = c
-			timer = 2.0 if night >= Game.SECRET_NIGHT else maxf(2.5, randf_range(4.0, 7.5) - float(night) * 0.5)
+			timer = randf_range(4.2, 6.0)
 			bang_t = 0.0
+			_bang_voice_cd = 0.0
 			_set_state(St.BLOCKED)
 			return false
 
@@ -401,7 +435,13 @@ func _speak(force: bool) -> void:
 
 func stun() -> void:
 	timer = 6.5 if night >= Game.SECRET_NIGHT else 9.0
-	voice.stop()
+	if voice:
+		voice.stop()
+	if bang_voice_sfx:
+		bang_voice_sfx.stop()
+	if hit_voice_sfx and hit_voice_sfx.stream != null:
+		hit_voice_sfx.pitch_scale = randf_range(0.94, 1.06)
+		hit_voice_sfx.play()
 	_play_anim(&"CharacterArmature|HitRecieve", 1.0)
 	_set_state(St.STUNNED)
 
@@ -409,6 +449,8 @@ func stun() -> void:
 func _catch() -> void:
 	if Game.state != Game.S.PLAYING:
 		return
+	st = St.IDLE
+	velocity = Vector3.ZERO
 	var to_p := player.global_position - global_position
 	to_p.y = 0.0
 	if to_p.length() > 0.05:
@@ -427,11 +469,14 @@ func _speeds() -> Vector2:
 
 
 func _physics_process(delta: float) -> void:
+	if is_queued_for_deletion() or not is_inside_tree():
+		return
 	if Game.state != Game.S.PLAYING or freeze_ai:
 		velocity = Vector3.ZERO
 		_sync_face_to_head_bone()
 		return
 	voice_cd = maxf(0.0, voice_cd - delta)
+	_bang_voice_cd = maxf(0.0, _bang_voice_cd - delta)
 	sabotage_cd = maxf(0.0, sabotage_cd - delta)
 	eye_light.light_energy = (0.75 + randf() * 0.45) if st == St.CHASE else (0.65 if night >= Game.SECRET_NIGHT else 0.48)
 	var sp := _speeds()
@@ -523,6 +568,7 @@ func _physics_process(delta: float) -> void:
 		St.BLOCKED:
 			_animate_rig(delta, 0.0)
 			if not is_instance_valid(blocked_door) or not blocked_door.closed:
+				blocked_door = null
 				_set_state(St.PATROL)
 				return
 			var look := blocked_door.global_position - global_position
@@ -530,17 +576,19 @@ func _physics_process(delta: float) -> void:
 			bang_t -= delta
 			timer -= delta
 			if bang_t <= 0.0:
-				bang_t = 0.75 if night >= Game.SECRET_NIGHT else 1.1
+				bang_t = 0.78 if night >= Game.SECRET_NIGHT else 1.05
 				blocked_door.bang()
+				if bang_voice_sfx and bang_voice_sfx.stream != null and not bang_voice_sfx.playing and _bang_voice_cd <= 0.0:
+					if voice and voice.playing:
+						voice.stop()
+					bang_voice_sfx.pitch_scale = randf_range(0.93, 1.07)
+					bang_voice_sfx.play()
+					_bang_voice_cd = 1.9
 			if timer <= 0.0:
-				var break_chance := 0.9 if night >= Game.SECRET_NIGHT else (0.3 + float(night) * 0.1)
-				if randf() < break_chance:
-					blocked_door.force_open()
-					_set_state(St.SEARCH)
-					timer = 8.0
-				else:
-					_pick_patrol()
-					_set_state(St.PATROL)
+				# Pintu sekuriti tidak bisa dibobol Wowok: setelah menggedor & mengumpat, ia menyerah lalu patroli memutar!
+				blocked_door = null
+				_pick_patrol()
+				_set_state(St.PATROL)
 		St.STUNNED:
 			velocity = Vector3.ZERO
 			_animate_rig(delta, 0.0)
