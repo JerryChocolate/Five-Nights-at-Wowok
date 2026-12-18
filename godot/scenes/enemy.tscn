@@ -1,49 +1,50 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://68xrg8nwkwwe"]
 
-[ext_resource type="Script" path="res://scripts/enemy.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/img/prabowo.jpg" id="2"]
-[ext_resource type="AudioStream" path="res://assets/audio/hidup-jokowi.mp3" id="3"]
-[ext_resource type="PackedScene" path="res://assets/models/businessman.glb" id="4"]
+[ext_resource type="Script" uid="uid://o1r4qdcvodej" path="res://scripts/enemy.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://clmxyrggljpft" path="res://assets/img/prabowo.jpg" id="2"]
+[ext_resource type="AudioStream" uid="uid://cirp6lce0rukb" path="res://assets/audio/hidup-jokowi.mp3" id="3"]
+[ext_resource type="PackedScene" uid="uid://bj8oav6wrqkc4" path="res://assets/models/prabowo_3d_model.glb" id="4"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_enemy"]
 radius = 0.4
-height = 1.9
+height = 2.6658204
 
-[node name="Enemy" type="CharacterBody3D"]
+[node name="Enemy" type="CharacterBody3D" unique_id=1526770586]
 collision_layer = 4
-collision_mask = 1
 script = ExtResource("1")
+use_3d_head_instead_of_photo = true
 
-[node name="Col" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+[node name="Col" type="CollisionShape3D" parent="." unique_id=1390901363]
+transform = Transform3D(1.3956661, 0, 0, 0, 1, 0, 0, 0, 1.7732307, 0, 1.3329102, 0)
 shape = SubResource("CapsuleShape3D_enemy")
 
-[node name="Rig" type="Node3D" parent="."]
+[node name="Rig" type="Node3D" parent="." unique_id=1422632297]
 unique_name_in_owner = true
 
-[node name="BusinessmanModel" parent="Rig" instance=ExtResource("4")]
+[node name="BusinessmanModel" parent="Rig" unique_id=81343012 instance=ExtResource("4")]
 unique_name_in_owner = true
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+transform = Transform3D(-1.3558946, 0, 0, 0, 1.3558946, 0, 0, 0, -1.3558946, 0, 0, 0)
 
-[node name="Face" type="Sprite3D" parent="Rig"]
+[node name="Face" type="Sprite3D" parent="Rig" unique_id=796480293]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.72, 0)
+visible = false
 modulate = Color(0.9, 0.9, 0.9, 1)
 pixel_size = 0.0022
 billboard = 2
-shaded = false
 texture = ExtResource("2")
 
-[node name="EyeLight" type="OmniLight3D" parent="Rig"]
+[node name="EyeLight" type="OmniLight3D" parent="Rig" unique_id=1290155701]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.72, -0.25)
+visible = false
 light_color = Color(1, 0.1, 0.05, 1)
 light_energy = 0.65
 omni_range = 4.8
 
-[node name="Voice" type="AudioStreamPlayer3D" parent="."]
+[node name="Voice" type="AudioStreamPlayer3D" parent="." unique_id=2063377016]
 unique_name_in_owner = true
 stream = ExtResource("3")
-unit_size = 7.5
-max_distance = 60.0
+unit_size = 11.0
+max_distance = 82.0
 bus = &"Voice"

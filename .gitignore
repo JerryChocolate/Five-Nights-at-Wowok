@@ -12,6 +12,7 @@ desktop.ini
 # Agent tooling (local skills/config)
 .agent/
 .gemini/
+.prompts/
 
 # Dependencies and build output
 node_modules/
