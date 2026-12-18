@@ -7,6 +7,7 @@ class_name Player
 ## - Zoom optik camcorder 1.8x (Klik Kanan / LT) lengkap suara servo lensa & efek autofocus hunt
 
 const PropShaderUtil := preload("res://scripts/prop_shader_util.gd")
+const PagerViewmodelScript := preload("res://scripts/pager_viewmodel.gd")
 const GRAVITY := 20.0
 const HEAD_STAND := 1.62
 const HEAD_CROUCH := 1.0
@@ -52,6 +53,7 @@ var gasp_sfx: AudioStreamPlayer
 var heart_sfx: AudioStreamPlayer
 var gun_sfx: AudioStreamPlayer
 var egg_music: AudioStreamPlayer
+var pager: PagerViewmodel
 
 var pitch := 0.0
 var crouching := false
@@ -133,11 +135,22 @@ func _ready() -> void:
 	_disable_viewmodel_shadows(flashlight_hand)
 	_disable_viewmodel_shadows(gun)
 
+	pager = PagerViewmodelScript.new()
+	pager.name = "PagerViewmodel"
+	cam.add_child(pager)
+	pager.setup(self)
+
 	sfx = AudioStreamPlayer.new()
-	sfx.bus = &"SFX"
+	sfx.bus = &"Footsteps" if AudioServer.get_bus_index(&"Footsteps") >= 0 else &"SFX"
 	sfx.max_polyphony = 4
 	if custom_footstep_stream != null:
 		sfx.stream = custom_footstep_stream
+	elif ResourceLoader.exists("res://assets/audio/footstep-2.mp3"):
+		var step_rnd := AudioStreamRandomizer.new()
+		step_rnd.add_stream(-1, load("res://assets/audio/footstep-2.mp3") as AudioStream)
+		step_rnd.random_pitch_semitones = 0.9
+		step_rnd.random_volume_offset_db = 1.4
+		sfx.stream = step_rnd
 	else:
 		var step_rnd := AudioStreamRandomizer.new()
 		for v in 4:
@@ -145,14 +158,18 @@ func _ready() -> void:
 		step_rnd.random_pitch_semitones = 1.4
 		step_rnd.random_volume_offset_db = 1.8
 		sfx.stream = step_rnd
-	sfx.volume_db = -12.0
+	sfx.volume_db = -8.0
 	add_child(sfx)
 
 	click_sfx = AudioStreamPlayer.new()
 	click_sfx.bus = &"SFX"
 	click_sfx.max_polyphony = 3
-	click_sfx.stream = Game.synth_tone(920.0, 420.0, 0.045, 2.5, 0.55, 0.25)
-	click_sfx.volume_db = -9.5
+	if ResourceLoader.exists("res://assets/audio/flashlight-click.mp3"):
+		click_sfx.stream = load("res://assets/audio/flashlight-click.mp3") as AudioStream
+		click_sfx.volume_db = -6.0
+	else:
+		click_sfx.stream = Game.synth_tone(920.0, 420.0, 0.045, 2.5, 0.55, 0.25)
+		click_sfx.volume_db = -9.5
 	add_child(click_sfx)
 
 	cam_click_sfx = AudioStreamPlayer.new()
@@ -189,7 +206,11 @@ func _ready() -> void:
 
 	gun_sfx = AudioStreamPlayer.new()
 	gun_sfx.bus = &"SFX"
-	gun_sfx.stream = Game.synth_burst(0.35, 3.0, 1.0, 0.5)
+	if ResourceLoader.exists("res://assets/audio/desert-eagle-cs.mp3"):
+		gun_sfx.stream = load("res://assets/audio/desert-eagle-cs.mp3") as AudioStream
+		gun_sfx.volume_db = -3.0
+	else:
+		gun_sfx.stream = Game.synth_burst(0.35, 3.0, 1.0, 0.5)
 	add_child(gun_sfx)
 
 	egg_music = AudioStreamPlayer.new()
@@ -327,6 +348,11 @@ func _process(delta: float) -> void:
 		_update_prompt()
 	else:
 		_zooming = false
+
+	if pager:
+		var want_pager := (Game.state == Game.S.PLAYING) and not Game.camera_open and not get_tree().paused and Input.is_action_pressed(&"pager_check")
+		pager.set_raised(want_pager)
+		pager.update_feel(delta, _look_vel, _bob, _bob_weight)
 
 	_update_zoom_and_fov(delta)
 	_update_handheld_and_shake(delta)

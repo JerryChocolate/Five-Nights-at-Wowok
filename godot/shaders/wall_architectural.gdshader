@@ -45,11 +45,12 @@ void fragment() {
 	vec3 col = mix(wall_tint.rgb, wainscoting_tint.rgb, lower_panel) * tex_c * 1.45;
 	col = mix(col, vec3(0.78, 0.62, 0.22), gold_trim * 0.85);
 
-	ALBEDO = col * contact_ao;
+	ALBEDO = col * mix(1.0, contact_ao, 0.65);
 	AO = contact_ao;
-	AO_LIGHT_AFFECT = 0.75;
+	AO_LIGHT_AFFECT = 0.52;
 	NORMAL_MAP = n_map;
-	ROUGHNESS = mix(clamp(r_tex * 0.92, 0.42, 0.92), 0.34, lower_panel * 0.6 + gold_trim);
+	NORMAL_MAP_DEPTH = 0.85;
+	ROUGHNESS = mix(clamp(r_tex * 0.90, 0.38, 0.90), 0.34, lower_panel * 0.6 + gold_trim);
 	METALLIC = gold_trim * 0.65;
-	SPECULAR = mix(0.32, 0.55, lower_panel);
+	SPECULAR = mix(0.38, 0.55, lower_panel);
 }

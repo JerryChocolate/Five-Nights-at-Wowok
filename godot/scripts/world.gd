@@ -12,6 +12,8 @@ class_name World
 
 const PropShaderUtil := preload("res://scripts/prop_shader_util.gd")
 const JOKOWI_SCENE := preload("res://scenes/jokowi.tscn")
+const DESK_PHONE_SCENE := preload("res://scenes/props/desk_phone.tscn")
+const BEACON_PA_MODEL := preload("res://assets/models/emergency_beacon_pa.glb")
 const GRID_CELL := 0.5
 const GRID_MIN := Vector2(-35.5, -30.5)
 const GRID_SIZE := Vector2i(142, 122) # mencakup X[-35.5..+35.5], Z[-30.5..+30.5]
@@ -20,6 +22,7 @@ var managed_by_main := false
 var player: Player
 var enemy: Enemy
 var jokowi: Node3D
+var desk_phone: DeskPhone
 var nav := AStar3D.new()
 var nav_grid := AStarGrid2D.new()
 var nav_grid_ready := false
@@ -30,12 +33,16 @@ var cams: Array[Dictionary] = []
 var _door_cells: Dictionary = {} # door_id -> Array[Vector2i]
 var _lights: Array[Dictionary] = []
 var _emergency: Array[Light3D] = []
+var _beacons: Array[Dictionary] = []
 var _shafts: Array[Node3D] = []
 var _we: WorldEnvironment
 var _light_time := 0.0
 var _emergency_bases: Array[float] = []
 var _ballast_sfx: AudioStreamPlayer3D
 var _ballast_sfx_cd := 0.0
+var _pa_siren_sfx: AudioStreamPlayer3D
+var _pa_siren_cd := 0.0
+var _was_sabotaged := false
 var _shadow_t := 0.0
 var _max_shadow_lights := 5
 var _is_compat := false
@@ -307,6 +314,14 @@ func _collect_scene_nodes() -> void:
 	player = get_node_or_null("Player") as Player
 	enemy = get_node_or_null("Enemy") as Enemy
 
+	# Pastikan plafon Utara & Selatan selalu penuh (71m x 19m, tanpa offset liar)
+	for ceil_name in ["Architecture/Ceilings/Ceil_North/Mesh", "Architecture/Ceilings/Ceil_South/Mesh"]:
+		var cm := get_node_or_null(ceil_name) as MeshInstance3D
+		if cm:
+			cm.position = Vector3.ZERO
+			if cm.mesh is BoxMesh:
+				(cm.mesh as BoxMesh).size = Vector3(71.0, 0.2, 19.0)
+
 	_we = get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if _we and _we.environment:
 		_we.environment = _we.environment.duplicate() as Environment
@@ -391,13 +406,71 @@ func _collect_scene_nodes() -> void:
 
 	_emergency.clear()
 	_emergency_bases.clear()
+	_beacons.clear()
 	var el := get_node_or_null("Lighting/EmergencyLights")
 	if el:
+		var beacon_root := get_node_or_null("Lighting/EmergencyBeacons")
+		if beacon_root == null:
+			beacon_root = Node3D.new()
+			beacon_root.name = "EmergencyBeacons"
+			var lighting_parent := get_node_or_null("Lighting")
+			if lighting_parent:
+				lighting_parent.add_child(beacon_root)
+			else:
+				add_child(beacon_root)
 		for ch in el.get_children():
 			if ch is Light3D:
 				var em_l := ch as Light3D
 				_emergency.append(em_l)
 				_emergency_bases.append(maxf(em_l.light_energy, 1.4))
+				# Pasang prop 3D suar darurat + corong PA di plafon tepat di atas lampu darurat koridor
+				if em_l.position.y < 5.0 and beacon_root.get_node_or_null("Beacon_" + em_l.name) == null:
+					var b_inst := BEACON_PA_MODEL.instantiate() as Node3D
+					b_inst.name = "Beacon_" + em_l.name
+					b_inst.position = em_l.position + Vector3(0.0, 0.56, 0.0)
+					# Arahkan corong PA menghadap ke tengah gedung / koridor
+					var to_center := Vector3(-em_l.position.x, 0.0, -em_l.position.z)
+					if to_center.length_squared() > 0.5:
+						b_inst.rotation.y = atan2(to_center.x, to_center.z)
+					beacon_root.add_child(b_inst)
+					var dome_m := b_inst.find_child("Beacon_Dome", true, false) as MeshInstance3D
+					var ref_n := b_inst.find_child("Beacon_Reflector", true, false) as Node3D
+					var dome_mat: StandardMaterial3D = null
+					if dome_m:
+						dome_mat = StandardMaterial3D.new()
+						dome_mat.albedo_color = Color(0.55, 0.05, 0.04, 0.78)
+						dome_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+						dome_mat.roughness = 0.16
+						dome_mat.emission_enabled = true
+						dome_mat.emission = Color(1.0, 0.09, 0.05)
+						dome_mat.emission_energy_multiplier = 0.0
+						dome_m.material_override = dome_mat
+						dome_m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					_beacons.append({
+						"node": b_inst,
+						"reflector": ref_n,
+						"dome_mat": dome_mat,
+					})
+
+	if _pa_siren_sfx == null:
+		_pa_siren_sfx = AudioStreamPlayer3D.new()
+		_pa_siren_sfx.bus = &"SFX"
+		_pa_siren_sfx.stream = Game.synth_pa_siren()
+		_pa_siren_sfx.volume_db = -5.5
+		_pa_siren_sfx.unit_size = 18.0
+		_pa_siren_sfx.max_distance = 62.0
+		add_child(_pa_siren_sfx)
+
+	# Pasang Telepon Pos Sekuriti 1998 di atas meja kanan Pos Sekuriti Tenggara
+	var pos_room := get_node_or_null("Rooms/PosSekuritiTenggara")
+	if pos_room and pos_room.get_node_or_null("DeskPhone") == null:
+		desk_phone = DESK_PHONE_SCENE.instantiate() as DeskPhone
+		desk_phone.name = "DeskPhone"
+		desk_phone.position = Vector3(26.95, 0.85, 22.55)
+		desk_phone.rotation.y = PI # menghadap -Z ke arah pemain di meja pos
+		pos_room.add_child(desk_phone)
+	elif pos_room:
+		desk_phone = pos_room.get_node_or_null("DeskPhone") as DeskPhone
 
 	_disable_glass_shadows(self)
 
@@ -427,11 +500,17 @@ func _collect_scene_nodes() -> void:
 
 	cams.clear()
 	var cc := get_node_or_null("CCTVCameras")
+	var mounts := get_node_or_null("CCTVWallMounts")
 	if cc:
 		for ch in cc.get_children():
 			if ch is Node3D:
 				var cnode := ch as Node3D
-				var fwd := -cnode.global_transform.basis.z
+				var basis_ortho := cnode.transform.basis.orthonormalized()
+				if mounts:
+					var mnode := mounts.get_node_or_null("Mount_" + String(cnode.name)) as Node3D
+					if mnode:
+						mnode.transform = Transform3D(basis_ortho, cnode.position)
+				var fwd := -cnode.global_transform.basis.z.normalized()
 				cams.append({
 					"name": String(cnode.get_meta("cam_title", cnode.name)),
 					"short": String(cnode.get_meta("cam_short", "CAM")),
@@ -556,6 +635,10 @@ func build(night: int) -> void:
 		_built = true
 		Game.power_out.connect(_on_power_out)
 		Game.power_restored.connect(_on_power_restored)
+		Game.generator_changed.connect(_on_generator_changed)
+	_was_sabotaged = false
+	_pa_siren_cd = 0.0
+	_set_beacon_visuals(0.0, 0.0)
 
 
 func _process(delta: float) -> void:
@@ -566,14 +649,37 @@ func _process(delta: float) -> void:
 		_update_nearest_shadows()
 
 	if Game.power_is_out:
-		# Denyut alarm merah organik untuk lampu darurat saat listrik padam
+		# Denyut alarm merah organik untuk lampu darurat & suar saat listrik padam (aman fotosensitif)
 		for i in _emergency.size():
 			var em_l := _emergency[i]
 			if is_instance_valid(em_l) and em_l.visible:
-				var pulse := 0.5 + 0.5 * sin(_light_time * 3.1 + float(i) * 1.35)
-				var sharpened := pow(pulse, 1.8)
-				em_l.light_energy = _emergency_bases[i] * lerpf(0.28, 1.28, sharpened)
+				if Game.reduce_flashing:
+					em_l.light_energy = _emergency_bases[i] * 0.72
+				else:
+					var pulse := 0.5 + 0.5 * sin(_light_time * 3.1 + float(i) * 1.35)
+					var sharpened := pow(pulse, 1.8)
+					em_l.light_energy = _emergency_bases[i] * lerpf(0.28, 1.28, sharpened)
+		_set_beacon_visuals(delta, 1.0)
 		return
+
+	if Game.generator_sabotaged:
+		# Sabotase Generator: lampu darurat merah berdenyut lambat (~1.35 Hz) + suar berputar + sirine PA gedung
+		for i in _emergency.size():
+			var em_l := _emergency[i]
+			if is_instance_valid(em_l):
+				em_l.visible = true
+				if Game.reduce_flashing:
+					em_l.light_energy = _emergency_bases[i] * 0.55
+				else:
+					var pulse := 0.5 + 0.5 * sin(_light_time * 8.4 + float(i) * 1.1) # ~1.34 Hz (aman WCAG <3Hz)
+					em_l.light_energy = _emergency_bases[i] * lerpf(0.18, 0.92, pulse * pulse)
+		_set_beacon_visuals(delta, 0.85)
+		_pa_siren_cd -= delta
+		if _pa_siren_cd <= 0.0:
+			_play_nearest_pa_siren()
+			_pa_siren_cd = 6.8
+	else:
+		_set_beacon_visuals(0.0, 0.0)
 
 	var has_enemy := enemy != null and is_instance_valid(enemy) and enemy.is_inside_tree()
 	var enemy_pos := enemy.global_position if has_enemy else Vector3(1e5, 0.0, 1e5)
@@ -628,7 +734,8 @@ func _process(delta: float) -> void:
 			else:
 				l.dip_timer = dip_timer
 
-		var factor := clampf(organic * lerpf(1.0, dip_level, 1.0 if dip_rem > 0.0 else 0.0) * (1.0 - emi * 0.22), 0.04, 1.12)
+		var dip_eff := lerpf(1.0, maxf(dip_level, 0.78) if Game.reduce_flashing else dip_level, 1.0 if dip_rem > 0.0 else 0.0)
+		var factor := clampf(organic * dip_eff * (1.0 - emi * 0.22), 0.04, 1.12)
 		n.light_energy = lerpf(n.light_energy, base_e * factor, 1.0 - exp(-26.0 * delta))
 
 		# Sinkronkan kecerahan emisi fisik kap lampu & berkas LightShaft di plafon
@@ -659,6 +766,54 @@ func _on_power_out() -> void:
 	for e in _emergency:
 		if is_instance_valid(e):
 			e.visible = true
+
+
+func _on_generator_changed(_cd: float, sabotaged: bool) -> void:
+	if sabotaged and not _was_sabotaged:
+		_was_sabotaged = true
+		_pa_siren_cd = 0.25 # langsung bunyikan sirine PA saat sabotase terjadi
+	elif not sabotaged and _was_sabotaged:
+		_was_sabotaged = false
+		if _pa_siren_sfx and _pa_siren_sfx.playing:
+			_pa_siren_sfx.stop()
+		if not Game.power_is_out:
+			for e in _emergency:
+				if is_instance_valid(e):
+					e.visible = false
+			_set_beacon_visuals(0.0, 0.0)
+
+
+func _set_beacon_visuals(delta: float, strength: float) -> void:
+	for b in _beacons:
+		var ref_n: Node3D = b.reflector
+		var dome_mat: StandardMaterial3D = b.dome_mat
+		if strength > 0.01:
+			if ref_n and is_instance_valid(ref_n) and not Game.reduce_flashing:
+				ref_n.rotation.y += delta * 4.2
+			if dome_mat:
+				var p := 0.72 if Game.reduce_flashing else lerpf(0.35, 1.0, 0.5 + 0.5 * sin(_light_time * 8.4))
+				dome_mat.emission_energy_multiplier = 2.8 * strength * p
+		else:
+			if dome_mat:
+				dome_mat.emission_energy_multiplier = 0.0
+
+
+func _play_nearest_pa_siren() -> void:
+	if _pa_siren_sfx == null or not is_inside_tree() or Game.state != Game.S.PLAYING:
+		return
+	var ref_pos := player.global_position if (player and is_instance_valid(player)) else Vector3.ZERO
+	var best_pos := Vector3(0.0, 4.0, 0.0)
+	var best_d2 := 1e12
+	for b in _beacons:
+		var bn: Node3D = b.node
+		if is_instance_valid(bn):
+			var d2 := bn.global_position.distance_squared_to(ref_pos)
+			if d2 < best_d2:
+				best_d2 = d2
+				best_pos = bn.global_position
+	_pa_siren_sfx.global_position = best_pos
+	_pa_siren_sfx.pitch_scale = randf_range(0.96, 1.03)
+	_pa_siren_sfx.play()
 
 
 func _on_power_restored() -> void:

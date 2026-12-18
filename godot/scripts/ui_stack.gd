@@ -768,6 +768,22 @@ func make_settings(on_back: Callable) -> Control:
 	_slider_row(col, "Goyangan Kamera (VHS)", 0.0, 1.5, Game.shake_strength, func(v: float) -> void:
 		Game.shake_strength = v)
 
+	var flash_row := HBoxContainer.new()
+	flash_row.add_theme_constant_override("separation", 18)
+	col.add_child(flash_row)
+	var fl_lbl := Label.new()
+	fl_lbl.text = "Kurangi Kedipan (Fotosensitif)"
+	fl_lbl.custom_minimum_size = Vector2(320, 0)
+	fl_lbl.add_theme_font_size_override("font_size", 22)
+	flash_row.add_child(fl_lbl)
+	var fl_btn := CheckButton.new()
+	fl_btn.button_pressed = Game.reduce_flashing
+	fl_btn.text = "AKTIF" if Game.reduce_flashing else "MATI"
+	fl_btn.toggled.connect(func(on: bool) -> void:
+		fl_btn.text = "AKTIF" if on else "MATI"
+		Game.set_reduce_flashing(on))
+	flash_row.add_child(fl_btn)
+
 	var back := Button.new()
 	back.custom_minimum_size = Vector2(560, 58)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

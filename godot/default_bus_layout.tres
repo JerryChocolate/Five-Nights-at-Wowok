@@ -35,6 +35,20 @@ spread = 0.9
 dry = 0.88
 wet = 0.22
 
+[sub_resource type="AudioEffectEQ6" id="AudioEffectEQ6_footsteps"]
+band_db/32_hz = 7.5
+band_db/100_hz = 6.5
+band_db/320_hz = 2.0
+band_db/3200_hz = -2.5
+band_db/10000_hz = -4.0
+
+[sub_resource type="AudioEffectReverb" id="AudioEffectReverb_footsteps"]
+room_size = 0.74
+damping = 0.44
+spread = 0.92
+dry = 0.78
+wet = 0.36
+
 [resource]
 bus/0/effect/0/effect = SubResource("AudioEffectHardLimiter_1")
 bus/0/effect/0/enabled = true
@@ -72,3 +86,13 @@ bus/4/volume_db = 0.0
 bus/4/send = &"Master"
 bus/4/effect/0/effect = SubResource("AudioEffectReverb_voice")
 bus/4/effect/0/enabled = true
+bus/5/name = &"Footsteps"
+bus/5/solo = false
+bus/5/mute = false
+bus/5/bypass_fx = false
+bus/5/volume_db = 0.0
+bus/5/send = &"SFX"
+bus/5/effect/0/effect = SubResource("AudioEffectEQ6_footsteps")
+bus/5/effect/0/enabled = true
+bus/5/effect/1/effect = SubResource("AudioEffectReverb_footsteps")
+bus/5/effect/1/enabled = true

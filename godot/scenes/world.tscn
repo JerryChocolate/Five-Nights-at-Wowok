@@ -33,27 +33,28 @@
 [ext_resource type="Shader" uid="uid://dol7sedxy32a" path="res://shaders/wall_architectural.gdshader" id="34_sh_wall"]
 [ext_resource type="Shader" uid="uid://ccud84yn2auec" path="res://shaders/light_shaft.gdshader" id="35_sh_shaft"]
 [ext_resource type="Texture2D" uid="uid://mmtwypwh5mea" path="res://assets/tex/floor_checkered_ao.png" id="36_fao"]
+[ext_resource type="Shader" uid="uid://cd5p6m3bw7arx" path="res://shaders/dome_chandelier.gdshader" id="42_sh_dome"]
 
 [sub_resource type="Environment" id="Environment_env_1"]
 background_mode = 1
-background_color = Color(0.008, 0.012, 0.02, 1)
+background_color = Color(0.012, 0.018, 0.03, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.11, 0.135, 0.18, 1)
-ambient_light_energy = 0.2
+ambient_light_color = Color(0.14, 0.19, 0.28, 1)
+ambient_light_energy = 0.3
 tonemap_mode = 4
-tonemap_exposure = 1.08
+tonemap_exposure = 1.06
 glow_enabled = true
-glow_intensity = 0.42
-glow_bloom = 0.06
-glow_hdr_threshold = 1.1
+glow_intensity = 0.28
+glow_bloom = 0.12
+glow_hdr_threshold = 0.95
 fog_enabled = true
-fog_light_color = Color(0.02, 0.028, 0.042, 1)
-fog_density = 0.011
+fog_light_color = Color(0.032, 0.048, 0.075, 1)
+fog_density = 0.0082
 volumetric_fog_density = 0.008
 volumetric_fog_albedo = Color(0.7, 0.75, 0.82, 1)
 adjustment_enabled = true
-adjustment_contrast = 1.14
-adjustment_saturation = 0.92
+adjustment_contrast = 1.06
+adjustment_saturation = 0.96
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bs_25"]
 size = Vector3(72, 0.2, 62)
@@ -160,17 +161,21 @@ bottom_radius = 9.8
 height = 0.45
 radial_segments = 32
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lamp_warm_22"]
-albedo_color = Color(1, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(1, 0.84, 0.55, 1)
-emission_energy_multiplier = 2.2
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dome_chandelier"]
+render_priority = 0
+shader = ExtResource("42_sh_dome")
+shader_parameter/warm_core_color = Color(1, 0.87, 0.64, 1)
+shader_parameter/warm_edge_color = Color(0.86, 0.62, 0.34, 1)
+shader_parameter/frame_color = Color(0.18, 0.14, 0.08, 1)
+shader_parameter/emission_strength = 1.12
+shader_parameter/energy_scale = 1.0
+shader_parameter/radial_spokes = 12.0
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_cm_41"]
 top_radius = 3.2
 bottom_radius = 2.6
 height = 0.35
-radial_segments = 24
+radial_segments = 48
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bs_42"]
 size = Vector3(5.75, 4.4, 0.34)
@@ -837,6 +842,12 @@ size = Vector3(0.55, 4.4, 0.55)
 [sub_resource type="BoxMesh" id="BoxMesh_bm_239"]
 size = Vector3(0.18, 4, 0.18)
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lamp_warm_22"]
+albedo_color = Color(1, 0.9, 0.7, 1)
+emission_enabled = true
+emission = Color(1, 0.84, 0.55, 1)
+emission_energy_multiplier = 2.2
+
 [sub_resource type="BoxMesh" id="BoxMesh_bm_240"]
 size = Vector3(0.38, 0.22, 0.38)
 
@@ -997,28 +1008,40 @@ size = Vector3(1.2, 0.08, 0.36)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_shaft_warm_5"]
 render_priority = 0
 shader = ExtResource("35_sh_shaft")
-shader_parameter/shaft_color = Color(1, 0.86, 0.62, 0.075)
-shader_parameter/fade_power = 1.65
-shader_parameter/rim_softness = 2.1
+shader_parameter/shaft_color = Color(1, 0.86, 0.64, 0.042)
+shader_parameter/energy_scale = 1.0
+shader_parameter/fade_power = 1.9
+shader_parameter/rim_softness = 3.2
+shader_parameter/depth_fade_dist = 1.65
+shader_parameter/dust_amount = 0.45
+shader_parameter/drift_speed = 0.12
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_cm_281"]
 top_radius = 2.6
 bottom_radius = 6.8
 height = 7.4
-radial_segments = 16
+radial_segments = 32
+cap_top = false
+cap_bottom = false
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_cm_282"]
 top_radius = 0.55
 bottom_radius = 2.55
 height = 3.8
-radial_segments = 16
+radial_segments = 24
+cap_top = false
+cap_bottom = false
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_shaft_cool_6"]
 render_priority = 0
 shader = ExtResource("35_sh_shaft")
-shader_parameter/shaft_color = Color(0.72, 0.88, 1, 0.055)
-shader_parameter/fade_power = 1.85
-shader_parameter/rim_softness = 2.3
+shader_parameter/shaft_color = Color(0.72, 0.88, 1, 0.032)
+shader_parameter/energy_scale = 1.0
+shader_parameter/fade_power = 2.0
+shader_parameter/rim_softness = 3.4
+shader_parameter/depth_fade_dist = 1.5
+shader_parameter/dust_amount = 0.45
+shader_parameter/drift_speed = 0.12
 
 [node name="World" type="Node3D" unique_id=1448291551]
 script = ExtResource("1_world")
@@ -1146,7 +1169,7 @@ mesh = SubResource("CylinderMesh_cm_40")
 
 [node name="DomeChandelierCore" type="MeshInstance3D" parent="Architecture/Ceilings" unique_id=1585766355]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.7, 0)
-material_override = SubResource("StandardMaterial3D_lamp_warm_22")
+material_override = SubResource("ShaderMaterial_dome_chandelier")
 mesh = SubResource("CylinderMesh_cm_41")
 
 [node name="Walls" type="Node3D" parent="Architecture" unique_id=2108084858]
@@ -6349,30 +6372,30 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.5, 0.96, 9)
 
 [node name="Light_Dome_Center" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=774993863]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 8.5, 0)
-light_color = Color(1, 0.86, 0.62, 1)
-light_energy = 4.64
+light_color = Color(1, 0.84, 0.6, 1)
+light_energy = 3.6
 distance_fade_enabled = true
 distance_fade_begin = 26.0
 distance_fade_shadow = 20.0
 distance_fade_length = 8.0
-spot_range = 17.825
-spot_attenuation = 1.15
-spot_angle = 68.0
-spot_angle_attenuation = 1.45
+spot_range = 19.0
+spot_attenuation = 1.55
+spot_angle = 74.0
+spot_angle_attenuation = 1.75
 metadata/flicker = true
 
 [node name="Light_Dome_Podium" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=678590840]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 5.8, -7.2)
-light_color = Color(1, 0.88, 0.65, 1)
-light_energy = 3.19
+light_color = Color(1, 0.86, 0.64, 1)
+light_energy = 2.65
 distance_fade_enabled = true
 distance_fade_begin = 26.0
 distance_fade_shadow = 20.0
 distance_fade_length = 8.0
-spot_range = 10.925
-spot_attenuation = 1.15
-spot_angle = 62.0
-spot_angle_attenuation = 1.45
+spot_range = 12.5
+spot_attenuation = 1.65
+spot_angle = 58.0
+spot_angle_attenuation = 1.75
 metadata/flicker = false
 
 [node name="Light_Ring_N" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=1881505844]
@@ -7057,7 +7080,7 @@ metadata/room_half_extents = Vector2(14.2, 7)
 metadata/is_ring = false
 
 [node name="Cam3_LobiGaruda" type="Camera3D" parent="CCTVCameras" unique_id=1271395242]
-transform = Transform3D(-0.45979896, -0.038283303, 0.8871975, 0.013309586, 0.998661, 0.04999089, -0.88792324, 0.034793984, -0.45867366, 12.586449, 3.7694814, 17.3)
+transform = Transform3D(0.08716182, -0.40668896, 0.9093993, -0.037953444, 0.9108551, 0.41097766, -0.995471, -0.07033638, 0.06395654, 13.017271, 3.7424152, 25.031342)
 fov = 84.0
 metadata/cam_title = "CAM 3 / LOBI UTAMA GARUDA"
 metadata/cam_short = "LOBI"
@@ -7066,7 +7089,7 @@ metadata/room_half_extents = Vector2(16.5, 7)
 metadata/is_ring = false
 
 [node name="Cam4_KoridorCincin" type="Camera3D" parent="CCTVCameras" unique_id=956399896]
-transform = Transform3D(-0.75574285, 0.29542822, -0.5844443, 0.037373386, 0.910463, 0.4118986, 0.6538014, 0.28944677, -0.69911695, -15.6, 3.95, -15.6)
+transform = Transform3D(-0.7557427, 0.29542825, -0.5844443, 0.037373383, 0.910463, 0.41189864, 0.6538013, 0.28944674, -0.69911695, -15.6, 3.95, -15.489676)
 fov = 84.0
 metadata/cam_title = "CAM 4 / KORIDOR CINCIN"
 metadata/cam_short = "CINCIN"
@@ -7084,7 +7107,7 @@ metadata/room_half_extents = Vector2(9.5, 5.6)
 metadata/is_ring = false
 
 [node name="Cam6_SayapBarat" type="Camera3D" parent="CCTVCameras" unique_id=44130021]
-transform = Transform3D(0.88687134, -0.08205535, 0.45467192, -0.011630734, 0.9798253, 0.19951728, -0.46187046, -0.18223435, 0.86802447, -17.3, 3.85, 13.27339)
+transform = Transform3D(0.8868712, -0.08205538, 0.4546718, -0.0116307335, 0.9798253, 0.19951732, -0.4618704, -0.18223433, 0.86802447, -17.3, 3.8528347, 13.213771)
 fov = 84.0
 metadata/cam_title = "CAM 6 / SAYAP BARAT & GUDANG"
 metadata/cam_short = "BARAT"
@@ -7113,16 +7136,15 @@ metadata/is_ring = false
 [node name="CCTVWallMounts" type="Node3D" parent="." unique_id=1078122038]
 
 [node name="Mount_Cam1_Paripurna" type="Node3D" parent="CCTVWallMounts" unique_id=1161597945]
-transform = Transform3D(1, 0, 0, 0, 0.9643, -0.2647, 0, 0.2647, 0.9643, 0, 4.5, 10.5)
+transform = Transform3D(1, 0, 0, 0, 0.870029, 0.493, 0, -0.493, 0.870029, 0, 4.5, 10.5)
 
 [node name="ModelPivot" type="Node3D" parent="CCTVWallMounts/Mount_Cam1_Paripurna" unique_id=267387862]
 transform = Transform3D(0, 0, -0.12, 0, 0.12, 0, 0.12, 0, 0, 0, 0, 0.15)
 
 [node name="CCTVCameraMesh" parent="CCTVWallMounts/Mount_Cam1_Paripurna/ModelPivot" unique_id=634385003 instance=ExtResource("28_cctv")]
-transform = Transform3D(0.94263977, -0.33278555, 0.026155304, 0.319156, 0.92144483, 0.22153759, -0.09782516, -0.20048253, 0.97480094, 0, 0, 0)
 
 [node name="Mount_Cam2_Pimpinan" type="Node3D" parent="CCTVWallMounts" unique_id=1405537387]
-transform = Transform3D(0.8036689, -0.16932327, -0.57052374, 0.1574, 0.985, -0.07070001, 0.5738943, -0.032952774, 0.8182818, -12.8, 3.85, -17.3)
+transform = Transform3D(0.660002, 0.0277496, -0.750751, -0.0179337, 0.999615, 0.0211823, 0.75105, -0.000516631, 0.660245, -12.7115, 3.7417, -17.4559)
 
 [node name="ModelPivot" type="Node3D" parent="CCTVWallMounts/Mount_Cam2_Pimpinan" unique_id=1012693174]
 transform = Transform3D(0, 0, -0.12, 0, 0.12, 0, 0.12, 0, 0, 0, 0, 0.15)
@@ -7130,15 +7152,16 @@ transform = Transform3D(0, 0, -0.12, 0, 0.12, 0, 0.12, 0, 0, 0, 0, 0.15)
 [node name="CCTVCameraMesh" parent="CCTVWallMounts/Mount_Cam2_Pimpinan/ModelPivot" unique_id=1382934373 instance=ExtResource("28_cctv")]
 
 [node name="Mount_Cam3_LobiGaruda" type="Node3D" parent="CCTVWallMounts" unique_id=978206922]
-transform = Transform3D(-0.4098, 0, -0.9122, -0.1631, 0.9839, 0.0733, 0.8975, 0.1788, -0.4032, 12.8, 3.95, 17.3)
+transform = Transform3D(-0.459799, -0.0382833, 0.887197, 0.0133096, 0.998661, 0.0499909, -0.887923, 0.034794, -0.458674, 12.5864, 3.76948, 17.3)
 
 [node name="ModelPivot" type="Node3D" parent="CCTVWallMounts/Mount_Cam3_LobiGaruda" unique_id=72416800]
 transform = Transform3D(0, 0, -0.12, 0, 0.12, 0, 0.12, 0, 0, 0, 0, 0.15)
 
 [node name="CCTVCameraMesh" parent="CCTVWallMounts/Mount_Cam3_LobiGaruda/ModelPivot" unique_id=234434308 instance=ExtResource("28_cctv")]
+transform = Transform3D(0.8077411, -0.3240008, -0.49252105, 0.34746045, 0.9365511, -0.046263315, 0.47626093, -0.13376293, 0.869069, -26.62976, 2.3511276, 59.44748)
 
 [node name="Mount_Cam4_KoridorCincin" type="Node3D" parent="CCTVWallMounts" unique_id=167652125]
-transform = Transform3D(-0.0905, 0, 0.9959, 0.1422, 0.9897, 0.0129, -0.9857, 0.1428, -0.0896, -15.6, 3.95, -15.6)
+transform = Transform3D(-0.755743, 0.295428, -0.584444, 0.0373734, 0.910463, 0.411899, 0.653801, 0.289447, -0.699117, -15.6, 3.95, -15.4897)
 
 [node name="ModelPivot" type="Node3D" parent="CCTVWallMounts/Mount_Cam4_KoridorCincin" unique_id=1686959479]
 transform = Transform3D(0, 0, -0.12, 0, 0.12, 0, 0.12, 0, 0, 0, 0, 0.15)
@@ -7146,16 +7169,15 @@ transform = Transform3D(0, 0, -0.12, 0, 0.12, 0, 0.12, 0, 0, 0, 0, 0.15)
 [node name="CCTVCameraMesh" parent="CCTVWallMounts/Mount_Cam4_KoridorCincin/ModelPivot" unique_id=282719369 instance=ExtResource("28_cctv")]
 
 [node name="Mount_Cam5_ServerNW" type="Node3D" parent="CCTVWallMounts" unique_id=933556879]
-transform = Transform3D(0.4921, 0, -0.8706, -0.2117, 0.97, -0.1197, 0.8444, 0.2432, 0.4773, -17.3, 3.85, -15.3)
+transform = Transform3D(0.536966, -0.191368, 0.821612, 0.0620545, 0.980252, 0.187762, -0.841319, -0.0498371, 0.538237, -17.6798, 3.85, -15.3)
 
 [node name="ModelPivot" type="Node3D" parent="CCTVWallMounts/Mount_Cam5_ServerNW" unique_id=756252950]
 transform = Transform3D(0, 0, -0.12, 0, 0.12, 0, 0.12, 0, 0, 0, 0, 0.15)
 
 [node name="CCTVCameraMesh" parent="CCTVWallMounts/Mount_Cam5_ServerNW/ModelPivot" unique_id=476864249 instance=ExtResource("28_cctv")]
-transform = Transform3D(-0.058137417, -0.33576187, 0.9401511, 0.08648284, 0.93650967, 0.33980936, -0.99455553, 0.10106257, -0.025408626, 0, 0, 0)
 
 [node name="Mount_Cam6_SayapBarat" type="Node3D" parent="CCTVWallMounts" unique_id=1587239134]
-transform = Transform3D(0.8959, 0, -0.4443, -0.0799, 0.9837, -0.1611, 0.4371, 0.1798, 0.8813, -17.3, 3.85, 13.5)
+transform = Transform3D(0.886871, -0.0820554, 0.454672, -0.0116307, 0.979825, 0.199517, -0.46187, -0.182234, 0.868024, -17.3, 3.85283, 13.2138)
 
 [node name="ModelPivot" type="Node3D" parent="CCTVWallMounts/Mount_Cam6_SayapBarat" unique_id=1758268642]
 transform = Transform3D(0, 0, -0.12, 0, 0.12, 0, 0.12, 0, 0, 0, 0, 0.15)
@@ -7163,7 +7185,7 @@ transform = Transform3D(0, 0, -0.12, 0, 0.12, 0, 0.12, 0, 0, 0, 0, 0.15)
 [node name="CCTVCameraMesh" parent="CCTVWallMounts/Mount_Cam6_SayapBarat/ModelPivot" unique_id=1331472659 instance=ExtResource("28_cctv")]
 
 [node name="Mount_Cam7_LoungeNE" type="Node3D" parent="CCTVWallMounts" unique_id=2143197131]
-transform = Transform3D(0.4921, 0, 0.8706, 0.2117, 0.97, -0.1197, -0.8444, 0.2432, 0.4773, 17.3, 3.85, -15.3)
+transform = Transform3D(0.710734, 0.2466, -0.658821, -0.0480915, 0.951385, 0.304227, 0.701815, -0.184541, 0.688041, 17.2891, 3.76545, -15.377)
 
 [node name="ModelPivot" type="Node3D" parent="CCTVWallMounts/Mount_Cam7_LoungeNE" unique_id=869699833]
 transform = Transform3D(0, 0, -0.12, 0, 0.12, 0, 0.12, 0, 0, 0, 0, 0.15)
@@ -7171,7 +7193,7 @@ transform = Transform3D(0, 0, -0.12, 0, 0.12, 0, 0.12, 0, 0, 0, 0, 0.15)
 [node name="CCTVCameraMesh" parent="CCTVWallMounts/Mount_Cam7_LoungeNE/ModelPivot" unique_id=1837294127 instance=ExtResource("28_cctv")]
 
 [node name="Mount_Cam8_SayapTimur" type="Node3D" parent="CCTVWallMounts" unique_id=938432863]
-transform = Transform3D(-0.984, 0, 0.1783, 0.0276, 0.9879, 0.1524, -0.1762, 0.1549, -0.9721, 17.3, 3.85, -2.5)
+transform = Transform3D(-0.54203, 0.282163, -0.791573, -0.00591798, 0.940641, 0.339352, 0.840339, 0.188623, -0.508185, 17.3, 3.53411, -2.15372)
 
 [node name="ModelPivot" type="Node3D" parent="CCTVWallMounts/Mount_Cam8_SayapTimur" unique_id=1581167070]
 transform = Transform3D(0, 0, -0.12, 0, 0.12, 0, 0.12, 0, 0, 0, 0, 0.15)

@@ -23,6 +23,8 @@ var world: World
 var idx := 0
 var buttons: Array[Button] = []
 var static_sfx: AudioStreamPlayer
+var _flash_sfx: AudioStreamPlayer
+var _flash_light: SpotLight3D
 var _burst_tween: Tween
 var _scan_t := 0.0
 var _last_zone_name := ""
@@ -61,6 +63,28 @@ func _ready() -> void:
 	static_sfx.stream = Game.synth_burst(0.28, 1.2, 0.65, 0.8)
 	static_sfx.volume_db = -10.0
 	add_child(static_sfx)
+
+	_flash_sfx = AudioStreamPlayer.new()
+	_flash_sfx.bus = &"SFX"
+	if ResourceLoader.exists("res://assets/audio/flashlight-click.mp3"):
+		_flash_sfx.stream = load("res://assets/audio/flashlight-click.mp3") as AudioStream
+		_flash_sfx.volume_db = -7.0
+	else:
+		_flash_sfx.stream = Game.synth_tone(920.0, 420.0, 0.045, 2.5, 0.55, 0.25)
+		_flash_sfx.volume_db = -10.0
+	add_child(_flash_sfx)
+
+	_flash_light = SpotLight3D.new()
+	_flash_light.name = "CCTVFlashlight"
+	_flash_light.position = Vector3(0.0, -0.06, -0.18)
+	_flash_light.visible = false
+	_flash_light.light_color = Color(1.0, 0.92, 0.72, 1.0)
+	_flash_light.light_energy = 7.8
+	_flash_light.spot_range = 34.0
+	_flash_light.spot_angle = 22.0
+	_flash_light.spot_angle_attenuation = 1.25
+	_flash_light.shadow_enabled = false
+	cam.add_child(_flash_light)
 
 	if world and world.is_inside_tree():
 		sv.world_3d = world.get_world_3d()
@@ -231,9 +255,21 @@ func _on_toggle(open: bool) -> void:
 		_select(idx, true)
 		_focus_active_btn.call_deferred()
 	else:
+		_set_cctv_flash_active(false, false)
 		var f := get_viewport().gui_get_focus_owner()
 		if f:
 			f.release_focus()
+
+
+func _set_cctv_flash_active(on: bool, play_click: bool = true) -> void:
+	var prev := Game.cctv_flash_on
+	Game.set_cctv_flash(on)
+	var active := Game.cctv_flash_on
+	if _flash_light:
+		_flash_light.visible = active
+	if play_click and active != prev and _flash_sfx and is_inside_tree():
+		_flash_sfx.pitch_scale = 1.02 if active else 0.84
+		_flash_sfx.play()
 
 
 func _focus_active_btn() -> void:
@@ -299,7 +335,12 @@ func _update_player_tracker() -> void:
 
 func _process(delta: float) -> void:
 	if not visible:
+		if Game.cctv_flash_on or (_flash_light and _flash_light.visible):
+			_set_cctv_flash_active(false, false)
 		return
+	var want_flash := Game.camera_open and not Game.power_is_out and Input.is_action_pressed(&"flashlight")
+	if want_flash != Game.cctv_flash_on or (_flash_light and _flash_light.visible != want_flash):
+		_set_cctv_flash_active(want_flash, true)
 	_update_player_tracker()
 	_scan_t -= delta
 	if _scan_t <= 0.0:

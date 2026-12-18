@@ -14,17 +14,17 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform float intensity : hint_range(0.0, 1.0) = 0.0;
 uniform float zoom_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float focus_blur : hint_range(0.0, 1.0) = 0.0;
-uniform float base_distortion : hint_range(0.0, 0.35) = 0.135;
-uniform float base_aberration : hint_range(0.0, 0.02) = 0.0056;
-uniform float vignette_strength : hint_range(0.0, 1.2) = 0.58;
-uniform float scanline_strength : hint_range(0.0, 0.35) = 0.072;
-uniform float vhs_bleed : hint_range(0.0, 0.02) = 0.0042;
+uniform float base_distortion : hint_range(0.0, 0.35) = 0.085;
+uniform float base_aberration : hint_range(0.0, 0.02) = 0.0032;
+uniform float vignette_strength : hint_range(0.0, 1.2) = 0.36;
+uniform float scanline_strength : hint_range(0.0, 0.35) = 0.045;
+uniform float vhs_bleed : hint_range(0.0, 0.02) = 0.0024;
 
-uniform float analog_softness : hint_range(0.0, 2.0) = 0.72;
-uniform float chroma_smear : hint_range(0.0, 2.0) = 1.15;
-uniform float shadow_crush : hint_range(0.0, 1.0) = 0.52;
-uniform float lowlight_gain : hint_range(0.0, 1.5) = 0.88;
-uniform float halation_strength : hint_range(0.0, 1.0) = 0.36;
+uniform float analog_softness : hint_range(0.0, 2.0) = 0.34;
+uniform float chroma_smear : hint_range(0.0, 2.0) = 0.62;
+uniform float shadow_crush : hint_range(0.0, 1.0) = 0.16;
+uniform float lowlight_gain : hint_range(0.0, 1.5) = 0.34;
+uniform float halation_strength : hint_range(0.0, 1.0) = 0.20;
 
 const vec3 LUMA_W = vec3(0.299, 0.587, 0.114);
 
@@ -117,16 +117,15 @@ void fragment() {
 	float halation_mask = smoothstep(0.36, 0.92, glow_luma);
 	col += glow_tap * vec3(1.12, 0.86, 0.62) * halation_mask * (halation_strength + zoom_amount * 0.10);
 
-	// 5. Heavy Found-Footage Color Grading + Crushed Dark Shadows (menyembunyikan aset gelap/jauh)
-	// Dark-toe crush: area gelap jatuh lebih cepat ke hitam pekat, sementara midtone senter tetap punchy
-	vec3 crushed = max(col - vec3(0.022 * shadow_crush), vec3(0.0)) / max(1.0 - 0.022 * shadow_crush, 0.5);
+	// 5. Cinematic Found-Footage Color Grading (bayangan dalam tapi bersih, tidak butek/berlumpur)
+	vec3 crushed = max(col - vec3(0.014 * shadow_crush), vec3(0.0)) / max(1.0 - 0.014 * shadow_crush, 0.5);
 	vec3 s_curve = crushed * crushed * (3.0 - 2.0 * crushed);
-	col = mix(crushed, s_curve, 0.34 + shadow_crush * 0.22);
+	col = mix(crushed, s_curve, 0.14 + shadow_crush * 0.22);
 
 	float post_luma = dot(col, LUMA_W);
-	// Sedikit desaturasi + color cast camcorder 1998 (bayangan kehijauan-dingin, highlight kekuningan-hangat)
-	col = mix(col, vec3(post_luma), 0.14);
-	col *= mix(vec3(0.92, 0.99, 0.96), vec3(1.06, 0.99, 0.88), smoothstep(0.06, 0.62, post_luma));
+	// Split-tone sinematik: bayangan biru-slate dingin bersih, highlight tungsten hangat
+	col = mix(col, vec3(post_luma), 0.08);
+	col *= mix(vec3(0.94, 0.98, 1.04), vec3(1.04, 0.99, 0.91), smoothstep(0.08, 0.65, post_luma));
 
 	// 6. Bintik putih dropout kaset (tipis sesekali di head-switch, intens saat dikejar)
 	float dropout = step(0.91 - intensity * 0.11, hash12(vec2(floor(FRAGCOORD.x * 0.25), row_id + floor(t * 60.0)))) * (track_band + head_switch * (0.22 + 0.45 * intensity));
@@ -148,14 +147,14 @@ void fragment() {
 	float lens_dark = 1.0 - vig * eff_vig;
 	col *= clamp(lens_dark * bezel, 0.0, 1.0);
 
-	// 10. Low-Light CCD Auto-Gain Sensor Noise (luma + chroma speckle lebih terasa di gelap, bersih di sorotan senter)
-	vec2 grain_seed = floor(FRAGCOORD.xy * 0.75) + vec2(t * 73.1, t * 41.7);
+	// 10. Fine Low-Light CCD Sensor Grain (halus & bersih, tidak bikin bercak butek di plafon gelap)
+	vec2 grain_seed = floor(FRAGCOORD.xy) + vec2(t * 73.1, t * 41.7);
 	float g_luma = hash12(grain_seed) - 0.5;
 	float g_chr = hash12(grain_seed + vec2(17.3, 29.1)) - 0.5;
-	float dark_boost = mix(1.55, 0.38, smoothstep(0.02, 0.42, post_luma));
-	float grain_amp = (0.044 * lowlight_gain * dark_boost + intensity * 0.036);
+	float dark_boost = mix(1.20, 0.35, smoothstep(0.03, 0.40, post_luma));
+	float grain_amp = (0.026 * lowlight_gain * dark_boost + intensity * 0.030);
 	col += vec3(g_luma) * grain_amp;
-	col += vec3(g_chr, -g_chr * 0.5, -g_chr) * (grain_amp * 0.42 * dark_boost);
+	col += vec3(g_chr, -g_chr * 0.5, -g_chr) * (grain_amp * 0.24 * dark_boost);
 
 	COLOR = vec4(clamp(col, 0.0, 1.0), 1.0);
 }

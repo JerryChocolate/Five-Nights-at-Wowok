@@ -20,12 +20,20 @@ signal trauma_added(amount: float)
 signal player_caught
 signal ammo_changed(count: int)
 signal camera_toggled(open: bool)
+signal cctv_flash_changed(on: bool)
 signal cam_lens_updated(zoom_amount: float, focus_blur: float)
 signal door_count_changed(count: int)
 signal door_state_changed(door_id: int, closed: bool)
 signal graphics_changed(preset: int)
+signal accessibility_changed(reduce_flashing: bool)
 signal objective_changed(title: String, time_left: float, active: bool, failed: bool)
 signal objective_failed(reason: String)
+signal pager_beeped(urgent: bool)
+signal phone_briefing_started(night_num: int)
+signal phone_objective_started(time_left: float)
+signal phone_answered(is_objective: bool)
+signal phone_hung_up
+signal phone_transcript_changed(text: String)
 
 enum S { MENU, PLAYING, DEAD, WON }
 enum Gfx { LOW = 0, BALANCED = 1, HIGH = 2 }
@@ -51,6 +59,7 @@ var generator_sabotaged := false
 var closed_doors := 0
 var door_states: Dictionary[int, bool] = {}
 var camera_open := false
+var cctv_flash_on := false
 var power_is_out := false
 var is_hidden := false
 var flashlight_on := false
@@ -72,12 +81,18 @@ var objective_timer := 0.0
 var _objective_next_cd := 22.0
 var _last_obj_q := -1.0
 var _obj_cycle := 0
+var _briefing_timer := 4.2
+var _briefing_sent := false
+var phone_ringing := false
+var phone_is_objective := false
+var phone_in_call := false
 
 var master_volume := 0.85
 var music_volume := 0.80
 var sfx_volume := 0.85
 var mouse_sens := 0.0025
 var shake_strength := 1.0
+var reduce_flashing := false
 var graphics_preset: int = Gfx.BALANCED
 
 var _last_power_q := 100.0
@@ -153,6 +168,7 @@ func _register_inputs() -> void:
 	_key(&"easter_egg", KEY_K)
 	_key(&"cam_prev", KEY_Q); _btn(&"cam_prev", JOY_BUTTON_LEFT_SHOULDER)
 	_key(&"cam_next", KEY_R); _btn(&"cam_next", JOY_BUTTON_RIGHT_SHOULDER)
+	_key(&"pager_check", KEY_TAB); _key(&"pager_check", KEY_T); _btn(&"pager_check", JOY_BUTTON_BACK)
 
 
 ## Teks petunjuk tombol sesuai perangkat terakhir yang dipakai.
@@ -186,6 +202,7 @@ func start_night(n: int) -> void:
 	closed_doors = 0
 	door_states.clear()
 	camera_open = false
+	cctv_flash_on = false
 	power_is_out = false
 	is_hidden = false
 	flashlight_on = false
@@ -203,6 +220,11 @@ func start_night(n: int) -> void:
 	_objective_next_cd = maxf(14.0, 26.0 - float(night) * 2.0)
 	_last_obj_q = -1.0
 	_obj_cycle = 0
+	_briefing_timer = 4.0
+	_briefing_sent = false
+	phone_ringing = false
+	phone_is_objective = false
+	phone_in_call = false
 	_last_power_q = 100.0
 	_last_battery_q = 100.0
 	_last_breath_q = 100.0
@@ -218,9 +240,11 @@ func start_night(n: int) -> void:
 	threat_changed.emit(0)
 	ammo_changed.emit(0)
 	camera_toggled.emit(false)
+	cctv_flash_changed.emit(false)
 	cam_lens_updated.emit(0.0, 0.0)
 	door_count_changed.emit(0)
 	objective_changed.emit("", 0.0, false, false)
+	phone_transcript_changed.emit("")
 	set_state(S.PLAYING)
 
 func die(killer_pos: Vector3 = Vector3.INF) -> void:
@@ -238,7 +262,7 @@ func win() -> void:
 	set_state(S.WON)
 
 func _recalc_usage() -> void:
-	var u := 1 + mini(closed_doors, 3) + (1 if camera_open else 0) + (1 if generator_sabotaged else 0)
+	var u := 1 + mini(closed_doors, 3) + (1 if camera_open else 0) + (1 if cctv_flash_on else 0) + (1 if generator_sabotaged else 0)
 	u = clampi(u, 1, 5)
 	if u != usage:
 		usage = u
@@ -248,6 +272,14 @@ func _process(delta: float) -> void:
 	if state != S.PLAYING:
 		return
 	elapsed += delta
+	if not _briefing_sent:
+		_briefing_timer -= delta
+		if _briefing_timer <= 0.0:
+			_briefing_sent = true
+			if not phone_ringing and not phone_in_call:
+				phone_ringing = true
+				phone_is_objective = false
+				phone_briefing_started.emit(night)
 	var h := int(elapsed / NIGHT_LENGTH * 6.0)
 	if h != hour:
 		hour = h
@@ -305,6 +337,7 @@ func _process(delta: float) -> void:
 	var night_mult := 1.25 if night >= SECRET_NIGHT else 1.0
 	var rate := (0.042 + 0.012 * float(night) + 0.095 * float(closed_doors)
 			+ (0.10 if camera_open else 0.0)
+			+ (0.14 if cctv_flash_on else 0.0)
 			+ (0.22 if generator_sabotaged else 0.0)) * night_mult
 	power = maxf(0.0, power - rate * delta)
 	var q := snappedf(power, 0.1)
@@ -313,6 +346,8 @@ func _process(delta: float) -> void:
 		power_changed.emit(power)
 	if power <= 0.0:
 		power_is_out = true
+		if cctv_flash_on:
+			set_cctv_flash(false)
 		if camera_open:
 			set_camera(false)
 		_recalc_usage()
@@ -350,10 +385,21 @@ func set_camera(open: bool) -> void:
 		return
 	if open != camera_open:
 		camera_open = open
+		if not open and cctv_flash_on:
+			cctv_flash_on = false
+			cctv_flash_changed.emit(false)
 		_recalc_usage()
 		camera_toggled.emit(open)
 		if open:
 			complete_objective(&"cctv")
+
+
+func set_cctv_flash(on: bool) -> void:
+	var want := on and camera_open and not power_is_out and state == S.PLAYING
+	if want != cctv_flash_on:
+		cctv_flash_on = want
+		_recalc_usage()
+		cctv_flash_changed.emit(want)
 
 func toggle_camera() -> void:
 	set_camera(not camera_open)
@@ -375,6 +421,7 @@ func change_doors(delta: int, door_id: int = -1, closed_val: bool = false) -> vo
 func _start_next_objective() -> void:
 	var pool := [
 		{"kind": &"cctv", "title": "Cek Tablet CCTV [C]"},
+		{"kind": &"phone", "title": "Angkat Telepon Pos [E]"},
 		{"kind": &"door", "title": "Uji Tutup Pintu Sekuriti [E]"},
 		{"kind": &"generator", "title": "Periksa Generator Barat Laut [E]"},
 	]
@@ -386,7 +433,40 @@ func _start_next_objective() -> void:
 	objective_active = true
 	_last_obj_q = ceilf(objective_timer)
 	objective_changed.emit(objective_title, objective_timer, true, false)
+	if objective_kind == &"phone":
+		phone_ringing = true
+		phone_is_objective = true
+		phone_objective_started.emit(objective_timer)
 	toast.emit("TUGAS BARU: %s (%ds)" % [objective_title, int(_last_obj_q)])
+
+
+func answer_phone() -> bool:
+	if not phone_ringing:
+		return false
+	var was_obj := phone_is_objective
+	phone_ringing = false
+	phone_is_objective = false
+	phone_in_call = true
+	if was_obj:
+		complete_objective(&"phone")
+	phone_answered.emit(was_obj)
+	return true
+
+
+func hang_up_phone() -> void:
+	var changed := phone_in_call or (phone_ringing and not phone_is_objective)
+	phone_in_call = false
+	if not phone_is_objective:
+		phone_ringing = false
+	if changed:
+		phone_transcript_changed.emit("")
+		phone_hung_up.emit()
+
+
+func set_reduce_flashing(enabled: bool) -> void:
+	reduce_flashing = enabled
+	accessibility_changed.emit(reduce_flashing)
+	_save()
 
 
 func complete_objective(kind: StringName) -> void:
@@ -517,6 +597,7 @@ func _save() -> void:
 	c.set_value("settings", "sfx_volume", sfx_volume)
 	c.set_value("settings", "sens", mouse_sens)
 	c.set_value("settings", "shake", shake_strength)
+	c.set_value("settings", "reduce_flashing", reduce_flashing)
 	c.set_value("settings", "graphics_preset", graphics_preset)
 	c.save(SAVE_PATH)
 
@@ -530,6 +611,7 @@ func _load() -> void:
 	sfx_volume = clampf(float(c.get_value("settings", "sfx_volume", 0.85)), 0.0, 1.0)
 	mouse_sens = clampf(float(c.get_value("settings", "sens", 0.0025)), 0.0005, 0.006)
 	shake_strength = clampf(float(c.get_value("settings", "shake", 1.0)), 0.0, 1.5)
+	reduce_flashing = bool(c.get_value("settings", "reduce_flashing", false))
 	graphics_preset = clampi(int(c.get_value("settings", "graphics_preset", Gfx.BALANCED)), Gfx.LOW, Gfx.HIGH)
 
 
@@ -766,5 +848,141 @@ func synth_chase_pulse_loop() -> AudioStreamWAV:
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	w.loop_begin = 0
 	w.loop_end = n
+	w.data = data
+	return w
+
+
+## Bip piezo Pager / HT 1998 (dobel bip untuk tugas baru, bip cepat melengking untuk <10 detik).
+func synth_pager_beep(urgent: bool) -> AudioStreamWAV:
+	var rate := 22050
+	var dur := 0.16 if urgent else 0.28
+	var n := int(dur * rate)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var freq := 2780.0 if urgent else 2180.0
+	var ph := 0.0
+	for i in n:
+		var sec := float(i) / float(rate)
+		var gate := 0.0
+		if urgent:
+			if sec < 0.065 or (sec >= 0.09 and sec < 0.155):
+				gate = 1.0
+		else:
+			if sec < 0.095 or (sec >= 0.145 and sec < 0.255):
+				gate = 1.0
+		ph += TAU * freq / float(rate)
+		var tone := (sin(ph) * 0.72 + sin(ph * 3.0) * 0.18) * gate
+		var buzz := sin(TAU * 135.0 * sec) * 0.22 * gate # getaran motor pager halus
+		var v := (tone + buzz) * 0.56
+		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.stereo = false
+	w.data = data
+	return w
+
+
+## Dering Telepon Kantor 1998 (trill ganda 400Hz + 450Hz dimodulasi 20Hz).
+func synth_phone_ring() -> AudioStreamWAV:
+	var rate := 22050
+	var dur := 1.05
+	var n := int(dur * rate)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var p1 := 0.0
+	var p2 := 0.0
+	for i in n:
+		var sec := float(i) / float(rate)
+		var gate := 1.0 if (sec < 0.42 or (sec >= 0.56 and sec < 0.98)) else 0.0
+		var trill := 0.5 + 0.5 * sin(TAU * 20.0 * sec)
+		p1 += TAU * 420.0 / float(rate)
+		p2 += TAU * 560.0 / float(rate)
+		var bell := (sin(p1) * 0.55 + sin(p2) * 0.45 + sin(p1 * 3.0) * 0.20) * (0.45 + 0.55 * trill)
+		var v := bell * gate * 0.68
+		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.stereo = false
+	w.data = data
+	return w
+
+
+## Klik plastik gagang telepon kantor (angkat / tutup).
+func synth_phone_click(pickup: bool) -> AudioStreamWAV:
+	var rate := 22050
+	var dur := 0.14
+	var n := int(dur * rate)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / float(n)
+		ph += TAU * (620.0 if pickup else 420.0) / float(rate)
+		var body := sin(ph) * exp(-t * 36.0) * 0.55
+		var clack := (randf() * 2.0 - 1.0) * exp(-t * 65.0) * 0.72
+		var bounce := (randf() * 2.0 - 1.0) * exp(-absf(t - 0.36) * 85.0) * (0.55 if not pickup else 0.25)
+		var v := (body + clack + bounce) * 0.75
+		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.stereo = false
+	w.data = data
+	return w
+
+
+## Placeholder suara saluran telepon 1998 (derau saluran + kadens suara rendah) sampai MP3 asli dipasang.
+func synth_phone_voice_placeholder(duration: float = 5.5) -> AudioStreamWAV:
+	var rate := 22050
+	var n := maxi(1, int(duration * rate))
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var ph := 0.0
+	var lp := 0.0
+	for i in n:
+		var sec := float(i) / float(rate)
+		var syl := maxf(0.0, sin(TAU * 3.1 * sec) * 0.65 + sin(TAU * 5.7 * sec + 1.1) * 0.35)
+		var pause_env := 0.0 if fmod(sec, 1.85) > 1.48 else 1.0
+		var pitch_f := 142.0 + sin(sec * 2.6) * 24.0 + sin(sec * 7.3) * 9.0
+		ph += TAU * pitch_f / float(rate)
+		var voice := tanh((sin(ph) + sin(ph * 2.0) * 0.55 + sin(ph * 3.0) * 0.30) * 1.5) * syl * pause_env * 0.42
+		lp = lerpf(lp, randf() * 2.0 - 1.0, 0.24)
+		var hiss := lp * 0.14
+		var fade := minf(1.0, sec / 0.15) * minf(1.0, (duration - sec) / 0.25)
+		var v := (voice + hiss) * fade * 0.62
+		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.stereo = false
+	w.data = data
+	return w
+
+
+## Sirine corong PA gedung saat generator disabotase (klakson industri 2-nada bergema).
+func synth_pa_siren() -> AudioStreamWAV:
+	var rate := 22050
+	var dur := 1.55
+	var n := int(dur * rate)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var ph := 0.0
+	for i in n:
+		var sec := float(i) / float(rate)
+		var t := sec / dur
+		var freq := 520.0 if sec < 0.72 else 395.0
+		if absf(sec - 0.72) < 0.06:
+			freq = lerpf(520.0, 395.0, (sec - 0.66) / 0.12)
+		ph += TAU * freq / float(rate)
+		var horn := tanh((sin(ph) * 0.75 + sin(ph * 2.0) * 0.45 + sin(ph * 3.0) * 0.22) * 1.7)
+		var env := minf(1.0, t / 0.06) * pow(1.0 - maxf(0.0, (t - 0.72) / 0.28), 1.4)
+		var v := horn * env * 0.52
+		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.stereo = false
 	w.data = data
 	return w

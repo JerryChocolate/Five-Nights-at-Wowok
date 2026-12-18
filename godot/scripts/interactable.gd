@@ -20,6 +20,7 @@ var _tween: Tween
 var _bang_tween: Tween
 var _bang: AudioStreamPlayer3D
 var _sfx: AudioStreamPlayer3D
+var _door_click_sfx: AudioStreamPlayer3D
 var _status_mat: StandardMaterial3D
 var _status_light: OmniLight3D
 var _door_lamp_mat: StandardMaterial3D
@@ -81,6 +82,14 @@ func _ready() -> void:
 			_sfx.unit_size = 9.0
 			_sfx.max_distance = 38.0
 			add_child(_sfx)
+			_door_click_sfx = AudioStreamPlayer3D.new()
+			_door_click_sfx.bus = &"SFX"
+			if ResourceLoader.exists("res://assets/audio/clicksoundeffect.mp3"):
+				_door_click_sfx.stream = load("res://assets/audio/clicksoundeffect.mp3") as AudioStream
+			_door_click_sfx.volume_db = -4.0
+			_door_click_sfx.unit_size = 7.5
+			_door_click_sfx.max_distance = 24.0
+			add_child(_door_click_sfx)
 			_door_lamp_mat = StandardMaterial3D.new()
 			_door_lamp_mat.emission_enabled = true
 			_door_lamp_mat.emission_energy_multiplier = 1.6
@@ -218,6 +227,9 @@ func set_closed(c: bool) -> void:
 	_refresh_door_lamp()
 	if _col:
 		_col.set_deferred("disabled", not c)
+	if _door_click_sfx and _door_click_sfx.stream != null and is_inside_tree():
+		_door_click_sfx.pitch_scale = 0.96 if c else 1.05
+		_door_click_sfx.play()
 	if _sfx and is_inside_tree():
 		_sfx.pitch_scale = 0.85 if c else 1.1
 		_sfx.play()

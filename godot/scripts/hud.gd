@@ -44,6 +44,9 @@ var _time_overlay: Control
 var _time_big_label: Label
 var _time_tween: Tween
 var _holding_time := false
+var _transcript_panel: PanelContainer
+var _transcript_label: Label
+var _transcript_tween: Tween
 
 
 func bind(p: Player) -> void:
@@ -68,10 +71,11 @@ func _ready() -> void:
 		breath_bar.add_theme_stylebox_override("fill", _breath_fill)
 
 	_apply_safe(safe_margin)
-	# Bodycam Horror murni: sembunyikan seluruh HUD selama gameplay (hold [T] untuk melihat jam realtime)
+	# Bodycam Horror murni: sembunyikan seluruh HUD selama gameplay (tahan [Tab]/[T] untuk mengangkat Pager/HT 3D)
 	if safe_margin:
 		safe_margin.visible = false
 	_build_realtime_clock_overlay()
+	_build_phone_transcript_bar()
 
 	Game.hour_changed.connect(_on_hour)
 	Game.night_changed.connect(_on_night)
@@ -89,6 +93,7 @@ func _ready() -> void:
 	Game.objective_changed.connect(_on_objective)
 	Game.cam_lens_updated.connect(_on_cam_lens)
 	Game.toast.connect(show_toast)
+	Game.phone_transcript_changed.connect(_on_phone_transcript)
 
 	_on_night(Game.night)
 	_on_hour(Game.hour)
@@ -166,12 +171,69 @@ func _set_time_overlay_shown(show_it: bool) -> void:
 				_time_overlay.visible = false)
 
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.physical_keycode == KEY_T and not event.echo:
-		if event.pressed and Game.state == Game.S.PLAYING and not get_tree().paused and not Game.camera_open:
-			_set_time_overlay_shown(true)
-		elif not event.pressed:
-			_set_time_overlay_shown(false)
+func _build_phone_transcript_bar() -> void:
+	_transcript_panel = PanelContainer.new()
+	_transcript_panel.name = "PhoneTranscriptBar"
+	_transcript_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_transcript_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_transcript_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_transcript_panel.offset_bottom = -38.0
+	_transcript_panel.offset_top = -98.0
+	_transcript_panel.offset_left = -360.0
+	_transcript_panel.offset_right = 360.0
+	_transcript_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_transcript_panel.modulate.a = 0.0
+	_transcript_panel.visible = false
+
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.04, 0.03, 0.72)
+	sb.border_color = Color(0.42, 0.56, 0.34, 0.45)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 18
+	sb.content_margin_right = 18
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	_transcript_panel.add_theme_stylebox_override("panel", sb)
+
+	_transcript_label = Label.new()
+	_transcript_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_transcript_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_transcript_label.add_theme_font_size_override("font_size", 18)
+	_transcript_label.add_theme_color_override("font_color", Color(0.92, 0.94, 0.86))
+	_transcript_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
+	_transcript_label.add_theme_constant_override("outline_size", 3)
+	_transcript_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_transcript_panel.add_child(_transcript_label)
+
+	var root_ctrl := get_node_or_null("Root")
+	if root_ctrl:
+		root_ctrl.add_child(_transcript_panel)
+	else:
+		add_child(_transcript_panel)
+
+
+func _on_phone_transcript(text: String) -> void:
+	if _transcript_panel == null:
+		return
+	if _transcript_tween:
+		_transcript_tween.kill()
+	if text.is_empty():
+		_transcript_tween = create_tween().set_ignore_time_scale(true)
+		_transcript_tween.tween_property(_transcript_panel, "modulate:a", 0.0, 0.25)
+		_transcript_tween.tween_callback(func() -> void:
+			if is_instance_valid(_transcript_panel):
+				_transcript_panel.visible = false)
+	else:
+		_transcript_label.text = text
+		_transcript_panel.visible = true
+		_transcript_tween = create_tween().set_ignore_time_scale(true)
+		_transcript_tween.tween_property(_transcript_panel, "modulate:a", 1.0, 0.18)
+
+
+func _input(_event: InputEvent) -> void:
+	# [Tab] / [T] sekarang mengangkat Pager/HT 3D diegetik di tangan pemain (bukan overlay 2D).
+	pass
 
 
 func _on_night(n: int) -> void:

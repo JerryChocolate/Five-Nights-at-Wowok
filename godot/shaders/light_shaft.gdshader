@@ -1,16 +1,17 @@
 shader_type spatial;
 render_mode blend_add, depth_draw_never, cull_disabled, unshaded, shadows_disabled, ambient_light_disabled;
 
-// Pengganti VolumetricFog super ringan (< 0.08 ms): berkas cahaya lembut (God-rays / Light Cone)
-// dengan partikel debu melayang halus, turbulensi udara, pudar Fresnel + jarak, dan sinkronisasi
-// real-time `energy_scale` mengikuti kedip / padamnya lampu plafon di atasnya.
+// Berkas cahaya volumetrik super ringan dengan soft depth-fade, Fresnel lembut,
+// dan debu melayang halus — tidak pernah memotong dinding/podium secara keras.
 
-uniform vec4 shaft_color : source_color = vec4(0.85, 0.92, 1.0, 0.085);
+uniform sampler2D depth_tex : hint_depth_texture, filter_linear_mipmap;
+uniform vec4 shaft_color : source_color = vec4(1.0, 0.86, 0.64, 0.042);
 uniform float energy_scale : hint_range(0.0, 2.0) = 1.0;
-uniform float fade_power : hint_range(0.5, 4.0) = 1.8;
-uniform float rim_softness : hint_range(0.5, 5.0) = 2.2;
-uniform float dust_amount : hint_range(0.0, 1.0) = 0.42;
-uniform float drift_speed : hint_range(0.0, 1.0) = 0.14;
+uniform float fade_power : hint_range(0.5, 4.0) = 1.9;
+uniform float rim_softness : hint_range(0.5, 6.0) = 3.2;
+uniform float depth_fade_dist : hint_range(0.1, 4.0) = 1.65;
+uniform float dust_amount : hint_range(0.0, 1.0) = 0.45;
+uniform float drift_speed : hint_range(0.0, 1.0) = 0.12;
 
 varying float v_height01;
 varying float v_cam_dist;
@@ -42,24 +43,37 @@ float vnoise3(vec3 p) {
 }
 
 void vertex() {
-	// CylinderMesh standar Godot memiliki tinggi berpusat di Y=0: atas = +0.5*h, bawah = -0.5*h -> UV.y
 	v_height01 = clamp(1.0 - UV.y, 0.0, 1.0);
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_cam_dist = distance(v_world_pos, CAMERA_POSITION_WORLD);
 }
 
 void fragment() {
-	float edge = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), rim_softness);
-	float vert = pow(v_height01, fade_power) * smoothstep(0.0, 0.14, 1.0 - v_height01);
-	float near_fade = smoothstep(1.1, 3.4, v_cam_dist);
+	// Soft depth-fade terhadap geometri belakang agar tidak muncul garis potong segitiga keras
+	float scene_depth_raw = texture(depth_tex, SCREEN_UV).r;
+	vec4 ndc = vec4(SCREEN_UV * 2.0 - 1.0, scene_depth_raw, 1.0);
+	vec4 view_pos = INV_PROJECTION_MATRIX * ndc;
+	view_pos.xyz /= max(view_pos.w, 1e-5);
+	float linear_scene_depth = -view_pos.z;
+	float linear_frag_depth = -VERTEX.z;
+	float depth_fade = clamp((linear_scene_depth - linear_frag_depth) / max(depth_fade_dist, 0.05), 0.0, 1.0);
+	depth_fade = smoothstep(0.0, 1.0, depth_fade);
+
+	// Fresnel super lembut (melarutkan tepi kerucut ke udara)
+	float ndv = abs(dot(normalize(NORMAL), normalize(VIEW)));
+	float edge = pow(smoothstep(0.08, 0.95, ndv), rim_softness);
+
+	// Fade halus di ujung atas & bawah kerucut
+	float vert = pow(v_height01, fade_power) * smoothstep(0.0, 0.26, 1.0 - v_height01) * smoothstep(0.0, 0.20, v_height01);
+	float near_fade = smoothstep(1.2, 3.8, v_cam_dist);
 	float far_fade = 1.0 - smoothstep(26.0, 38.0, v_cam_dist);
 
 	// Kabut debu melayang perlahan + bintik debu mikro di dalam sorot lampu
 	vec3 drift = vec3(TIME * drift_speed * 0.45, -TIME * drift_speed, TIME * drift_speed * 0.30);
 	float wisp = vnoise3(v_world_pos * 1.15 + drift);
 	float motes = pow(vnoise3(v_world_pos * 4.8 - drift * 1.6), 5.0);
-	float dust_mod = mix(1.0, 0.72 + wisp * 0.52 + motes * 1.35, dust_amount);
+	float dust_mod = mix(1.0, 0.72 + wisp * 0.50 + motes * 1.25, dust_amount);
 
-	float intensity = shaft_color.a * energy_scale * edge * vert * near_fade * far_fade * dust_mod;
+	float intensity = shaft_color.a * energy_scale * edge * vert * near_fade * far_fade * depth_fade * dust_mod;
 	ALBEDO = shaft_color.rgb * intensity;
 }

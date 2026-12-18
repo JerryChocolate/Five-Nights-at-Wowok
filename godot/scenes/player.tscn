@@ -36,19 +36,17 @@ visible = false
 light_color = Color(1, 0.94, 0.8, 1)
 light_energy = 5.2
 shadow_enabled = true
-shadow_bias = 0.03
 shadow_normal_bias = 1.2
 shadow_blur = 1.4
 spot_range = 32.0
 spot_angle = 24.0
 spot_angle_attenuation = 1.15
 
-[node name="FlashlightSpill" type="SpotLight3D" parent="Head/ShakePivot/Camera3D/Flashlight"]
+[node name="FlashlightSpill" type="SpotLight3D" parent="Head/ShakePivot/Camera3D/Flashlight" unique_id=1735445627]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.24)
 light_color = Color(0.95, 0.88, 0.76, 1)
 light_energy = 0.85
-shadow_enabled = false
 spot_range = 13.0
 spot_angle = 52.0
 spot_angle_attenuation = 1.8
