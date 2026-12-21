@@ -33,7 +33,7 @@ func _ready() -> void:
 	_blip_sfx = AudioStreamPlayer.new()
 	_blip_sfx.bus = &"SFX"
 	_blip_sfx.max_polyphony = 3
-	_blip_sfx.stream = Game.synth_tone(880.0, 660.0, 0.05, 2.2, 0.4, 0.05)
+	_blip_sfx.stream = load("res://assets/audio/clicksoundeffect.mp3") as AudioStream
 	_blip_sfx.volume_db = -12.0
 	add_child(_blip_sfx)
 
@@ -652,14 +652,14 @@ func make_death_screen(entity_name: String, directive: String, subtitle: String,
 	# Audio slam bass & ketikan terminal (real-time, menempel pada root sehingga ikut dibersihkan)
 	var slam_sfx := AudioStreamPlayer.new()
 	slam_sfx.bus = &"SFX"
-	slam_sfx.stream = Game.synth_tone(72.0, 26.0, 0.34, 3.0, 0.72, 0.22)
+	slam_sfx.stream = load("res://assets/audio/sfx/ui_slam.mp3") as AudioStream
 	slam_sfx.volume_db = -3.0
 	root.add_child(slam_sfx)
 
 	var tick_sfx := AudioStreamPlayer.new()
 	tick_sfx.bus = &"SFX"
 	tick_sfx.max_polyphony = 4
-	tick_sfx.stream = Game.synth_tone(1280.0, 740.0, 0.024, 3.2, 0.32, 0.35)
+	tick_sfx.stream = load("res://assets/audio/clicksoundeffect.mp3") as AudioStream
 	tick_sfx.volume_db = -11.5
 	root.add_child(tick_sfx)
 

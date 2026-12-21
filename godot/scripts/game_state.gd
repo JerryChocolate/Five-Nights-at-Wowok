@@ -1,4 +1,4 @@
-extends Node
+﻿extends Node
 ## Global state + event bus (autoload "Game"). UI listens to signals, nothing polls.
 
 signal state_changed(new_state: int)
@@ -34,6 +34,10 @@ signal phone_objective_started(time_left: float)
 signal phone_answered(is_objective: bool)
 signal phone_hung_up
 signal phone_transcript_changed(text: String)
+signal player_hp_changed(hp: float, max_hp: float, damaged: bool)
+signal boss_hp_changed(hp: float, max_hp: float, active: bool)
+signal hitmarker_triggered(is_kill: bool)
+signal weapon_state_changed(mag: int, mag_max: int, reserve: int, reloading: bool)
 
 enum S { MENU, PLAYING, DEAD, WON }
 enum Gfx { LOW = 0, BALANCED = 1, HIGH = 2 }
@@ -44,6 +48,9 @@ const SECRET_NIGHT := 6
 const MAX_NIGHT := 6
 const GEN_COOLDOWN := 40.0
 const SAVE_PATH := "user://wowok.cfg"
+const PLAYER_MAX_HP := 100.0
+const PISTOL_MAG_SIZE := 12
+const BOSS_NIGHT5_MAX_HP := 240.0
 
 var state: int = S.MENU
 var night := 1
@@ -71,6 +78,16 @@ var caught_killer_pos := Vector3.INF
 var caught_killer_id: StringName = &"wowok"
 var debug_infinite_power := false
 var debug_god_mode := false
+
+# Mode Perang FPS Malam 5 (12 November 1991) â€” CoD HP Regen + Boss Prabowo
+var player_hp := PLAYER_MAX_HP
+var _hp_regen_delay := 0.0
+var _last_hp_q := PLAYER_MAX_HP
+var boss_hp := 0.0
+var boss_max_hp := BOSS_NIGHT5_MAX_HP
+var boss_defeated := false
+var ammo_reserve := 0
+var weapon_reloading := false
 
 var objective_active := false
 var objective_failed_flag := false
@@ -168,6 +185,7 @@ func _register_inputs() -> void:
 	_key(&"easter_egg", KEY_K)
 	_key(&"cam_prev", KEY_Q); _btn(&"cam_prev", JOY_BUTTON_LEFT_SHOULDER)
 	_key(&"cam_next", KEY_R); _btn(&"cam_next", JOY_BUTTON_RIGHT_SHOULDER)
+	_key(&"reload", KEY_R); _btn(&"reload", JOY_BUTTON_X)
 	_key(&"pager_check", KEY_TAB); _key(&"pager_check", KEY_T); _btn(&"pager_check", JOY_BUTTON_BACK)
 
 
@@ -182,6 +200,46 @@ func hint(action: StringName) -> String:
 		if not using_pad and e is InputEventMouseButton:
 			return "Klik"
 	return "?"
+
+
+# ---------- Latar 1991 & Countdown menuju 12 November 1991 ----------
+func is_fps_night(n: int = -1) -> bool:
+	var target := night if n < 0 else n
+	return target == MAX_MAIN_NIGHT
+
+func get_night_date_day(n: int = -1) -> int:
+	var target := night if n < 0 else n
+	# Countdown menuju 12 Nov 1991: Night 1=8, 2=9, 3=10, 4=11, 5=12 (Klimaks), 6=13 (Epilog)
+	return clampi(7 + target, 8, 13)
+
+func get_night_date_short(n: int = -1) -> String:
+	return "NOV. %02d 1991" % get_night_date_day(n)
+
+func get_night_date_full(n: int = -1) -> String:
+	return "%d NOVEMBER 1991" % get_night_date_day(n)
+
+func get_night_archive_code(n: int = -1) -> String:
+	return "ARSIP-91/11-%02d" % get_night_date_day(n)
+
+func get_night_tape_wear(n: int = -1) -> float:
+	var target := night if n < 0 else n
+	# Kerusakan pita VHS-C / Betacam 1991 makin berat mendekati 12 Nov 1991
+	return clampf(0.18 + float(target - 1) * 0.17, 0.18, 0.92)
+
+func get_night_dim_factor(n: int = -1) -> float:
+	var target := night if n < 0 else n
+	# Pencahayaan gedung makin redup/darurat tiap malam menuju 12 Nov 1991
+	return lerpf(1.0, 0.56, clampf(float(target - 1) / 4.0, 0.0, 1.0))
+
+func get_night_lore_tag(n: int = -1) -> String:
+	var target := night if n < 0 else n
+	match target:
+		1: return "ARSIP SHIFT MALAM â€¢ SIAGA AWAL"
+		2: return "ARSIP SHIFT MALAM â€¢ JAM MALAM BERLAKU"
+		3: return "ARSIP SHIFT MALAM â€¢ SINYAL TERGANGGU"
+		4: return "ARSIP SHIFT MALAM â€¢ H-1 INSIDEN"
+		5: return "KLIMAKS 12 NOVEMBER 1991 â€¢ KONTAK SENJATA"
+		_: return "EPILOG 13 NOVEMBER 1991 â€¢ PASCA-INSIDEN"
 
 
 # ---------- Flow ----------
@@ -208,7 +266,15 @@ func start_night(n: int) -> void:
 	flashlight_on = false
 	threat = 0
 	suppress_next_threat_stinger = false
-	ammo = 0
+	ammo = PISTOL_MAG_SIZE if is_fps_night(night) else 0
+	ammo_reserve = 36 if is_fps_night(night) else 0
+	weapon_reloading = false
+	player_hp = PLAYER_MAX_HP
+	_hp_regen_delay = 0.0
+	_last_hp_q = PLAYER_MAX_HP
+	boss_max_hp = BOSS_NIGHT5_MAX_HP
+	boss_hp = boss_max_hp if is_fps_night(night) else 0.0
+	boss_defeated = false
 	caught_killer_pos = Vector3.INF
 	caught_killer_id = &"wowok"
 	objective_active = false
@@ -238,7 +304,10 @@ func start_night(n: int) -> void:
 	generator_changed.emit(0.0, false)
 	hidden_changed.emit(false)
 	threat_changed.emit(0)
-	ammo_changed.emit(0)
+	ammo_changed.emit(ammo)
+	weapon_state_changed.emit(ammo, PISTOL_MAG_SIZE, ammo_reserve, false)
+	player_hp_changed.emit(player_hp, PLAYER_MAX_HP, false)
+	boss_hp_changed.emit(boss_hp, boss_max_hp, is_fps_night(night))
 	camera_toggled.emit(false)
 	cctv_flash_changed.emit(false)
 	cam_lens_updated.emit(0.0, 0.0)
@@ -287,6 +356,17 @@ func _process(delta: float) -> void:
 	if hour >= 6:
 		win()
 		return
+
+	# Regenerasi HP ala Call of Duty khusus Night 5 (12 Nov 1991)
+	if is_fps_night() and player_hp < PLAYER_MAX_HP:
+		if _hp_regen_delay > 0.0:
+			_hp_regen_delay = maxf(0.0, _hp_regen_delay - delta)
+		else:
+			player_hp = minf(PLAYER_MAX_HP, player_hp + 24.0 * delta)
+			var hq := snappedf(player_hp, 1.0)
+			if hq != _last_hp_q:
+				_last_hp_q = hq
+				player_hp_changed.emit(player_hp, PLAYER_MAX_HP, false)
 
 	# Cooldown generator: gunakan ceilf agar transisi 1s -> 0s (Siap) tidak pernah macet di 1s!
 	if gen_cooldown > 0.0:
@@ -381,7 +461,7 @@ func set_hidden(h: bool) -> void:
 func set_camera(open: bool) -> void:
 	if open and (power_is_out or is_hidden or state != S.PLAYING):
 		if power_is_out and open:
-			toast.emit("Tablet CCTV mati — daya gedung habis!")
+			toast.emit("Tablet CCTV mati â€” daya gedung habis!")
 		return
 	if open != camera_open:
 		camera_open = open
@@ -420,7 +500,7 @@ func change_doors(delta: int, door_id: int = -1, closed_val: bool = false) -> vo
 
 func _start_next_objective() -> void:
 	var pool := [
-		{"kind": &"cctv", "title": "Cek Tablet CCTV [C]"},
+		{"kind": &"cctv", "title": "Cek Monitor CCTV CRT [C]"},
 		{"kind": &"phone", "title": "Angkat Telepon Pos [E]"},
 		{"kind": &"door", "title": "Uji Tutup Pintu Sekuriti [E]"},
 		{"kind": &"generator", "title": "Periksa Generator Barat Laut [E]"},
@@ -526,7 +606,7 @@ func use_generator(world_pos: Vector3) -> bool:
 		power_restored.emit()
 	add_noise(world_pos, 42.0)
 	add_trauma(0.45)
-	toast.emit("Generator dinyalakan (+35% daya) — suara mesin memancing Wowok!")
+	toast.emit("Generator dinyalakan (+35% daya) â€” suara mesin memancing Wowok!")
 	return true
 
 func add_battery(v: float) -> void:
@@ -542,8 +622,52 @@ func drain_battery(v: float) -> void:
 		battery_changed.emit(battery)
 
 func set_ammo(n: int) -> void:
-	ammo = n
-	ammo_changed.emit(n)
+	ammo = maxi(0, n)
+	ammo_changed.emit(ammo)
+	weapon_state_changed.emit(ammo, PISTOL_MAG_SIZE, ammo_reserve, weapon_reloading)
+
+func set_weapon_state(mag: int, reserve: int, reloading: bool) -> void:
+	ammo = maxi(0, mag)
+	ammo_reserve = maxi(0, reserve)
+	weapon_reloading = reloading
+	ammo_changed.emit(ammo)
+	weapon_state_changed.emit(ammo, PISTOL_MAG_SIZE, ammo_reserve, weapon_reloading)
+
+func add_ammo_reserve(amount: int) -> void:
+	if amount <= 0:
+		return
+	ammo_reserve = mini(ammo_reserve + amount, 96)
+	weapon_state_changed.emit(ammo, PISTOL_MAG_SIZE, ammo_reserve, weapon_reloading)
+	toast.emit("Amunisi 9mm diambil (+%d peluru cadangan)" % amount)
+
+func damage_player(amount: float, attacker_pos: Vector3 = Vector3.INF, killer_id: StringName = &"wowok") -> void:
+	if state != S.PLAYING or debug_god_mode:
+		return
+	if not is_fps_night():
+		caught_killer_id = killer_id
+		die(attacker_pos)
+		return
+	player_hp = maxf(0.0, player_hp - amount)
+	_hp_regen_delay = 4.2
+	_last_hp_q = snappedf(player_hp, 1.0)
+	player_hp_changed.emit(player_hp, PLAYER_MAX_HP, true)
+	add_trauma(clampf(amount / 45.0, 0.22, 0.65))
+	if player_hp <= 0.0:
+		caught_killer_id = killer_id
+		die(attacker_pos)
+
+func damage_boss(amount: float) -> bool:
+	if state != S.PLAYING or not is_fps_night() or boss_defeated:
+		return false
+	boss_hp = maxf(0.0, boss_hp - amount)
+	var killed := boss_hp <= 0.0
+	hitmarker_triggered.emit(killed)
+	boss_hp_changed.emit(boss_hp, boss_max_hp, not killed)
+	if killed:
+		boss_defeated = true
+		toast.emit("TARGET DILUMPUHKAN! Insiden 12 November 1991 berakhir!")
+		win()
+	return killed
 
 
 # ---------- Settings & save ----------
@@ -613,376 +737,3 @@ func _load() -> void:
 	shake_strength = clampf(float(c.get_value("settings", "shake", 1.0)), 0.0, 1.5)
 	reduce_flashing = bool(c.get_value("settings", "reduce_flashing", false))
 	graphics_preset = clampi(int(c.get_value("settings", "graphics_preset", Gfx.BALANCED)), Gfx.LOW, Gfx.HIGH)
-
-
-## Suara sintetis (derau meluruh) tanpa file aset: tembakan, statis kamera, ketukan, klik senter.
-func synth_burst(duration: float, decay: float, volume: float, lowpass: float = 1.0) -> AudioStreamWAV:
-	var rate := 22050
-	var n := maxi(1, int(duration * rate))
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev := 0.0
-	for i in n:
-		var t := float(i) / float(n)
-		var raw := randf() * 2.0 - 1.0
-		prev = lerpf(prev, raw, lowpass)
-		var v := prev * pow(1.0 - t, decay) * volume
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = data
-	return w
-
-## Suara sintetis bernada (dentuman langkah berat, detak jantung, deru generator, decit loker).
-func synth_tone(freq_start: float, freq_end: float, duration: float, decay: float, volume: float, noise_mix: float = 0.15) -> AudioStreamWAV:
-	var rate := 22050
-	var n := maxi(1, int(duration * rate))
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var phase := 0.0
-	for i in n:
-		var t := float(i) / float(n)
-		var f := lerpf(freq_start, freq_end, t)
-		phase += TAU * f / float(rate)
-		var env := pow(1.0 - t, decay)
-		var sig := sin(phase) * (1.0 - noise_mix) + (randf() * 2.0 - 1.0) * noise_mix
-		var v := sig * env * volume
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = data
-	return w
-
-
-## Sound Cue Horor (Chase Stinger): gesekan biola/logam disonan (tritone + minor 2nd) + dentuman sub-bass.
-func synth_scare_stinger() -> AudioStreamWAV:
-	var rate := 22050
-	var dur := 1.35
-	var n := int(dur * rate)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var p1 := 0.0
-	var p2 := 0.0
-	var p3 := 0.0
-	var p_sub := 0.0
-	for i in n:
-		var t := float(i) / float(n)
-		var atk := minf(1.0, t / 0.025)
-		var env := atk * pow(1.0 - t, 1.55)
-		var vib := sin(TAU * 13.5 * t * dur) * 14.0
-		p1 += TAU * (587.3 + t * 95.0 + vib) / float(rate)
-		p2 += TAU * (622.3 + t * 130.0 - vib) / float(rate)
-		p3 += TAU * (830.6 - t * 60.0) / float(rate)
-		p_sub += TAU * lerpf(115.0, 36.0, minf(1.0, t * 2.4)) / float(rate)
-		var metallic := tanh((sin(p1) + sin(p2) * 0.9 + sin(p3) * 0.75) * 1.6) * 0.48
-		var sub := sin(p_sub) * pow(1.0 - minf(1.0, t * 1.4), 2.0) * 0.72
-		var grit := (randf() * 2.0 - 1.0) * pow(1.0 - t, 3.2) * 0.22
-		var v := (metallic + sub + grit) * env * 0.88
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = data
-	return w
-
-
-## Sound Cue Waspada (Investigate Swell): dengung cello/brass rendah mencekam saat Wowok curiga.
-func synth_alert_cue() -> AudioStreamWAV:
-	var rate := 22050
-	var dur := 0.95
-	var n := int(dur * rate)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var p1 := 0.0
-	var p2 := 0.0
-	for i in n:
-		var t := float(i) / float(n)
-		var env := sin(t * PI) * pow(1.0 - t * 0.45, 1.2)
-		p1 += TAU * lerpf(92.5, 87.3, t) / float(rate)
-		p2 += TAU * lerpf(138.6, 130.8, t) / float(rate)
-		var sig := tanh((sin(p1) * 0.8 + sin(p2) * 0.55 + sin(p1 * 2.0) * 0.3) * 1.4)
-		var v := sig * env * 0.62
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = data
-	return w
-
-
-## Sound Cue Listrik Padam / Pulih (Turbin Trafo Turun / Naik + Klik Relai).
-func synth_power_transition(down: bool) -> AudioStreamWAV:
-	var rate := 22050
-	var dur := 1.45 if down else 1.05
-	var n := int(dur * rate)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var ph := 0.0
-	for i in n:
-		var t := float(i) / float(n)
-		var f := lerpf(360.0, 32.0, pow(t, 0.65)) if down else lerpf(42.0, 290.0, pow(t, 1.25))
-		ph += TAU * f / float(rate)
-		var clack := (randf() * 2.0 - 1.0) * (1.0 if t < 0.035 else 0.0) * 0.85
-		var env := (1.0 - pow(t, 2.2)) if down else sin(t * PI * 0.85)
-		var hum := (sin(ph) * 0.65 + sin(ph * 2.0) * 0.28) * env
-		var v := (hum + clack) * 0.78
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = data
-	return w
-
-
-## Ketukan Sepatu di Lantai Marmer (untuk variasi AudioStreamRandomizer pemain & pantofel berat Wowok).
-func synth_marble_step(heavy: bool, variant: int = 0) -> AudioStreamWAV:
-	var rate := 22050
-	var dur := 0.22 if heavy else 0.13
-	var n := int(dur * rate)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var p_thud := 0.0
-	var p_click := 0.0
-	var base_f := (68.0 if heavy else 145.0) + float(variant) * 11.0
-	var click_f := (620.0 if heavy else 1180.0) + float(variant) * 95.0
-	var lp := 0.0
-	for i in n:
-		var t := float(i) / float(n)
-		p_thud += TAU * lerpf(base_f, base_f * 0.42, t) / float(rate)
-		p_click += TAU * click_f / float(rate)
-		var raw_n := randf() * 2.0 - 1.0
-		lp = lerpf(lp, raw_n, 0.38 if heavy else 0.62)
-		var heel := (sin(p_click) * 0.35 + lp * 0.65) * pow(1.0 - minf(1.0, t * 5.5), 2.4)
-		var body := sin(p_thud) * pow(1.0 - t, 2.6 if heavy else 3.4) * (0.95 if heavy else 0.55)
-		var v := (heel + body) * (0.92 if heavy else 0.68)
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = data
-	return w
-
-
-## Klik Mekanis Tombol Kaset Kamera Jadul (Camcorder / VHS Button Clack).
-func synth_camcorder_click(open_mode: bool) -> AudioStreamWAV:
-	var rate := 22050
-	var dur := 0.14
-	var n := int(dur * rate)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var ph := 0.0
-	for i in n:
-		var t := float(i) / float(n)
-		var click1 := (randf() * 2.0 - 1.0) * exp(-t * 95.0) * 0.85
-		var click2 := (randf() * 2.0 - 1.0) * exp(-absf(t - 0.045) * 120.0) * (0.65 if t >= 0.04 else 0.0)
-		ph += TAU * (1450.0 if open_mode else 980.0) / float(rate)
-		var whirr := sin(ph) * exp(-t * 24.0) * 0.22
-		var v := (click1 + click2 + whirr) * 0.78
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = data
-	return w
-
-
-## Motor Servo Lensa Zoom Optik Camcorder Hi8 / VHS (dengung halus motor lensa + klik mikro).
-func synth_camcorder_zoom(zoom_in: bool) -> AudioStreamWAV:
-	var rate := 22050
-	var dur := 0.22
-	var n := int(dur * rate)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var p1 := 0.0
-	var p2 := 0.0
-	for i in n:
-		var t := float(i) / float(n)
-		var f_base := lerpf(285.0, 355.0, t) if zoom_in else lerpf(340.0, 265.0, t)
-		p1 += TAU * f_base / float(rate)
-		p2 += TAU * (f_base * 2.02) / float(rate)
-		var env := sin(t * PI) * 0.85
-		var gear := (randf() * 2.0 - 1.0) * 0.14 * env
-		var end_tick := (randf() * 2.0 - 1.0) * exp(-absf(t - 0.92) * 90.0) * 0.32
-		var v := ((sin(p1) * 0.42 + sin(p2) * 0.22) * env + gear + end_tick) * 0.52
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = data
-	return w
-
-
-## Pulsa Drone Ketegangan Saat Dikejar (Loop pendek berdetak rendah di bus Music/Ambience).
-func synth_chase_pulse_loop() -> AudioStreamWAV:
-	var rate := 22050
-	var dur := 0.96 # 125 BPM (2 ketuk @ 0.48s)
-	var n := int(dur * rate)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var p1 := 0.0
-	var p2 := 0.0
-	for i in n:
-		var sec := float(i) / float(rate)
-		var beat_t := fmod(sec, 0.48) / 0.48
-		var kick := sin(TAU * lerpf(96.0, 38.0, minf(1.0, beat_t * 3.5)) * beat_t * 0.48) * pow(1.0 - beat_t, 2.6) * 0.75
-		p1 += TAU * 55.0 / float(rate)
-		p2 += TAU * 58.27 / float(rate) # minor 2nd sub-dread
-		var drone := tanh((sin(p1) + sin(p2) * 0.8) * 1.3) * 0.28
-		var hat := (randf() * 2.0 - 1.0) * pow(1.0 - fmod(beat_t * 2.0, 1.0), 6.0) * 0.14
-		var v := (kick + drone + hat) * 0.72
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	w.loop_begin = 0
-	w.loop_end = n
-	w.data = data
-	return w
-
-
-## Bip piezo Pager / HT 1998 (dobel bip untuk tugas baru, bip cepat melengking untuk <10 detik).
-func synth_pager_beep(urgent: bool) -> AudioStreamWAV:
-	var rate := 22050
-	var dur := 0.16 if urgent else 0.28
-	var n := int(dur * rate)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var freq := 2780.0 if urgent else 2180.0
-	var ph := 0.0
-	for i in n:
-		var sec := float(i) / float(rate)
-		var gate := 0.0
-		if urgent:
-			if sec < 0.065 or (sec >= 0.09 and sec < 0.155):
-				gate = 1.0
-		else:
-			if sec < 0.095 or (sec >= 0.145 and sec < 0.255):
-				gate = 1.0
-		ph += TAU * freq / float(rate)
-		var tone := (sin(ph) * 0.72 + sin(ph * 3.0) * 0.18) * gate
-		var buzz := sin(TAU * 135.0 * sec) * 0.22 * gate # getaran motor pager halus
-		var v := (tone + buzz) * 0.56
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = data
-	return w
-
-
-## Dering Telepon Kantor 1998 (trill ganda 400Hz + 450Hz dimodulasi 20Hz).
-func synth_phone_ring() -> AudioStreamWAV:
-	var rate := 22050
-	var dur := 1.05
-	var n := int(dur * rate)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var p1 := 0.0
-	var p2 := 0.0
-	for i in n:
-		var sec := float(i) / float(rate)
-		var gate := 1.0 if (sec < 0.42 or (sec >= 0.56 and sec < 0.98)) else 0.0
-		var trill := 0.5 + 0.5 * sin(TAU * 20.0 * sec)
-		p1 += TAU * 420.0 / float(rate)
-		p2 += TAU * 560.0 / float(rate)
-		var bell := (sin(p1) * 0.55 + sin(p2) * 0.45 + sin(p1 * 3.0) * 0.20) * (0.45 + 0.55 * trill)
-		var v := bell * gate * 0.68
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = data
-	return w
-
-
-## Klik plastik gagang telepon kantor (angkat / tutup).
-func synth_phone_click(pickup: bool) -> AudioStreamWAV:
-	var rate := 22050
-	var dur := 0.14
-	var n := int(dur * rate)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var ph := 0.0
-	for i in n:
-		var t := float(i) / float(n)
-		ph += TAU * (620.0 if pickup else 420.0) / float(rate)
-		var body := sin(ph) * exp(-t * 36.0) * 0.55
-		var clack := (randf() * 2.0 - 1.0) * exp(-t * 65.0) * 0.72
-		var bounce := (randf() * 2.0 - 1.0) * exp(-absf(t - 0.36) * 85.0) * (0.55 if not pickup else 0.25)
-		var v := (body + clack + bounce) * 0.75
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = data
-	return w
-
-
-## Placeholder suara saluran telepon 1998 (derau saluran + kadens suara rendah) sampai MP3 asli dipasang.
-func synth_phone_voice_placeholder(duration: float = 5.5) -> AudioStreamWAV:
-	var rate := 22050
-	var n := maxi(1, int(duration * rate))
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var ph := 0.0
-	var lp := 0.0
-	for i in n:
-		var sec := float(i) / float(rate)
-		var syl := maxf(0.0, sin(TAU * 3.1 * sec) * 0.65 + sin(TAU * 5.7 * sec + 1.1) * 0.35)
-		var pause_env := 0.0 if fmod(sec, 1.85) > 1.48 else 1.0
-		var pitch_f := 142.0 + sin(sec * 2.6) * 24.0 + sin(sec * 7.3) * 9.0
-		ph += TAU * pitch_f / float(rate)
-		var voice := tanh((sin(ph) + sin(ph * 2.0) * 0.55 + sin(ph * 3.0) * 0.30) * 1.5) * syl * pause_env * 0.42
-		lp = lerpf(lp, randf() * 2.0 - 1.0, 0.24)
-		var hiss := lp * 0.14
-		var fade := minf(1.0, sec / 0.15) * minf(1.0, (duration - sec) / 0.25)
-		var v := (voice + hiss) * fade * 0.62
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = data
-	return w
-
-
-## Sirine corong PA gedung saat generator disabotase (klakson industri 2-nada bergema).
-func synth_pa_siren() -> AudioStreamWAV:
-	var rate := 22050
-	var dur := 1.55
-	var n := int(dur * rate)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var ph := 0.0
-	for i in n:
-		var sec := float(i) / float(rate)
-		var t := sec / dur
-		var freq := 520.0 if sec < 0.72 else 395.0
-		if absf(sec - 0.72) < 0.06:
-			freq = lerpf(520.0, 395.0, (sec - 0.66) / 0.12)
-		ph += TAU * freq / float(rate)
-		var horn := tanh((sin(ph) * 0.75 + sin(ph * 2.0) * 0.45 + sin(ph * 3.0) * 0.22) * 1.7)
-		var env := minf(1.0, t / 0.06) * pow(1.0 - maxf(0.0, (t - 0.72) / 0.28), 1.4)
-		var v := horn * env * 0.52
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = data
-	return w

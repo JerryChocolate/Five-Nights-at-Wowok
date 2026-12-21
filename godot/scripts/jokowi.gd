@@ -85,7 +85,7 @@ func _setup_audio() -> void:
 
 	if door_smash_sfx:
 		door_smash_sfx.bus = &"SFX"
-		door_smash_sfx.stream = Game.synth_tone(82.0, 28.0, 0.42, 3.2, 1.0, 0.48)
+		door_smash_sfx.stream = load("res://assets/audio/sfx/door_metal_slam.mp3") as AudioStream
 		door_smash_sfx.unit_size = 20.0
 		door_smash_sfx.max_distance = 80.0
 

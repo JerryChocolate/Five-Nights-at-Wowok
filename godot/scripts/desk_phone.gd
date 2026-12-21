@@ -1,18 +1,17 @@
 extends Interactable
 class_name DeskPhone
-## Telepon Meja Pos Sekuriti 1998 ("Phone Guy" Lokal + Objektif Mendadak):
-## - Berdering di awal malam (briefing senior 1998, opsional/tidak summon Jokowi).
+## Telepon Meja Pos Sekuriti 1991 ("Phone Guy" Lokal + Objektif Mendadak):
+## - Berdering di awal malam (briefing senior arsip 1991, opsional/tidak summon Jokowi).
 ## - Berdering mendadak di tengah malam sebagai objektif wajib (gagal angkat = summon Jokowi!).
-## - Dilengkapi slot @export MP3 per malam & panggilan darurat + animasi gagang terangkat/bergetar.
+## - Menggunakan dering bel telepon kabel analog era 1991 (bukan ringtone HP 1994).
 
 const PHONE_MODEL := preload("res://assets/models/desk_phone.glb")
 const PropShaderUtil := preload("res://scripts/prop_shader_util.gd")
-const DEFAULT_RINGTONE_PATH := "res://assets/audio/ringtone-1994-nokia-ringtone.mp3"
 const DEFAULT_BRIEFING_PATH := "res://assets/audio/jokowi-call-wiwok-detok.mp3"
 const DEFAULT_URGENT_PATH := "res://assets/audio/jokowi-call-saya-masih-sanggup-v2.mp3"
 
-const BRIEFING_SUBTITLE := "[TELEPON POS] \"We walk the talk, not only talk the talk\""
-const URGENT_SUBTITLE := "[TELEPON POS] \"saya masih sanggup\""
+const BRIEFING_SUBTITLE := "[TELEPON POS 1991] \"We walk the talk, not only talk the talk\""
+const URGENT_SUBTITLE := "[TELEPON POS 1991] \"saya masih sanggup\""
 
 @export_group("Custom Phone Audio (.mp3 / .wav)")
 @export var custom_ringtone: AudioStream
@@ -99,12 +98,7 @@ func _setup_model() -> void:
 func _setup_audio() -> void:
 	_ring_sfx = AudioStreamPlayer3D.new()
 	_ring_sfx.bus = &"SFX"
-	if custom_ringtone != null:
-		_ring_sfx.stream = custom_ringtone
-	elif ResourceLoader.exists(DEFAULT_RINGTONE_PATH):
-		_ring_sfx.stream = load(DEFAULT_RINGTONE_PATH) as AudioStream
-	else:
-		_ring_sfx.stream = Game.synth_phone_ring()
+	_ring_sfx.stream = custom_ringtone if custom_ringtone != null else (load("res://assets/audio/sfx/phone_ring_1991.mp3") as AudioStream)
 	_ring_sfx.volume_db = -3.0
 	_ring_sfx.unit_size = 9.5
 	_ring_sfx.max_distance = 36.0
@@ -112,6 +106,7 @@ func _setup_audio() -> void:
 
 	_click_sfx = AudioStreamPlayer3D.new()
 	_click_sfx.bus = &"SFX"
+	_click_sfx.stream = load("res://assets/audio/sfx/phone_handset.mp3") as AudioStream
 	_click_sfx.volume_db = -5.5
 	_click_sfx.unit_size = 6.0
 	_click_sfx.max_distance = 18.0
@@ -256,18 +251,18 @@ func interact(_p: Node) -> void:
 	if Game.phone_ringing:
 		var was_obj := Game.phone_is_objective
 		_ring_sfx.stop()
-		_click_sfx.stream = Game.synth_phone_click(true)
+		_click_sfx.pitch_scale = 1.05
 		_click_sfx.play()
 		Game.answer_phone()
 		_set_handset_lifted(true)
 		_play_call_audio(was_obj)
 		Game.add_trauma(0.06)
 	elif Game.phone_in_call:
-		_click_sfx.stream = Game.synth_phone_click(false)
+		_click_sfx.pitch_scale = 0.86
 		_click_sfx.play()
 		_finish_call()
 	else:
-		_click_sfx.stream = Game.synth_phone_click(false)
+		_click_sfx.pitch_scale = 0.92
 		_click_sfx.play()
 		Game.toast.emit("Saluran telepon tenang — tidak ada panggilan masuk.")
 
@@ -279,10 +274,10 @@ func _play_call_audio(is_objective: bool) -> void:
 		_voice_sfx.play()
 		_call_timer = maxf(2.0, stream.get_length())
 	else:
-		var dur := 4.8 if is_objective else 6.8
-		_voice_sfx.stream = Game.synth_phone_voice_placeholder(dur)
+		var fallback := load("res://assets/audio/sfx/cctv_static.mp3") as AudioStream
+		_voice_sfx.stream = fallback
 		_voice_sfx.play()
-		_call_timer = dur
+		_call_timer = 4.2 if is_objective else 5.5
 
 	if is_objective:
 		Game.phone_transcript_changed.emit(URGENT_SUBTITLE)

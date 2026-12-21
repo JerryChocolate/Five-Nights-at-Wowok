@@ -52,6 +52,8 @@ var zoom_out_sfx: AudioStreamPlayer
 var gasp_sfx: AudioStreamPlayer
 var heart_sfx: AudioStreamPlayer
 var gun_sfx: AudioStreamPlayer
+var reload_sfx: AudioStreamPlayer
+var hitmarker_sfx: AudioStreamPlayer
 var egg_music: AudioStreamPlayer
 var pager: PagerViewmodel
 
@@ -96,6 +98,11 @@ var _last_prompt := "<none>"
 var _gun_cd := 0.0
 var _recoil_tween: Tween
 var _gun_rest_pos := Vector3.ZERO
+var _gun_rest_rot := Vector3.ZERO
+var _gun_ads_pos := Vector3.ZERO
+var _reloading := false
+var _reload_t := 0.0
+var _gun_recoil_kick := 0.0
 
 signal prompt_changed(text: String)
 
@@ -104,6 +111,8 @@ func _ready() -> void:
 	capsule = col.shape.duplicate() as CapsuleShape3D
 	col.shape = capsule
 	_gun_rest_pos = gun.position
+	_gun_rest_rot = gun.rotation
+	_gun_ads_pos = Vector3(0.0, _gun_rest_pos.y + 0.055, _gun_rest_pos.z + 0.08)
 	_light_base_pos = light.position
 	_light_base_rot = light.rotation
 	if flashlight_hand:
@@ -145,18 +154,14 @@ func _ready() -> void:
 	sfx.max_polyphony = 4
 	if custom_footstep_stream != null:
 		sfx.stream = custom_footstep_stream
-	elif ResourceLoader.exists("res://assets/audio/footstep-2.mp3"):
-		var step_rnd := AudioStreamRandomizer.new()
-		step_rnd.add_stream(-1, load("res://assets/audio/footstep-2.mp3") as AudioStream)
-		step_rnd.random_pitch_semitones = 0.9
-		step_rnd.random_volume_offset_db = 1.4
-		sfx.stream = step_rnd
 	else:
 		var step_rnd := AudioStreamRandomizer.new()
-		for v in 4:
-			step_rnd.add_stream(-1, Game.synth_marble_step(false, v))
-		step_rnd.random_pitch_semitones = 1.4
-		step_rnd.random_volume_offset_db = 1.8
+		for p in ["res://assets/audio/footstep-1.mp3", "res://assets/audio/footstep-2.mp3", "res://assets/audio/footstep-3.mp3"]:
+			var strm := load(p) as AudioStream
+			if strm != null:
+				step_rnd.add_stream(-1, strm)
+		step_rnd.random_pitch_semitones = 0.9
+		step_rnd.random_volume_offset_db = 1.4
 		sfx.stream = step_rnd
 	sfx.volume_db = -8.0
 	add_child(sfx)
@@ -164,54 +169,61 @@ func _ready() -> void:
 	click_sfx = AudioStreamPlayer.new()
 	click_sfx.bus = &"SFX"
 	click_sfx.max_polyphony = 3
-	if ResourceLoader.exists("res://assets/audio/flashlight-click.mp3"):
-		click_sfx.stream = load("res://assets/audio/flashlight-click.mp3") as AudioStream
-		click_sfx.volume_db = -6.0
-	else:
-		click_sfx.stream = Game.synth_tone(920.0, 420.0, 0.045, 2.5, 0.55, 0.25)
-		click_sfx.volume_db = -9.5
+	click_sfx.stream = load("res://assets/audio/flashlight-click.mp3") as AudioStream
+	click_sfx.volume_db = -6.0
 	add_child(click_sfx)
 
 	cam_click_sfx = AudioStreamPlayer.new()
 	cam_click_sfx.bus = &"SFX"
 	cam_click_sfx.max_polyphony = 2
-	cam_click_sfx.stream = custom_camcorder_click_stream if custom_camcorder_click_stream != null else Game.synth_camcorder_click(true)
+	cam_click_sfx.stream = custom_camcorder_click_stream if custom_camcorder_click_stream != null else (load("res://assets/audio/sfx/camcorder_click.mp3") as AudioStream)
 	cam_click_sfx.volume_db = -7.5
 	add_child(cam_click_sfx)
 
 	zoom_in_sfx = AudioStreamPlayer.new()
 	zoom_in_sfx.bus = &"SFX"
-	zoom_in_sfx.stream = custom_camcorder_zoom_stream if custom_camcorder_zoom_stream != null else Game.synth_camcorder_zoom(true)
-	zoom_in_sfx.volume_db = -13.5
+	zoom_in_sfx.stream = custom_camcorder_zoom_stream if custom_camcorder_zoom_stream != null else (load("res://assets/audio/sfx/camcorder_zoom.mp3") as AudioStream)
+	zoom_in_sfx.volume_db = -14.5
 	add_child(zoom_in_sfx)
 
 	zoom_out_sfx = AudioStreamPlayer.new()
 	zoom_out_sfx.bus = &"SFX"
-	zoom_out_sfx.stream = custom_camcorder_zoom_stream if custom_camcorder_zoom_stream != null else Game.synth_camcorder_zoom(false)
-	zoom_out_sfx.volume_db = -14.5
+	zoom_out_sfx.stream = custom_camcorder_zoom_stream if custom_camcorder_zoom_stream != null else (load("res://assets/audio/sfx/camcorder_zoom.mp3") as AudioStream)
+	zoom_out_sfx.volume_db = -15.5
 	add_child(zoom_out_sfx)
 
 	gasp_sfx = AudioStreamPlayer.new()
 	gasp_sfx.bus = &"SFX"
-	gasp_sfx.stream = Game.synth_burst(0.32, 1.4, 0.85, 0.45)
+	gasp_sfx.stream = load("res://assets/audio/sfx/player_gasp.mp3") as AudioStream
 	gasp_sfx.volume_db = -6.0
 	add_child(gasp_sfx)
 
 	heart_sfx = AudioStreamPlayer.new()
 	heart_sfx.bus = &"SFX"
 	heart_sfx.max_polyphony = 2
-	heart_sfx.stream = Game.synth_tone(64.0, 32.0, 0.16, 2.1, 0.85, 0.04)
-	heart_sfx.volume_db = -11.0
+	heart_sfx.stream = load("res://assets/audio/sfx/heartbeat.mp3") as AudioStream
+	heart_sfx.volume_db = -9.0
 	add_child(heart_sfx)
 
 	gun_sfx = AudioStreamPlayer.new()
 	gun_sfx.bus = &"SFX"
-	if ResourceLoader.exists("res://assets/audio/desert-eagle-cs.mp3"):
-		gun_sfx.stream = load("res://assets/audio/desert-eagle-cs.mp3") as AudioStream
-		gun_sfx.volume_db = -3.0
-	else:
-		gun_sfx.stream = Game.synth_burst(0.35, 3.0, 1.0, 0.5)
+	gun_sfx.max_polyphony = 3
+	gun_sfx.stream = load("res://assets/audio/desert-eagle-cs.mp3") as AudioStream
+	gun_sfx.volume_db = -3.0
 	add_child(gun_sfx)
+
+	reload_sfx = AudioStreamPlayer.new()
+	reload_sfx.bus = &"SFX"
+	reload_sfx.stream = load("res://assets/audio/sfx/pistol_reload.mp3") as AudioStream
+	reload_sfx.volume_db = -5.0
+	add_child(reload_sfx)
+
+	hitmarker_sfx = AudioStreamPlayer.new()
+	hitmarker_sfx.bus = &"SFX"
+	hitmarker_sfx.max_polyphony = 3
+	hitmarker_sfx.stream = load("res://assets/audio/sfx/hitmarker.mp3") as AudioStream
+	hitmarker_sfx.volume_db = -4.0
+	add_child(hitmarker_sfx)
 
 	egg_music = AudioStreamPlayer.new()
 	egg_music.bus = &"Music"
@@ -224,10 +236,13 @@ func _ready() -> void:
 		if open:
 			_zooming = false)
 	Game.state_changed.connect(_on_game_state)
+	Game.night_changed.connect(_on_night_changed)
 	Game.trauma_added.connect(add_trauma)
 	Game.force_unhide.connect(_on_force_unhide)
 	if start_with_gun:
 		_arm.call_deferred()
+	elif Game.is_fps_night():
+		_arm_night5_pistol.call_deferred()
 
 
 func _disable_viewmodel_shadows(node: Node) -> void:
@@ -300,6 +315,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_flashlight()
 	elif event.is_action_pressed(&"easter_egg"):
 		_arm()
+	elif event.is_action_pressed(&"reload") and has_gun and Game.is_fps_night():
+		_start_reload()
 	elif event.is_action_pressed(&"fire"):
 		_fire()
 
@@ -337,6 +354,20 @@ func _process(delta: float) -> void:
 				zoom_out_sfx.play()
 
 		_gun_cd = maxf(0.0, _gun_cd - delta)
+		_gun_recoil_kick = maxf(0.0, _gun_recoil_kick - delta * 6.5)
+		if _reloading:
+			_reload_t -= delta
+			if _reload_t <= 0.0:
+				_finish_reload()
+		if has_gun and gun and gun.visible:
+			var target_gun_pos := _gun_ads_pos if (_zooming and Game.is_fps_night() and not _reloading) else _gun_rest_pos
+			if _reloading:
+				target_gun_pos = _gun_rest_pos + Vector3(-0.04, -0.14, 0.04)
+			var recoil_off := Vector3(0.0, 0.032 * _gun_recoil_kick, 0.065 * _gun_recoil_kick)
+			var g_alpha := 1.0 - exp(-18.0 * delta)
+			gun.position = gun.position.lerp(target_gun_pos + recoil_off, g_alpha)
+			var target_rot := _gun_rest_rot + Vector3(0.16 * _gun_recoil_kick + (-0.42 if _reloading else 0.0), 0.0, 0.25 if _reloading else 0.0)
+			gun.rotation = gun.rotation.lerp(target_rot, g_alpha)
 		muzzle.light_energy = maxf(0.0, muzzle.light_energy - delta * 40.0)
 		if flashlight_on:
 			Game.drain_battery(0.72 * delta)
@@ -495,6 +526,8 @@ func _update_heartbeat(delta: float) -> void:
 		stress = 0.45
 	if hiding_spot and Game.breath < 45.0:
 		stress = maxf(stress, (45.0 - Game.breath) / 45.0)
+	if Game.is_fps_night() and Game.player_hp < 75.0:
+		stress = maxf(stress, clampf((75.0 - Game.player_hp) / 60.0, 0.35, 1.0))
 	if stress <= 0.05:
 		_heart_t = 0.0
 		return
@@ -651,6 +684,26 @@ func _set_flashlight(on: bool) -> void:
 	if flashlight_hand:
 		flashlight_hand.visible = on
 
+func _on_night_changed(n: int) -> void:
+	if Game.is_fps_night(n):
+		_arm_night5_pistol()
+	elif has_gun and not start_with_gun:
+		has_gun = false
+		_reloading = false
+		if gun:
+			gun.visible = false
+
+
+func _arm_night5_pistol() -> void:
+	has_gun = true
+	_reloading = false
+	if gun:
+		gun.visible = true
+		gun.position = _gun_rest_pos
+		gun.rotation = _gun_rest_rot
+	Game.set_weapon_state(Game.ammo if Game.ammo > 0 else Game.PISTOL_MAG_SIZE, Game.ammo_reserve, false)
+
+
 func _arm() -> void:
 	if has_gun:
 		return
@@ -660,24 +713,95 @@ func _arm() -> void:
 	egg_music.play()
 	Game.toast.emit("??? Revolver rahasia aktif! [%s] menembak (6 peluru)" % Game.hint(&"fire"))
 
-func _fire() -> void:
-	if not has_gun or Game.ammo <= 0 or _gun_cd > 0.0 or hiding_spot:
+
+func _start_reload() -> void:
+	if _reloading or not Game.is_fps_night() or hiding_spot:
 		return
-	_gun_cd = 0.5
+	if Game.ammo >= Game.PISTOL_MAG_SIZE or Game.ammo_reserve <= 0:
+		if Game.ammo_reserve <= 0 and Game.ammo == 0:
+			Game.toast.emit("Amunisi habis! Cari kotak peluru 9mm di gedung!")
+		return
+	_reloading = true
+	_reload_t = 1.05
+	Game.set_weapon_state(Game.ammo, Game.ammo_reserve, true)
+	if reload_sfx:
+		reload_sfx.pitch_scale = randf_range(0.96, 1.04)
+		reload_sfx.play()
+
+
+func _finish_reload() -> void:
+	_reloading = false
+	var need := Game.PISTOL_MAG_SIZE - Game.ammo
+	var take := mini(need, Game.ammo_reserve)
+	Game.set_weapon_state(Game.ammo + take, Game.ammo_reserve - take, false)
+
+
+func _spawn_player_tracer(from_pos: Vector3, to_pos: Vector3) -> void:
+	var parent := get_tree().current_scene
+	if parent == null:
+		return
+	var dist := from_pos.distance_to(to_pos)
+	if dist < 0.2:
+		return
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.014, 0.014, dist)
+	mi.mesh = bm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.90, 0.45, 0.85)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mi.material_override = mat
+	parent.add_child(mi)
+	mi.global_position = from_pos.lerp(to_pos, 0.5)
+	mi.look_at(to_pos, Vector3.UP)
+	var tw := mi.create_tween()
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.07)
+	tw.tween_callback(mi.queue_free)
+
+
+func _fire() -> void:
+	if not has_gun or _reloading or _gun_cd > 0.0 or hiding_spot:
+		return
+	if Game.ammo <= 0:
+		if Game.is_fps_night():
+			_start_reload()
+		return
+	var is_n5 := Game.is_fps_night()
+	_gun_cd = 0.24 if is_n5 else 0.5
 	Game.set_ammo(Game.ammo - 1)
+	gun_sfx.pitch_scale = randf_range(0.95, 1.06)
 	gun_sfx.play()
-	muzzle.light_energy = 6.0
-	if _recoil_tween:
-		_recoil_tween.kill()
-	gun.position = _gun_rest_pos + Vector3(0.0, 0.045, 0.07)
-	_recoil_tween = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_recoil_tween.tween_property(gun, "position", _gun_rest_pos, 0.22)
-	add_trauma(0.32)
-	Game.add_noise(global_position, 40.0)
+	muzzle.light_energy = 7.0
+	_gun_recoil_kick = 0.65 if (_zooming and is_n5) else 1.0
+	add_trauma(0.18 if (_zooming and is_n5) else 0.30)
+	Game.add_noise(global_position, 42.0)
+
 	var from := cam.global_position
-	var to := from + (-cam.global_transform.basis.z) * 85.0
+	var spread := 0.006 if (_zooming and is_n5) else (0.022 if is_n5 else 0.0)
+	var dir := (-cam.global_transform.basis.z
+			+ cam.global_transform.basis.x * randf_range(-spread, spread)
+			+ cam.global_transform.basis.y * randf_range(-spread, spread)).normalized()
+	var to := from + dir * 85.0
 	var q := PhysicsRayQueryParameters3D.create(from, to, 1 | 4, [get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var end_pos: Vector3 = hit.position if hit else to
+	var tracer_start := muzzle.global_position if muzzle else (from + (-cam.global_transform.basis.z) * 0.5)
+	_spawn_player_tracer(tracer_start, end_pos)
+
 	if hit and hit.collider is Enemy:
-		(hit.collider as Enemy).stun()
-		Game.toast.emit("Kena! Wowok terhuyung!")
+		var enemy_hit := hit.collider as Enemy
+		if is_n5:
+			var hit_pos: Vector3 = hit.position
+			var is_head: bool = (hit_pos.y - enemy_hit.global_position.y) >= 1.48
+			var dmg := 36.0 if is_head else 24.0
+			enemy_hit.take_gunshot_damage(dmg, is_head)
+			if hitmarker_sfx:
+				hitmarker_sfx.pitch_scale = 1.18 if is_head else randf_range(0.96, 1.05)
+				hitmarker_sfx.play()
+		else:
+			enemy_hit.stun()
+			Game.toast.emit("Kena! Wowok terhuyung!")
+	if is_n5 and Game.ammo == 0 and Game.ammo_reserve > 0:
+		_start_reload()

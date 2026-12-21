@@ -5,6 +5,7 @@ class_name Enemy
 ## serta variasi langkah AudioStreamRandomizer (/godot-audio) & slot MP3 kustom di Inspector.
 
 const PropShaderUtil := preload("res://scripts/prop_shader_util.gd")
+const EnemyBulletScript := preload("res://scripts/enemy_bullet.gd")
 
 enum St { IDLE, PATROL, INVESTIGATE, CHASE, SEARCH, BLOCKED, STUNNED, SABOTAGE }
 
@@ -64,6 +65,17 @@ var _stuck_t := 0.0
 var _stuck_strikes := 0
 var _smooth_vel := Vector3.ZERO
 
+# Night 5 (12 Nov 1991) Armed Prabowo Boss Pistol
+var _armed_pistol := false
+var _pistol_node: Node3D
+var _pistol_muzzle: Node3D
+var _pistol_muzzle_light: OmniLight3D
+var _gunshot_sfx: AudioStreamPlayer3D
+var _shoot_cd := 1.4
+var _melee_cd := 0.0
+var _boss_damage_accum := 0.0
+var _hit_flash_t := 0.0
+
 
 func setup(p_nav: AStar3D, p_patrol: PackedInt32Array, p_gen_id: int, p_player: Player, p_night: int, p_world: World = null) -> void:
 	nav = p_nav
@@ -72,8 +84,13 @@ func setup(p_nav: AStar3D, p_patrol: PackedInt32Array, p_gen_id: int, p_player: 
 	player = p_player
 	night = p_night
 	world = p_world if p_world != null else (get_parent() as World)
-	timer = 4.0 if night >= Game.SECRET_NIGHT else maxf(6.0, 28.0 - float(night) * 4.5)
+	timer = 4.0 if night >= Game.SECRET_NIGHT else (5.0 if Game.is_fps_night(night) else maxf(6.0, 28.0 - float(night) * 4.5))
 	sabotage_cd = 26.0 if night >= Game.SECRET_NIGHT else 52.0
+	_armed_pistol = Game.is_fps_night(night)
+	_shoot_cd = 1.6
+	_melee_cd = 0.0
+	_boss_damage_accum = 0.0
+	_setup_pistol_visual(_armed_pistol)
 
 
 func _ready() -> void:
@@ -116,7 +133,7 @@ func _ready() -> void:
 	bang_voice_sfx.max_distance = 58.0
 	add_child(bang_voice_sfx)
 
-	# Langkah kaki ber-variasi AudioStreamRandomizer (anti suara mesin tik repetitif!)
+	# Langkah kaki ber-variasi AudioStreamRandomizer dari rekaman asli (pitch lebih berat untuk Prabowo)
 	step_sfx = AudioStreamPlayer3D.new()
 	step_sfx.bus = &"SFX"
 	step_sfx.max_polyphony = 4
@@ -124,11 +141,14 @@ func _ready() -> void:
 		step_sfx.stream = custom_footstep_stream
 	else:
 		var rnd := AudioStreamRandomizer.new()
-		for v in 3:
-			rnd.add_stream(-1, Game.synth_marble_step(true, v))
-		rnd.random_pitch_semitones = 1.3
-		rnd.random_volume_offset_db = 1.6
+		for p in ["res://assets/audio/footstep-1.mp3", "res://assets/audio/footstep-2.mp3", "res://assets/audio/footstep-3.mp3"]:
+			var strm := load(p) as AudioStream
+			if strm != null:
+				rnd.add_stream(-1, strm)
+		rnd.random_pitch_semitones = 1.1
+		rnd.random_volume_offset_db = 1.4
 		step_sfx.stream = rnd
+	step_sfx.pitch_scale = 0.78
 	step_sfx.unit_size = 11.5
 	step_sfx.max_distance = 58.0
 	add_child(step_sfx)
@@ -136,6 +156,16 @@ func _ready() -> void:
 	Game.noise_made.connect(_on_noise)
 	Game.hidden_changed.connect(_on_player_hidden)
 	_stuck_pos = global_position
+
+	_gunshot_sfx = AudioStreamPlayer3D.new()
+	_gunshot_sfx.bus = &"SFX"
+	_gunshot_sfx.max_polyphony = 3
+	_gunshot_sfx.stream = load("res://assets/audio/desert-eagle-cs.mp3") as AudioStream
+	_gunshot_sfx.volume_db = -2.0
+	_gunshot_sfx.unit_size = 16.0
+	_gunshot_sfx.max_distance = 68.0
+	add_child(_gunshot_sfx)
+	_setup_pistol_visual(_armed_pistol)
 
 
 func _setup_character_rig() -> void:
@@ -449,6 +479,13 @@ func stun() -> void:
 func _catch() -> void:
 	if Game.state != Game.S.PLAYING:
 		return
+	if Game.is_fps_night(night):
+		if _melee_cd > 0.0:
+			return
+		_melee_cd = 1.15
+		_play_anim(&"CharacterArmature|Punch_Right", 1.35)
+		Game.damage_player(52.0, global_position, &"wowok")
+		return
 	st = St.IDLE
 	velocity = Vector3.ZERO
 	var to_p := player.global_position - global_position
@@ -459,6 +496,104 @@ func _catch() -> void:
 	if eye_light:
 		eye_light.light_energy = 2.8
 	Game.die(global_position)
+
+
+func _setup_pistol_visual(active: bool) -> void:
+	if not is_inside_tree():
+		return
+	if _pistol_node == null:
+		_pistol_node = Node3D.new()
+		_pistol_node.name = "EnemyPistol"
+		# Posisi di sisi tangan kanan menghadap depan (-Z lokal Enemy)
+		_pistol_node.position = Vector3(0.32, 1.32, -0.42)
+		var gun_mat := StandardMaterial3D.new()
+		gun_mat.albedo_color = Color(0.14, 0.15, 0.17)
+		gun_mat.metallic = 0.78
+		gun_mat.roughness = 0.34
+
+		var slide := MeshInstance3D.new()
+		var sm := BoxMesh.new()
+		sm.size = Vector3(0.055, 0.075, 0.30)
+		slide.mesh = sm
+		slide.material_override = gun_mat
+		_pistol_node.add_child(slide)
+
+		var grip := MeshInstance3D.new()
+		var gm := BoxMesh.new()
+		gm.size = Vector3(0.050, 0.14, 0.075)
+		grip.mesh = gm
+		grip.position = Vector3(0.0, -0.09, 0.09)
+		grip.rotation.x = 0.24
+		grip.material_override = gun_mat
+		_pistol_node.add_child(grip)
+
+		_pistol_muzzle = Node3D.new()
+		_pistol_muzzle.position = Vector3(0.0, 0.015, -0.18)
+		_pistol_node.add_child(_pistol_muzzle)
+
+		_pistol_muzzle_light = OmniLight3D.new()
+		_pistol_muzzle_light.light_color = Color(1.0, 0.72, 0.26)
+		_pistol_muzzle_light.light_energy = 0.0
+		_pistol_muzzle_light.omni_range = 7.5
+		_pistol_muzzle_light.shadow_enabled = false
+		_pistol_muzzle.add_child(_pistol_muzzle_light)
+
+		if rig:
+			rig.add_child(_pistol_node)
+		else:
+			add_child(_pistol_node)
+	_pistol_node.visible = active
+
+
+func _fire_pistol_at_player() -> void:
+	if player == null or not is_instance_valid(player) or Game.is_hidden:
+		return
+	var origin := _pistol_muzzle.global_position if _pistol_muzzle else (global_position + Vector3(0.0, 1.38, 0.0))
+	var target := player.global_position + Vector3(0.0, 1.28, 0.0)
+	var to_target := (target - origin).normalized()
+	# Sebaran realistis tipis agar pemain bisa dodge ke samping atau berlindung di balik pilar/pintu
+	var spread := 0.038
+	var right_v := to_target.cross(Vector3.UP).normalized()
+	var up_v := right_v.cross(to_target).normalized()
+	var shoot_dir := (to_target + right_v * randf_range(-spread, spread) + up_v * randf_range(-spread * 0.6, spread * 0.6)).normalized()
+
+	var parent := get_tree().current_scene
+	if parent:
+		var bullet := EnemyBulletScript.new()
+		parent.add_child(bullet)
+		bullet.setup(origin, shoot_dir, get_rid())
+
+	if _pistol_muzzle_light:
+		_pistol_muzzle_light.light_energy = 8.5
+	if _gunshot_sfx:
+		_gunshot_sfx.pitch_scale = randf_range(0.92, 1.08)
+		_gunshot_sfx.play()
+	Game.add_trauma(0.10)
+
+
+func take_gunshot_damage(dmg: float, _is_headshot: bool = false) -> void:
+	if Game.state != Game.S.PLAYING:
+		return
+	_hit_flash_t = 0.14
+	if face:
+		face.modulate = Color(1.0, 0.35, 0.32)
+	var killed := Game.damage_boss(dmg)
+	if killed:
+		velocity = Vector3.ZERO
+		return
+	if player:
+		last_known = player.global_position
+		if st != St.CHASE and st != St.STUNNED:
+			_set_state(St.CHASE)
+	_boss_damage_accum += dmg
+	if _boss_damage_accum >= 72.0:
+		_boss_damage_accum = 0.0
+		timer = 0.85
+		if hit_voice_sfx and hit_voice_sfx.stream != null and not hit_voice_sfx.playing:
+			hit_voice_sfx.pitch_scale = randf_range(0.94, 1.06)
+			hit_voice_sfx.play()
+		_play_anim(&"CharacterArmature|HitRecieve", 1.25)
+		_set_state(St.STUNNED)
 
 
 func _speeds() -> Vector2:
@@ -478,6 +613,13 @@ func _physics_process(delta: float) -> void:
 	voice_cd = maxf(0.0, voice_cd - delta)
 	_bang_voice_cd = maxf(0.0, _bang_voice_cd - delta)
 	sabotage_cd = maxf(0.0, sabotage_cd - delta)
+	_melee_cd = maxf(0.0, _melee_cd - delta)
+	if _pistol_muzzle_light and _pistol_muzzle_light.light_energy > 0.0:
+		_pistol_muzzle_light.light_energy = maxf(0.0, _pistol_muzzle_light.light_energy - delta * 48.0)
+	if _hit_flash_t > 0.0:
+		_hit_flash_t = maxf(0.0, _hit_flash_t - delta)
+		if _hit_flash_t <= 0.0 and face and st != St.STUNNED:
+			face.modulate = Color(0.9, 0.9, 0.9)
 	eye_light.light_energy = (0.75 + randf() * 0.45) if st == St.CHASE else (0.65 if night >= Game.SECRET_NIGHT else 0.48)
 	var sp := _speeds()
 	var dist := global_position.distance_to(player.global_position)
@@ -562,6 +704,12 @@ func _physics_process(delta: float) -> void:
 					timer = 9.0
 					_set_state(St.SEARCH)
 			_move_along(delta, sp.y)
+			# Night 5 (12 Nov 1991): Prabowo menembak peluru fisik sambil tetap mengejar!
+			if _armed_pistol and seen and not Game.is_hidden and dist > 2.2 and dist < 30.0:
+				_shoot_cd -= delta
+				if _shoot_cd <= 0.0:
+					_shoot_cd = randf_range(1.30, 1.95)
+					_fire_pistol_at_player()
 			# Pastikan penangkapan tidak menembus meja/tembok!
 			if seen and dist < 1.52 and (world == null or world.has_clear_walk_corridor(global_position, player.global_position, 0.15)):
 				_catch()
