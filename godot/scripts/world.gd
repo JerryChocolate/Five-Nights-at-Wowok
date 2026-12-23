@@ -23,6 +23,7 @@ var player: Player
 var enemy: Enemy
 var jokowi: Node3D
 var desk_phone: DeskPhone
+var room_acoustics: RoomAcoustics
 var nav := AStar3D.new()
 var nav_grid := AStarGrid2D.new()
 var nav_grid_ready := false
@@ -398,7 +399,7 @@ func _collect_scene_nodes() -> void:
 	if _ballast_sfx == null:
 		_ballast_sfx = AudioStreamPlayer3D.new()
 		_ballast_sfx.bus = &"SFX"
-		_ballast_sfx.stream = Game.synth_burst(0.055, 2.6, 0.55, 0.78)
+		_ballast_sfx.stream = load("res://assets/audio/sfx/electric_spark.mp3") as AudioStream
 		_ballast_sfx.volume_db = -14.0
 		_ballast_sfx.unit_size = 5.5
 		_ballast_sfx.max_distance = 16.0
@@ -455,13 +456,13 @@ func _collect_scene_nodes() -> void:
 	if _pa_siren_sfx == null:
 		_pa_siren_sfx = AudioStreamPlayer3D.new()
 		_pa_siren_sfx.bus = &"SFX"
-		_pa_siren_sfx.stream = Game.synth_pa_siren()
+		_pa_siren_sfx.stream = load("res://assets/audio/sfx/pa_siren.mp3") as AudioStream
 		_pa_siren_sfx.volume_db = -5.5
 		_pa_siren_sfx.unit_size = 18.0
 		_pa_siren_sfx.max_distance = 62.0
 		add_child(_pa_siren_sfx)
 
-	# Pasang Telepon Pos Sekuriti 1998 di atas meja kanan Pos Sekuriti Tenggara
+	# Pasang Telepon Pos Sekuriti 1991 di atas meja kanan Pos Sekuriti Tenggara + Kalender Nov 1991 & Memo Arsip
 	var pos_room := get_node_or_null("Rooms/PosSekuritiTenggara")
 	if pos_room and pos_room.get_node_or_null("DeskPhone") == null:
 		desk_phone = DESK_PHONE_SCENE.instantiate() as DeskPhone
@@ -471,6 +472,8 @@ func _collect_scene_nodes() -> void:
 		pos_room.add_child(desk_phone)
 	elif pos_room:
 		desk_phone = pos_room.get_node_or_null("DeskPhone") as DeskPhone
+	if pos_room:
+		_spawn_pos_1991_props(pos_room)
 
 	_disable_glass_shadows(self)
 
@@ -611,15 +614,24 @@ func build(night: int) -> void:
 	if nav.get_point_count() == 0:
 		_collect_scene_nodes()
 
+	var night5_tint := Color(1.0, 0.76, 0.62)
 	var night6_tint := Color(1.0, 0.55, 0.5)
+	var dim := Game.get_night_dim_factor(night)
 	for l in _lights:
 		var n: Light3D = l.node
 		var base_col: Color = l.color
-		n.light_color = base_col.lerp(night6_tint, 0.3) if night >= Game.SECRET_NIGHT else base_col
-		n.light_energy = float(l.base)
+		if night >= Game.SECRET_NIGHT:
+			n.light_color = base_col.lerp(night6_tint, 0.3)
+		elif night == Game.MAX_MAIN_NIGHT:
+			n.light_color = base_col.lerp(night5_tint, 0.28)
+		else:
+			n.light_color = base_col
+		n.light_energy = float(l.base) * dim
 	for s in _shafts:
 		if is_instance_valid(s):
 			s.visible = true
+
+	_spawn_night5_ammo_pickups(Game.is_fps_night(night))
 
 	if enemy and player:
 		enemy.setup(nav, patrol_ids, generator_nav_id, player, night, self)
@@ -630,6 +642,14 @@ func build(night: int) -> void:
 		jokowi = JOKOWI_SCENE.instantiate() as Node3D
 		add_child(jokowi)
 	jokowi.call("setup", self, player, nav, patrol_ids)
+
+	if room_acoustics == null or not is_instance_valid(room_acoustics):
+		room_acoustics = get_node_or_null("RoomAcoustics") as RoomAcoustics
+		if room_acoustics == null:
+			room_acoustics = RoomAcoustics.new()
+			room_acoustics.name = "RoomAcoustics"
+			add_child(room_acoustics)
+	room_acoustics.bind(self, player)
 
 	if not _built:
 		_built = true
@@ -735,7 +755,8 @@ func _process(delta: float) -> void:
 				l.dip_timer = dip_timer
 
 		var dip_eff := lerpf(1.0, maxf(dip_level, 0.78) if Game.reduce_flashing else dip_level, 1.0 if dip_rem > 0.0 else 0.0)
-		var factor := clampf(organic * dip_eff * (1.0 - emi * 0.22), 0.04, 1.12)
+		var night_dim := Game.get_night_dim_factor(Game.night)
+		var factor := clampf(organic * dip_eff * (1.0 - emi * 0.22) * night_dim, 0.04, 1.12)
 		n.light_energy = lerpf(n.light_energy, base_e * factor, 1.0 - exp(-26.0 * delta))
 
 		# Sinkronkan kecerahan emisi fisik kap lampu & berkas LightShaft di plafon
@@ -745,6 +766,26 @@ func _process(delta: float) -> void:
 		var s_mat: ShaderMaterial = l.shaft_mat
 		if s_mat != null:
 			s_mat.set_shader_parameter("energy_scale", factor)
+
+
+## Picu kedip ballast singkat pada lampu ruangan terdekat (dipakai oleh micro-effect RoomAcoustics).
+func trigger_local_light_flicker(world_pos: Vector3, max_radius: float = 16.0) -> bool:
+	if Game.power_is_out or Game.reduce_flashing or _lights.is_empty():
+		return false
+	var best_idx := -1
+	var best_d2 := max_radius * max_radius
+	for i in _lights.size():
+		var ln: Light3D = _lights[i].node
+		if is_instance_valid(ln):
+			var d2 := ln.global_position.distance_squared_to(world_pos)
+			if d2 < best_d2:
+				best_d2 = d2
+				best_idx = i
+	if best_idx < 0:
+		return false
+	_lights[best_idx].dip_rem = randf_range(0.08, 0.20)
+	_lights[best_idx].dip_level = randf_range(0.14, 0.38)
+	return true
 
 
 func _on_power_out() -> void:
@@ -832,3 +873,80 @@ func _on_power_restored() -> void:
 			if fix_mat != null:
 				t.parallel().tween_property(fix_mat, "emission_energy_multiplier", float(l.fixture_base_em), 0.7)
 	_update_nearest_shadows()
+
+
+
+## Pasang Memo Arsip 1991 di atas meja Pos Sekuriti (kalender dinding dihilangkan).
+func _spawn_pos_1991_props(pos_room: Node) -> void:
+	var old_cal := pos_room.get_node_or_null("Calendar1991")
+	if old_cal:
+		old_cal.queue_free()
+
+	if pos_room.get_node_or_null("ArchiveMemo1991") == null:
+		var memo := Node3D.new()
+		memo.name = "ArchiveMemo1991"
+		memo.position = Vector3(26.28, 0.855, 22.52)
+		memo.rotation.y = PI + 0.14
+		pos_room.add_child(memo)
+
+		var paper := MeshInstance3D.new()
+		var pm := BoxMesh.new()
+		pm.size = Vector3(0.32, 0.006, 0.42)
+		paper.mesh = pm
+		var p_mat := StandardMaterial3D.new()
+		p_mat.albedo_color = Color(0.84, 0.80, 0.68)
+		p_mat.roughness = 0.92
+		paper.material_override = p_mat
+		memo.add_child(paper)
+
+		var memo_lbl := Label3D.new()
+		memo_lbl.text = "ARSIP RAHASIA\nNOV 1991\n----------------\nSHIFT: 00-06\nTGL 12: SIAGA 1\nKUNCI PINTU!"
+		memo_lbl.font_size = 22
+		memo_lbl.pixel_size = 0.0014
+		memo_lbl.modulate = Color(0.16, 0.12, 0.10)
+		memo_lbl.rotation.x = -PI * 0.5
+		memo_lbl.position = Vector3(0.0, 0.006, 0.0)
+		memo.add_child(memo_lbl)
+
+
+## Kotak amunisi 9mm cadangan yang tersebar di gedung khusus Night 5 (12 November 1991).
+func _spawn_night5_ammo_pickups(active: bool) -> void:
+	var old := get_node_or_null("Night5AmmoPickups")
+	if old:
+		old.queue_free()
+	if not active:
+		return
+	var holder := Node3D.new()
+	holder.name = "Night5AmmoPickups"
+	add_child(holder)
+
+	var spots: Array[Vector3] = [
+		Vector3(24.5, 0.20, 21.8),   # Pos Sekuriti Tenggara
+		Vector3(0.0, 0.20, 14.2),    # Lobi Selatan / Ring
+		Vector3(-14.5, 0.20, 0.0),   # Koridor Barat
+		Vector3(14.5, 0.20, 0.0),    # Koridor Timur
+		Vector3(0.0, 0.20, -14.2),   # Utara / Pimpinan
+		Vector3(-26.5, 0.20, -19.5), # Dekat Ruang Server / Generator
+	]
+	var box_mat := StandardMaterial3D.new()
+	box_mat.albedo_color = Color(0.24, 0.34, 0.20)
+	box_mat.roughness = 0.55
+	box_mat.metallic = 0.25
+	box_mat.emission_enabled = true
+	box_mat.emission = Color(0.85, 0.68, 0.18)
+	box_mat.emission_energy_multiplier = 0.45
+
+	for i in spots.size():
+		var item := Interactable.new()
+		item.name = "AmmoBox_%d" % i
+		item.position = spots[i]
+		item.setup(Interactable.Kind.AMMO, Vector3(0.36, 0.22, 0.24), box_mat)
+		var lbl := Label3D.new()
+		lbl.text = "9MM"
+		lbl.font_size = 28
+		lbl.pixel_size = 0.002
+		lbl.modulate = Color(1.0, 0.88, 0.35)
+		lbl.position = Vector3(0.0, 0.14, 0.0)
+		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		item.add_child(lbl)
+		holder.add_child(item)

@@ -6,8 +6,8 @@
 [ext_resource type="PackedScene" uid="uid://bj8oav6wrqkc4" path="res://assets/models/prabowo_3d_model.glb" id="4"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_enemy"]
-radius = 0.4
-height = 2.6658204
+radius = 0.38
+height = 2.1
 
 [node name="Enemy" type="CharacterBody3D" unique_id=1526770586]
 collision_layer = 4
@@ -15,7 +15,7 @@ script = ExtResource("1")
 use_3d_head_instead_of_photo = true
 
 [node name="Col" type="CollisionShape3D" parent="." unique_id=1390901363]
-transform = Transform3D(1.3956661, 0, 0, 0, 1, 0, 0, 0, 1.7732307, 0, 1.3329102, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
 shape = SubResource("CapsuleShape3D_enemy")
 
 [node name="Rig" type="Node3D" parent="." unique_id=1422632297]

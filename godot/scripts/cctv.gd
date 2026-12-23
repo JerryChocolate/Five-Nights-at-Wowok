@@ -60,18 +60,14 @@ func _ready() -> void:
 
 	static_sfx = AudioStreamPlayer.new()
 	static_sfx.bus = &"SFX"
-	static_sfx.stream = Game.synth_burst(0.28, 1.2, 0.65, 0.8)
+	static_sfx.stream = load("res://assets/audio/sfx/cctv_static.mp3") as AudioStream
 	static_sfx.volume_db = -10.0
 	add_child(static_sfx)
 
 	_flash_sfx = AudioStreamPlayer.new()
 	_flash_sfx.bus = &"SFX"
-	if ResourceLoader.exists("res://assets/audio/flashlight-click.mp3"):
-		_flash_sfx.stream = load("res://assets/audio/flashlight-click.mp3") as AudioStream
-		_flash_sfx.volume_db = -7.0
-	else:
-		_flash_sfx.stream = Game.synth_tone(920.0, 420.0, 0.045, 2.5, 0.55, 0.25)
-		_flash_sfx.volume_db = -10.0
+	_flash_sfx.stream = load("res://assets/audio/flashlight-click.mp3") as AudioStream
+	_flash_sfx.volume_db = -7.0
 	add_child(_flash_sfx)
 
 	_flash_light = SpotLight3D.new()
@@ -97,7 +93,8 @@ func _ready() -> void:
 			objective_panel.add_theme_stylebox_override("panel", _obj_panel_style)
 
 	Game.camera_toggled.connect(_on_toggle)
-	Game.hour_changed.connect(func(h: int) -> void: clock_label.text = "12 AM" if h == 0 else "%d AM" % h)
+	Game.hour_changed.connect(func(h: int) -> void: _refresh_clock_label(h))
+	Game.night_changed.connect(func(_n: int) -> void: _refresh_clock_label(Game.hour))
 	Game.power_changed.connect(func(p: float) -> void: power_label.text = "DAYA GEDUNG: %d%%" % int(ceilf(p)))
 	Game.door_state_changed.connect(_on_door_state)
 	Game.generator_changed.connect(func(_cd: float, _sab: bool) -> void:
@@ -111,7 +108,7 @@ func _ready() -> void:
 		_refresh_objective_ui())
 	Game.objective_changed.connect(_on_objective_changed)
 
-	clock_label.text = "12 AM"
+	_refresh_clock_label(Game.hour)
 	power_label.text = "DAYA GEDUNG: %d%%" % int(ceilf(Game.power))
 	_refresh_gen_status()
 	for did in DOOR_COUNT:
@@ -272,6 +269,13 @@ func _set_cctv_flash_active(on: bool, play_click: bool = true) -> void:
 		_flash_sfx.play()
 
 
+func _refresh_clock_label(h: int) -> void:
+	if clock_label == null:
+		return
+	var hh := "12 AM" if h == 0 else "%d AM" % h
+	clock_label.text = "%s  %s" % [Game.get_night_date_short(Game.night), hh]
+
+
 func _focus_active_btn() -> void:
 	if visible and idx >= 0 and idx < buttons.size() and buttons[idx]:
 		buttons[idx].grab_focus()
@@ -284,7 +288,7 @@ func _select(i: int, burst: bool = true) -> void:
 	var c: Dictionary = world.cams[i]
 	cam.global_position = c.pos
 	cam.look_at(c.look, Vector3.UP)
-	name_label.text = "● REC  " + String(c.name)
+	name_label.text = "● REC [CRT-91]  " + String(c.name)
 	_update_enemy_alert()
 	if burst and visible:
 		static_sfx.play()

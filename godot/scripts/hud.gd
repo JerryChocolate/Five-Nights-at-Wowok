@@ -48,6 +48,20 @@ var _transcript_panel: PanelContainer
 var _transcript_label: Label
 var _transcript_tween: Tween
 
+# Night 5 (12 Nov 1991) Call of Duty FPS HUD overlay
+var _fps_layer: Control
+var _crosshair_lines: Array[ColorRect] = []
+var _hitmarker_root: Control
+var _hitmarker_timer := 0.0
+var _boss_panel: PanelContainer
+var _boss_bar: ProgressBar
+var _boss_label: Label
+var _weapon_panel: PanelContainer
+var _weapon_ammo_label: Label
+var _weapon_hint_label: Label
+var _low_hp_label: Label
+var _crosshair_spread := 0.0
+
 
 func bind(p: Player) -> void:
 	player = p
@@ -76,6 +90,7 @@ func _ready() -> void:
 		safe_margin.visible = false
 	_build_realtime_clock_overlay()
 	_build_phone_transcript_bar()
+	_build_night5_fps_hud()
 
 	Game.hour_changed.connect(_on_hour)
 	Game.night_changed.connect(_on_night)
@@ -94,6 +109,10 @@ func _ready() -> void:
 	Game.cam_lens_updated.connect(_on_cam_lens)
 	Game.toast.connect(show_toast)
 	Game.phone_transcript_changed.connect(_on_phone_transcript)
+	Game.boss_hp_changed.connect(_on_boss_hp_changed)
+	Game.player_hp_changed.connect(_on_player_hp_changed)
+	Game.weapon_state_changed.connect(_on_weapon_state_changed)
+	Game.hitmarker_triggered.connect(_on_hitmarker)
 
 	_on_night(Game.night)
 	_on_hour(Game.hour)
@@ -108,6 +127,9 @@ func _ready() -> void:
 	_on_doors(Game.closed_doors)
 	_on_objective(Game.objective_title, Game.objective_timer, Game.objective_active, Game.objective_failed_flag)
 	_on_cam_lens(0.0, 0.0)
+	_on_boss_hp_changed(Game.boss_hp, Game.boss_max_hp, Game.is_fps_night())
+	_on_player_hp_changed(Game.player_hp, Game.PLAYER_MAX_HP, false)
+	_on_weapon_state_changed(Game.ammo, Game.PISTOL_MAG_SIZE, Game.ammo_reserve, Game.weapon_reloading)
 
 
 func _build_realtime_clock_overlay() -> void:
@@ -238,11 +260,17 @@ func _input(_event: InputEvent) -> void:
 
 func _on_night(n: int) -> void:
 	if n >= Game.SECRET_NIGHT:
-		night_label.text = "MALAM 6 • LEMBUR"
+		night_label.text = "MALAM 6 • %s" % Game.get_night_date_short(n)
 		night_label.add_theme_color_override("font_color", Color(1.0, 0.28, 0.28))
+	elif n == Game.MAX_MAIN_NIGHT:
+		night_label.text = "MALAM 5 • %s • KONTAK" % Game.get_night_date_short(n)
+		night_label.add_theme_color_override("font_color", Color(1.0, 0.36, 0.28))
 	else:
-		night_label.text = "MALAM %d" % n
+		night_label.text = "MALAM %d • %s" % [n, Game.get_night_date_short(n)]
 		night_label.add_theme_color_override("font_color", Color(0.92, 0.92, 0.92))
+	if _fps_layer:
+		_fps_layer.visible = Game.is_fps_night(n)
+	_on_hour(Game.hour)
 
 
 func _on_objective(title: String, time_left: float, active: bool, failed: bool) -> void:
@@ -269,9 +297,8 @@ func _on_hour(h: int) -> void:
 	var h_txt := "12 AM" if h == 0 else "%d AM" % h
 	time_label.text = h_txt
 	if cam_datestamp_label:
-		var day_num := clampi(27 + Game.night, 28, 30)
 		var hh := 12 if h == 0 else h
-		cam_datestamp_label.text = "NOV. %d 1998  %02d:00 AM" % [day_num, hh]
+		cam_datestamp_label.text = "%s  %02d:00 AM  [%s]" % [Game.get_night_date_short(Game.night), hh, Game.get_night_archive_code(Game.night)]
 
 
 func _on_cam_lens(zoom_amount: float, focus_blur: float) -> void:
@@ -320,6 +347,7 @@ func _process(delta: float) -> void:
 		var ff := int(fmod(_cam_sec, 1.0) * 25.0)
 		var prefix := "ERR ▌▌" if Game.threat >= 2 else "REC ►"
 		cam_timecode_label.text = "%s  TC 00:%02d:%02d:%02d" % [prefix, mm, ss, ff]
+	_update_fps_hud(delta)
 
 func _on_power(v: float) -> void:
 	power_label.text = "DAYA %d%%" % int(ceilf(v))
@@ -378,19 +406,19 @@ func _on_threat(level: int) -> void:
 			threat_label.text = "● AMAN"
 			threat_label.add_theme_color_override("font_color", Color(0.6, 0.9, 0.6))
 			if cam_tape_mode:
-				cam_tape_mode.text = "[SP] HI8"
-				cam_tape_mode.add_theme_color_override("font_color", Color(0.92, 0.93, 0.88, 0.78))
+				cam_tape_mode.text = "[SP] VHS-C 91"
+				cam_tape_mode.add_theme_color_override("font_color", Color(0.86, 0.94, 0.84, 0.78))
 		1:
 			threat_label.text = "▲ WASPADA"
 			threat_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 			if cam_tape_mode:
-				cam_tape_mode.text = "[SP] TRACKING"
+				cam_tape_mode.text = "[SP] BETACAM TRK"
 				cam_tape_mode.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35, 0.92))
 		_:
 			threat_label.text = "■ DIKEJAR!"
 			threat_label.add_theme_color_override("font_color", Color(1.0, 0.3, 0.3))
 			if cam_tape_mode:
-				cam_tape_mode.text = "[LP] SYNC ERR!"
+				cam_tape_mode.text = "[LP] SYNC ERR 91!"
 				cam_tape_mode.add_theme_color_override("font_color", Color(1.0, 0.32, 0.28, 1.0))
 
 func _on_hidden(h: bool) -> void:
@@ -433,3 +461,242 @@ func _apply_safe(m: MarginContainer) -> void:
 		m.add_theme_constant_override("margin_bottom", 32 + b)
 	apply.call()
 	get_viewport().size_changed.connect(apply)
+
+
+
+# ---------- Night 5 (12 Nov 1991) Call of Duty FPS HUD ----------
+func _build_night5_fps_hud() -> void:
+	_fps_layer = Control.new()
+	_fps_layer.name = "Night5FPSHud"
+	_fps_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fps_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fps_layer.visible = Game.is_fps_night()
+	add_child(_fps_layer)
+
+	# 1. Dynamic Crosshair (4 batang tipis yang menyempit saat ADS / melebar saat tembak)
+	var ch_root := Control.new()
+	ch_root.name = "Crosshair"
+	ch_root.anchor_left = 0.5
+	ch_root.anchor_top = 0.5
+	ch_root.anchor_right = 0.5
+	ch_root.anchor_bottom = 0.5
+	ch_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fps_layer.add_child(ch_root)
+	_crosshair_lines.clear()
+	for i in 4:
+		var r := ColorRect.new()
+		r.color = Color(0.95, 0.98, 0.90, 0.85)
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ch_root.add_child(r)
+		_crosshair_lines.append(r)
+
+	# 2. CoD Hitmarker (X di tengah layar)
+	_hitmarker_root = Control.new()
+	_hitmarker_root.name = "Hitmarker"
+	_hitmarker_root.anchor_left = 0.5
+	_hitmarker_root.anchor_top = 0.5
+	_hitmarker_root.anchor_right = 0.5
+	_hitmarker_root.anchor_bottom = 0.5
+	_hitmarker_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hitmarker_root.visible = false
+	_fps_layer.add_child(_hitmarker_root)
+	var hm_lbl := Label.new()
+	hm_lbl.name = "HMText"
+	hm_lbl.text = "✕"
+	hm_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hm_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hm_lbl.offset_left = -24.0
+	hm_lbl.offset_top = -24.0
+	hm_lbl.offset_right = 24.0
+	hm_lbl.offset_bottom = 24.0
+	hm_lbl.add_theme_font_size_override("font_size", 34)
+	hm_lbl.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.96))
+	hm_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
+	hm_lbl.add_theme_constant_override("outline_size", 3)
+	_hitmarker_root.add_child(hm_lbl)
+
+	# 3. Boss HP Bar (Atas Tengah)
+	_boss_panel = PanelContainer.new()
+	_boss_panel.name = "BossHPPanel"
+	_boss_panel.anchor_left = 0.5
+	_boss_panel.anchor_right = 0.5
+	_boss_panel.anchor_top = 0.0
+	_boss_panel.anchor_bottom = 0.0
+	_boss_panel.offset_left = -260.0
+	_boss_panel.offset_right = 260.0
+	_boss_panel.offset_top = 56.0
+	_boss_panel.offset_bottom = 114.0
+	_boss_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bs := StyleBoxFlat.new()
+	bs.bg_color = Color(0.05, 0.02, 0.02, 0.78)
+	bs.border_color = Color(0.85, 0.22, 0.18, 0.9)
+	bs.set_border_width_all(2)
+	bs.set_corner_radius_all(4)
+	bs.content_margin_left = 14.0
+	bs.content_margin_right = 14.0
+	bs.content_margin_top = 6.0
+	bs.content_margin_bottom = 8.0
+	_boss_panel.add_theme_stylebox_override("panel", bs)
+	_fps_layer.add_child(_boss_panel)
+
+	var bv := VBoxContainer.new()
+	bv.add_theme_constant_override("separation", 4)
+	_boss_panel.add_child(bv)
+
+	_boss_label = Label.new()
+	_boss_label.text = "PRABOWO • 12 NOVEMBER 1991"
+	_boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_label.add_theme_font_size_override("font_size", 16)
+	_boss_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.80))
+	bv.add_child(_boss_label)
+
+	_boss_bar = ProgressBar.new()
+	_boss_bar.custom_minimum_size = Vector2(0.0, 14.0)
+	_boss_bar.show_percentage = false
+	var bf_bg := StyleBoxFlat.new()
+	bf_bg.bg_color = Color(0.14, 0.06, 0.06, 0.9)
+	var bf_fill := StyleBoxFlat.new()
+	bf_fill.bg_color = Color(0.88, 0.16, 0.14, 0.98)
+	_boss_bar.add_theme_stylebox_override("background", bf_bg)
+	_boss_bar.add_theme_stylebox_override("fill", bf_fill)
+	bv.add_child(_boss_bar)
+
+	# 4. Panel Amunisi Pistol Dinas 1991 (Kanan Bawah)
+	_weapon_panel = PanelContainer.new()
+	_weapon_panel.name = "WeaponAmmoPanel"
+	_weapon_panel.anchor_left = 1.0
+	_weapon_panel.anchor_right = 1.0
+	_weapon_panel.anchor_top = 1.0
+	_weapon_panel.anchor_bottom = 1.0
+	_weapon_panel.offset_left = -280.0
+	_weapon_panel.offset_right = -36.0
+	_weapon_panel.offset_top = -124.0
+	_weapon_panel.offset_bottom = -46.0
+	_weapon_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ws := StyleBoxFlat.new()
+	ws.bg_color = Color(0.03, 0.04, 0.03, 0.72)
+	ws.border_color = Color(0.75, 0.82, 0.65, 0.65)
+	ws.set_border_width_all(1)
+	ws.set_corner_radius_all(4)
+	ws.content_margin_left = 14.0
+	ws.content_margin_right = 14.0
+	ws.content_margin_top = 8.0
+	ws.content_margin_bottom = 8.0
+	_weapon_panel.add_theme_stylebox_override("panel", ws)
+	_fps_layer.add_child(_weapon_panel)
+
+	var wv := VBoxContainer.new()
+	wv.add_theme_constant_override("separation", 2)
+	_weapon_panel.add_child(wv)
+
+	_weapon_ammo_label = Label.new()
+	_weapon_ammo_label.text = "12 / 36"
+	_weapon_ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_weapon_ammo_label.add_theme_font_size_override("font_size", 32)
+	_weapon_ammo_label.add_theme_color_override("font_color", Color(0.95, 0.96, 0.86))
+	wv.add_child(_weapon_ammo_label)
+
+	_weapon_hint_label = Label.new()
+	_weapon_hint_label.text = "PISTOL DINAS 9MM • [LMB] TEMBAK • [RMB] ADS • [R] RELOAD"
+	_weapon_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_weapon_hint_label.add_theme_font_size_override("font_size", 11)
+	_weapon_hint_label.add_theme_color_override("font_color", Color(0.76, 0.82, 0.72, 0.9))
+	wv.add_child(_weapon_hint_label)
+
+	# 5. Peringatan Berlindung ala CoD saat HP kritis
+	_low_hp_label = Label.new()
+	_low_hp_label.name = "LowHPWarning"
+	_low_hp_label.anchor_left = 0.5
+	_low_hp_label.anchor_right = 0.5
+	_low_hp_label.anchor_top = 0.68
+	_low_hp_label.anchor_bottom = 0.68
+	_low_hp_label.offset_left = -240.0
+	_low_hp_label.offset_right = 240.0
+	_low_hp_label.offset_top = -18.0
+	_low_hp_label.offset_bottom = 18.0
+	_low_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_low_hp_label.text = "⚠ TERLUKA PARAH — CARI PERLINDUNGAN UNTUK PULIH!"
+	_low_hp_label.add_theme_font_size_override("font_size", 18)
+	_low_hp_label.add_theme_color_override("font_color", Color(1.0, 0.25, 0.22))
+	_low_hp_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
+	_low_hp_label.add_theme_constant_override("outline_size", 3)
+	_low_hp_label.visible = false
+	_fps_layer.add_child(_low_hp_label)
+
+
+func _update_fps_hud(delta: float) -> void:
+	if _fps_layer == null:
+		return
+	var show_fps := Game.is_fps_night() and Game.state == Game.S.PLAYING and not Game.camera_open
+	_fps_layer.visible = show_fps
+	if not show_fps:
+		return
+
+	if _hitmarker_timer > 0.0:
+		_hitmarker_timer = maxf(0.0, _hitmarker_timer - delta)
+		if _hitmarker_root:
+			_hitmarker_root.visible = _hitmarker_timer > 0.0
+			_hitmarker_root.modulate.a = clampf(_hitmarker_timer / 0.16, 0.0, 1.0)
+
+	_crosshair_spread = maxf(0.0, _crosshair_spread - delta * 26.0)
+	var ads := player.zoom_amount if player else 0.0
+	var gap := lerpf(10.0, 3.0, ads) + _crosshair_spread
+	var len_px := lerpf(10.0, 6.0, ads)
+	var thick := 2.0
+	if _crosshair_lines.size() == 4:
+		var ch_alpha := lerpf(0.85, 0.35, ads)
+		for ln in _crosshair_lines:
+			ln.modulate.a = 0.0 if Game.is_hidden else ch_alpha
+		# Top, Bottom, Left, Right
+		_crosshair_lines[0].position = Vector2(-thick * 0.5, -gap - len_px)
+		_crosshair_lines[0].size = Vector2(thick, len_px)
+		_crosshair_lines[1].position = Vector2(-thick * 0.5, gap)
+		_crosshair_lines[1].size = Vector2(thick, len_px)
+		_crosshair_lines[2].position = Vector2(-gap - len_px, -thick * 0.5)
+		_crosshair_lines[2].size = Vector2(len_px, thick)
+		_crosshair_lines[3].position = Vector2(gap, -thick * 0.5)
+		_crosshair_lines[3].size = Vector2(len_px, thick)
+
+	if _low_hp_label and _low_hp_label.visible:
+		_low_hp_label.modulate.a = 0.55 + 0.45 * sin(_blink_t * 7.5)
+
+
+func _on_boss_hp_changed(hp: float, max_hp: float, active: bool) -> void:
+	if _boss_panel:
+		_boss_panel.visible = active and Game.is_fps_night()
+	if _boss_bar:
+		_boss_bar.max_value = maxf(1.0, max_hp)
+		_boss_bar.value = hp
+	if _boss_label:
+		_boss_label.text = "PRABOWO • 12 NOV 1991  (%d / %d)" % [int(ceilf(hp)), int(ceilf(max_hp))]
+
+
+func _on_player_hp_changed(hp: float, _max_hp: float, _damaged: bool) -> void:
+	if _low_hp_label:
+		_low_hp_label.visible = Game.is_fps_night() and hp > 0.0 and hp < 55.0
+
+
+func _on_weapon_state_changed(mag: int, _mag_max: int, reserve: int, reloading: bool) -> void:
+	if _weapon_ammo_label == null:
+		return
+	if reloading:
+		_weapon_ammo_label.text = "RELOAD..."
+		_weapon_ammo_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.30))
+	else:
+		_weapon_ammo_label.text = "%02d / %02d" % [mag, reserve]
+		var col := Color(1.0, 0.28, 0.24) if mag <= 3 else Color(0.95, 0.96, 0.86)
+		_weapon_ammo_label.add_theme_color_override("font_color", col)
+	if mag == 0 and reserve > 0 and not reloading and _weapon_hint_label:
+		_weapon_hint_label.text = "MAGAZIN KOSONG — TEKAN [R] UNTUK RELOAD!"
+	elif _weapon_hint_label:
+		_weapon_hint_label.text = "PISTOL DINAS 9MM • [LMB] TEMBAK • [RMB] ADS • [R] RELOAD"
+
+
+func _on_hitmarker(is_kill: bool) -> void:
+	_hitmarker_timer = 0.24 if is_kill else 0.16
+	_crosshair_spread = minf(_crosshair_spread + 6.0, 14.0)
+	if _hitmarker_root:
+		_hitmarker_root.visible = true
+		var hm := _hitmarker_root.get_node_or_null("HMText") as Label
+		if hm:
+			hm.add_theme_color_override("font_color", Color(1.0, 0.22, 0.20) if is_kill else Color(1.0, 1.0, 1.0))

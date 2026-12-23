@@ -34,6 +34,11 @@
 [ext_resource type="Shader" uid="uid://ccud84yn2auec" path="res://shaders/light_shaft.gdshader" id="35_sh_shaft"]
 [ext_resource type="Texture2D" uid="uid://mmtwypwh5mea" path="res://assets/tex/floor_checkered_ao.png" id="36_fao"]
 [ext_resource type="Shader" uid="uid://cd5p6m3bw7arx" path="res://shaders/dome_chandelier.gdshader" id="42_sh_dome"]
+[ext_resource type="Script" uid="uid://doxgcba2v4rjd" path="res://scripts/room_acoustics.gd" id="43_acoustics"]
+[ext_resource type="PackedScene" uid="uid://bgjsvljcspvhv" path="res://assets/models/planter_palm.glb" id="43_planter_palm"]
+[ext_resource type="PackedScene" uid="uid://cytswi6hw183n" path="res://assets/models/planter_sansevieria.glb" id="44_planter_sansevieria"]
+[ext_resource type="PackedScene" uid="uid://dfbsrix2uyfpm" path="res://assets/models/planter_ficus.glb" id="45_planter_ficus"]
+[ext_resource type="PackedScene" uid="uid://coye6b0qoaip2" path="res://assets/models/planter_philodendron.glb" id="46_planter_philodendron"]
 
 [sub_resource type="Environment" id="Environment_env_1"]
 background_mode = 1
@@ -703,57 +708,7 @@ size = Vector3(2.28, 7.2, 0.38)
 size = Vector3(2.28, 7.2, 0.38)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bs_206"]
-size = Vector3(2.1, 4.2, 2.1)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_marble_11"]
-albedo_color = Color(0.18, 0.21, 0.23, 1)
-albedo_texture = ExtResource("2_fdiff")
-roughness = 0.24
-uv1_scale = Vector3(0.3, 0.3, 0.3)
-uv1_triplanar = true
-
-[sub_resource type="BoxMesh" id="BoxMesh_bm_207"]
-size = Vector3(2.1, 0.84, 2.1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_bm_208"]
-size = Vector3(2.16, 0.06, 2.16)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_plant_14"]
-albedo_color = Color(0.12, 0.34, 0.16, 1)
-roughness = 0.85
-
-[sub_resource type="BoxMesh" id="BoxMesh_bm_209"]
-size = Vector3(1.45, 0.65, 1.45)
-
-[sub_resource type="BoxMesh" id="BoxMesh_bm_210"]
-size = Vector3(0.85, 0.75, 0.85)
-
-[sub_resource type="BoxMesh" id="BoxMesh_bm_211"]
-size = Vector3(1.98, 3.35, 1.98)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_bs_212"]
-size = Vector3(2.4, 2.8, 3.4)
-
-[sub_resource type="BoxMesh" id="BoxMesh_bm_213"]
-size = Vector3(2.2, 0.28, 0.44)
-
-[sub_resource type="BoxMesh" id="BoxMesh_bm_214"]
-size = Vector3(2.2, 0.56, 0.44)
-
-[sub_resource type="BoxMesh" id="BoxMesh_bm_215"]
-size = Vector3(2.2, 0.84, 0.44)
-
-[sub_resource type="BoxMesh" id="BoxMesh_bm_216"]
-size = Vector3(2.2, 1.12, 0.44)
-
-[sub_resource type="BoxMesh" id="BoxMesh_bm_217"]
-size = Vector3(2.2, 1.4, 0.44)
-
-[sub_resource type="BoxMesh" id="BoxMesh_bm_218"]
-size = Vector3(2.2, 1.68, 0.44)
-
-[sub_resource type="BoxMesh" id="BoxMesh_bm_219"]
-size = Vector3(2.2, 1.96, 0.44)
+size = Vector3(2.14, 2.4, 2.14)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_metal_15"]
 albedo_color = Color(0.1, 0.12, 0.15, 1)
@@ -764,16 +719,6 @@ normal_texture = ExtResource("12_mnor")
 uv1_triplanar = true
 texture_filter = 5
 
-[sub_resource type="BoxMesh" id="BoxMesh_bm_220"]
-size = Vector3(0.12, 1.1, 0.12)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hazard_16"]
-albedo_color = Color(0.75, 0.56, 0.12, 1)
-roughness = 0.65
-
-[sub_resource type="BoxMesh" id="BoxMesh_bm_221"]
-size = Vector3(2.2, 0.1, 0.06)
-
 [sub_resource type="BoxMesh" id="BoxMesh_bm_222"]
 size = Vector3(2.8, 0.42, 0.05)
 
@@ -783,6 +728,13 @@ roughness = 0.95
 
 [sub_resource type="BoxMesh" id="BoxMesh_bm_223"]
 size = Vector3(128, 0.2, 108)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_marble_11"]
+albedo_color = Color(0.18, 0.21, 0.23, 1)
+albedo_texture = ExtResource("2_fdiff")
+roughness = 0.24
+uv1_scale = Vector3(0.3, 0.3, 0.3)
+uv1_triplanar = true
 
 [sub_resource type="BoxMesh" id="BoxMesh_bm_224"]
 size = Vector3(18, 0.16, 1.45)
@@ -879,15 +831,6 @@ size = Vector3(1.8125, 0.84, 0.7761)
 [sub_resource type="BoxShape3D" id="BoxShape3D_bs_247"]
 size = Vector3(0.65, 1, 0.65)
 
-[sub_resource type="BoxMesh" id="BoxMesh_bm_248"]
-size = Vector3(7.2, 4.2, 0.18)
-
-[sub_resource type="BoxMesh" id="BoxMesh_bm_249"]
-size = Vector3(1.45, 1.65, 0.16)
-
-[sub_resource type="BoxMesh" id="BoxMesh_bm_250"]
-size = Vector3(1.45, 0.72, 0.12)
-
 [sub_resource type="BoxMesh" id="BoxMesh_bm_251"]
 size = Vector3(0.07, 3.4, 0.07)
 
@@ -949,16 +892,7 @@ size = Vector3(0.85, 2.1, 1.61)
 size = Vector3(0.935, 0.616, 0.935)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bs_267"]
-size = Vector3(1.05, 2.28, 1.05)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_led_cyan_24"]
-albedo_color = Color(0.2, 0.9, 1, 1)
-emission_enabled = true
-emission = Color(0.15, 0.85, 1, 1)
-emission_energy_multiplier = 2.6
-
-[sub_resource type="BoxMesh" id="BoxMesh_bm_268"]
-size = Vector3(0.42, 0.06, 0.06)
+size = Vector3(0.48, 1.16, 0.55)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bs_269"]
 size = Vector3(1.8, 0.36, 2.4)
@@ -992,6 +926,10 @@ size = Vector3(1.6, 0.84, 0.85)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bs_279"]
 size = Vector3(0.85, 2.1, 1.6675)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hazard_16"]
+albedo_color = Color(0.75, 0.56, 0.12, 1)
+roughness = 0.65
 
 [sub_resource type="BoxMesh" id="BoxMesh_bm_280"]
 size = Vector3(2.2, 0.02, 0.42)
@@ -3455,727 +3393,45 @@ mesh = SubResource("BoxMesh_bm_201")
 
 [node name="RingPlanters" type="Node3D" parent="Architecture" unique_id=485989424]
 
-[node name="Planter_NW" type="Node3D" parent="Architecture/RingPlanters" unique_id=744839659]
+[node name="Planter_NW" type="StaticBody3D" parent="Architecture/RingPlanters" unique_id=744839659]
 transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, -11.6, 0, -11.6)
-
-[node name="Body" type="StaticBody3D" parent="Architecture/RingPlanters/Planter_NW" unique_id=793039208]
 collision_mask = 0
 
-[node name="Col" type="CollisionShape3D" parent="Architecture/RingPlanters/Planter_NW/Body" unique_id=890292989]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+[node name="Col" type="CollisionShape3D" parent="Architecture/RingPlanters/Planter_NW" unique_id=890292989]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 shape = SubResource("BoxShape3D_bs_206")
 
-[node name="MarbleBase" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_NW" unique_id=887925716]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
-material_override = SubResource("StandardMaterial3D_marble_11")
-mesh = SubResource("BoxMesh_bm_207")
+[node name="Model" parent="Architecture/RingPlanters/Planter_NW" unique_id=1117581540 instance=ExtResource("43_planter_palm")]
 
-[node name="GoldTrim" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_NW" unique_id=1682616336]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, 0)
-material_override = SubResource("StandardMaterial3D_gold_12")
-visibility_range_end = 34.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_208")
-
-[node name="Foliage1" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_NW" unique_id=432073944]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
-material_override = SubResource("StandardMaterial3D_plant_14")
-visibility_range_end = 34.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_209")
-
-[node name="Foliage2" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_NW" unique_id=273298574]
-transform = Transform3D(0.9211, 0, -0.3894, 0, 1, 0, 0.3894, 0, 0.9211, 0, 1.62, 0)
-material_override = SubResource("StandardMaterial3D_plant_14")
-visibility_range_end = 34.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_210")
-
-[node name="GlassEnclosure" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_NW" unique_id=774103029]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, 0)
-material_override = SubResource("StandardMaterial3D_glass_13")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_bm_211")
-
-[node name="Planter_NE" type="Node3D" parent="Architecture/RingPlanters" unique_id=1293858640]
+[node name="Planter_NE" type="StaticBody3D" parent="Architecture/RingPlanters" unique_id=1293858640]
 transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 11.6, 0, -11.6)
-
-[node name="Body" type="StaticBody3D" parent="Architecture/RingPlanters/Planter_NE" unique_id=1008677351]
 collision_mask = 0
 
-[node name="Col" type="CollisionShape3D" parent="Architecture/RingPlanters/Planter_NE/Body" unique_id=403490571]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+[node name="Col" type="CollisionShape3D" parent="Architecture/RingPlanters/Planter_NE" unique_id=403490571]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 shape = SubResource("BoxShape3D_bs_206")
 
-[node name="MarbleBase" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_NE" unique_id=2004835474]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
-material_override = SubResource("StandardMaterial3D_marble_11")
-mesh = SubResource("BoxMesh_bm_207")
+[node name="Model" parent="Architecture/RingPlanters/Planter_NE" unique_id=1010765186 instance=ExtResource("44_planter_sansevieria")]
 
-[node name="GoldTrim" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_NE" unique_id=1128552299]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, 0)
-material_override = SubResource("StandardMaterial3D_gold_12")
-visibility_range_end = 34.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_208")
-
-[node name="Foliage1" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_NE" unique_id=1347430315]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
-material_override = SubResource("StandardMaterial3D_plant_14")
-visibility_range_end = 34.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_209")
-
-[node name="Foliage2" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_NE" unique_id=92866968]
-transform = Transform3D(0.9211, 0, -0.3894, 0, 1, 0, 0.3894, 0, 0.9211, 0, 1.62, 0)
-material_override = SubResource("StandardMaterial3D_plant_14")
-visibility_range_end = 34.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_210")
-
-[node name="GlassEnclosure" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_NE" unique_id=1771199121]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, 0)
-material_override = SubResource("StandardMaterial3D_glass_13")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_bm_211")
-
-[node name="Planter_SW" type="Node3D" parent="Architecture/RingPlanters" unique_id=487183820]
+[node name="Planter_SW" type="StaticBody3D" parent="Architecture/RingPlanters" unique_id=487183820]
 transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, -11.6, 0, 11.6)
-
-[node name="Body" type="StaticBody3D" parent="Architecture/RingPlanters/Planter_SW" unique_id=1155434743]
 collision_mask = 0
 
-[node name="Col" type="CollisionShape3D" parent="Architecture/RingPlanters/Planter_SW/Body" unique_id=1167595896]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+[node name="Col" type="CollisionShape3D" parent="Architecture/RingPlanters/Planter_SW" unique_id=1167595896]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 shape = SubResource("BoxShape3D_bs_206")
 
-[node name="MarbleBase" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_SW" unique_id=1862937368]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
-material_override = SubResource("StandardMaterial3D_marble_11")
-mesh = SubResource("BoxMesh_bm_207")
+[node name="Model" parent="Architecture/RingPlanters/Planter_SW" unique_id=1133806571 instance=ExtResource("45_planter_ficus")]
 
-[node name="GoldTrim" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_SW" unique_id=192532897]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, 0)
-material_override = SubResource("StandardMaterial3D_gold_12")
-visibility_range_end = 34.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_208")
-
-[node name="Foliage1" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_SW" unique_id=3717953]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
-material_override = SubResource("StandardMaterial3D_plant_14")
-visibility_range_end = 34.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_209")
-
-[node name="Foliage2" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_SW" unique_id=738166638]
-transform = Transform3D(0.9211, 0, -0.3894, 0, 1, 0, 0.3894, 0, 0.9211, 0, 1.62, 0)
-material_override = SubResource("StandardMaterial3D_plant_14")
-visibility_range_end = 34.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_210")
-
-[node name="GlassEnclosure" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_SW" unique_id=1230527713]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, 0)
-material_override = SubResource("StandardMaterial3D_glass_13")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_bm_211")
-
-[node name="Planter_SE" type="Node3D" parent="Architecture/RingPlanters" unique_id=18168175]
+[node name="Planter_SE" type="StaticBody3D" parent="Architecture/RingPlanters" unique_id=18168175]
 transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 11.6, 0, 11.6)
-
-[node name="Body" type="StaticBody3D" parent="Architecture/RingPlanters/Planter_SE" unique_id=1058662335]
 collision_mask = 0
 
-[node name="Col" type="CollisionShape3D" parent="Architecture/RingPlanters/Planter_SE/Body" unique_id=2110090505]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+[node name="Col" type="CollisionShape3D" parent="Architecture/RingPlanters/Planter_SE" unique_id=2110090505]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 shape = SubResource("BoxShape3D_bs_206")
 
-[node name="MarbleBase" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_SE" unique_id=658845319]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
-material_override = SubResource("StandardMaterial3D_marble_11")
-mesh = SubResource("BoxMesh_bm_207")
-
-[node name="GoldTrim" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_SE" unique_id=254449587]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, 0)
-material_override = SubResource("StandardMaterial3D_gold_12")
-visibility_range_end = 34.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_208")
-
-[node name="Foliage1" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_SE" unique_id=697278745]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
-material_override = SubResource("StandardMaterial3D_plant_14")
-visibility_range_end = 34.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_209")
-
-[node name="Foliage2" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_SE" unique_id=170258126]
-transform = Transform3D(0.9211, 0, -0.3894, 0, 1, 0, 0.3894, 0, 0.9211, 0, 1.62, 0)
-material_override = SubResource("StandardMaterial3D_plant_14")
-visibility_range_end = 34.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_210")
-
-[node name="GlassEnclosure" type="MeshInstance3D" parent="Architecture/RingPlanters/Planter_SE" unique_id=1525109245]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, 0)
-material_override = SubResource("StandardMaterial3D_glass_13")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_bm_211")
-
-[node name="BlockedStairwells" type="Node3D" parent="Architecture" unique_id=1469531704]
-
-[node name="Stair_NW_Server" type="Node3D" parent="Architecture/BlockedStairwells" unique_id=937421634]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.2, 0, -22.5)
-
-[node name="Blocker" type="StaticBody3D" parent="Architecture/BlockedStairwells/Stair_NW_Server" unique_id=1995688586]
-collision_mask = 0
-
-[node name="Col" type="CollisionShape3D" parent="Architecture/BlockedStairwells/Stair_NW_Server/Blocker" unique_id=226554223]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
-shape = SubResource("BoxShape3D_bs_212")
-
-[node name="Step_0" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NW_Server" unique_id=253477871]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, -1.2)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_213")
-
-[node name="Step_1" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NW_Server" unique_id=1574404042]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, -0.78)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_214")
-
-[node name="Step_2" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NW_Server" unique_id=1403679770]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, -0.36)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_215")
-
-[node name="Step_3" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NW_Server" unique_id=244969226]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0.06)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_216")
-
-[node name="Step_4" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NW_Server" unique_id=1219960954]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.48)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_217")
-
-[node name="Step_5" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NW_Server" unique_id=2147031722]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, 0.9)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_218")
-
-[node name="Step_6" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NW_Server" unique_id=349262840]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, 1.32)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_219")
-
-[node name="BarrierPostL" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NW_Server" unique_id=523970019]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 0.55, -1.55)
-material_override = SubResource("StandardMaterial3D_metal_15")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_220")
-
-[node name="BarrierPostR" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NW_Server" unique_id=412848277]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 0.55, -1.55)
-material_override = SubResource("StandardMaterial3D_metal_15")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_220")
-
-[node name="CautionTape" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NW_Server" unique_id=1262997115]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, -1.55)
-material_override = SubResource("StandardMaterial3D_hazard_16")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_221")
-
-[node name="Stair_SW_Gudang" type="Node3D" parent="Architecture/BlockedStairwells" unique_id=288969782]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -33.2, 0, 22.5)
-
-[node name="Blocker" type="StaticBody3D" parent="Architecture/BlockedStairwells/Stair_SW_Gudang" unique_id=1436773054]
-collision_mask = 0
-
-[node name="Col" type="CollisionShape3D" parent="Architecture/BlockedStairwells/Stair_SW_Gudang/Blocker" unique_id=2018421501]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
-shape = SubResource("BoxShape3D_bs_212")
-
-[node name="Step_0" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_SW_Gudang" unique_id=408988023]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, -1.2)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_213")
-
-[node name="Step_1" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_SW_Gudang" unique_id=1814598946]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, -0.78)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_214")
-
-[node name="Step_2" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_SW_Gudang" unique_id=1134734529]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, -0.36)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_215")
-
-[node name="Step_3" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_SW_Gudang" unique_id=1533182877]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0.06)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_216")
-
-[node name="Step_4" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_SW_Gudang" unique_id=780936948]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.48)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_217")
-
-[node name="Step_5" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_SW_Gudang" unique_id=631811825]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, 0.9)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_218")
-
-[node name="Step_6" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_SW_Gudang" unique_id=1860752322]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, 1.32)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_219")
-
-[node name="BarrierPostL" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_SW_Gudang" unique_id=1724798918]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 0.55, -1.55)
-material_override = SubResource("StandardMaterial3D_metal_15")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_220")
-
-[node name="BarrierPostR" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_SW_Gudang" unique_id=822168513]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 0.55, -1.55)
-material_override = SubResource("StandardMaterial3D_metal_15")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_220")
-
-[node name="CautionTape" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_SW_Gudang" unique_id=959079311]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, -1.55)
-material_override = SubResource("StandardMaterial3D_hazard_16")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_221")
-
-[node name="Stair_NE_Lounge" type="Node3D" parent="Architecture/BlockedStairwells" unique_id=806315521]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.2, 0, -22.5)
-
-[node name="Blocker" type="StaticBody3D" parent="Architecture/BlockedStairwells/Stair_NE_Lounge" unique_id=1839672155]
-collision_mask = 0
-
-[node name="Col" type="CollisionShape3D" parent="Architecture/BlockedStairwells/Stair_NE_Lounge/Blocker" unique_id=1735440214]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
-shape = SubResource("BoxShape3D_bs_212")
-
-[node name="Step_0" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NE_Lounge" unique_id=2084354009]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, -1.2)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_213")
-
-[node name="Step_1" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NE_Lounge" unique_id=654251292]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, -0.78)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_214")
-
-[node name="Step_2" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NE_Lounge" unique_id=352029862]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, -0.36)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_215")
-
-[node name="Step_3" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NE_Lounge" unique_id=355549842]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0.06)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_216")
-
-[node name="Step_4" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NE_Lounge" unique_id=1669426798]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.48)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_217")
-
-[node name="Step_5" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NE_Lounge" unique_id=62222487]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, 0.9)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_218")
-
-[node name="Step_6" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NE_Lounge" unique_id=1733513659]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, 1.32)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_219")
-
-[node name="BarrierPostL" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NE_Lounge" unique_id=1298822486]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 0.55, -1.55)
-material_override = SubResource("StandardMaterial3D_metal_15")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_220")
-
-[node name="BarrierPostR" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NE_Lounge" unique_id=2126639963]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 0.55, -1.55)
-material_override = SubResource("StandardMaterial3D_metal_15")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_220")
-
-[node name="CautionTape" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_NE_Lounge" unique_id=1754984087]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, -1.55)
-material_override = SubResource("StandardMaterial3D_hazard_16")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_221")
-
-[node name="Stair_MidW_Office" type="Node3D" parent="Architecture/BlockedStairwells" unique_id=327681545]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.2, 0, -11.5)
-
-[node name="Blocker" type="StaticBody3D" parent="Architecture/BlockedStairwells/Stair_MidW_Office" unique_id=1367808881]
-collision_mask = 0
-
-[node name="Col" type="CollisionShape3D" parent="Architecture/BlockedStairwells/Stair_MidW_Office/Blocker" unique_id=721991747]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
-shape = SubResource("BoxShape3D_bs_212")
-
-[node name="Step_0" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidW_Office" unique_id=73733048]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, -1.2)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_213")
-
-[node name="Step_1" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidW_Office" unique_id=1490028376]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, -0.78)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_214")
-
-[node name="Step_2" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidW_Office" unique_id=1041024171]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, -0.36)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_215")
-
-[node name="Step_3" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidW_Office" unique_id=737602441]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0.06)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_216")
-
-[node name="Step_4" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidW_Office" unique_id=1560057484]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.48)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_217")
-
-[node name="Step_5" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidW_Office" unique_id=1392899495]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, 0.9)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_218")
-
-[node name="Step_6" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidW_Office" unique_id=1512326751]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, 1.32)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_219")
-
-[node name="BarrierPostL" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidW_Office" unique_id=1477599029]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 0.55, -1.55)
-material_override = SubResource("StandardMaterial3D_metal_15")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_220")
-
-[node name="BarrierPostR" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidW_Office" unique_id=1911394227]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 0.55, -1.55)
-material_override = SubResource("StandardMaterial3D_metal_15")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_220")
-
-[node name="CautionTape" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidW_Office" unique_id=1445346637]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, -1.55)
-material_override = SubResource("StandardMaterial3D_hazard_16")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_221")
-
-[node name="Stair_MidE_Office" type="Node3D" parent="Architecture/BlockedStairwells" unique_id=4542304]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 33.2, 0, 11.5)
-
-[node name="Blocker" type="StaticBody3D" parent="Architecture/BlockedStairwells/Stair_MidE_Office" unique_id=1225663218]
-collision_mask = 0
-
-[node name="Col" type="CollisionShape3D" parent="Architecture/BlockedStairwells/Stair_MidE_Office/Blocker" unique_id=900487568]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
-shape = SubResource("BoxShape3D_bs_212")
-
-[node name="Step_0" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidE_Office" unique_id=1922760511]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, -1.2)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_213")
-
-[node name="Step_1" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidE_Office" unique_id=1778196177]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, -0.78)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_214")
-
-[node name="Step_2" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidE_Office" unique_id=410401762]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, -0.36)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_215")
-
-[node name="Step_3" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidE_Office" unique_id=965221066]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0.06)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_216")
-
-[node name="Step_4" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidE_Office" unique_id=501831450]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.48)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_217")
-
-[node name="Step_5" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidE_Office" unique_id=1812850935]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, 0.9)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_218")
-
-[node name="Step_6" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidE_Office" unique_id=572324635]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, 1.32)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_219")
-
-[node name="BarrierPostL" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidE_Office" unique_id=1525930940]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 0.55, -1.55)
-material_override = SubResource("StandardMaterial3D_metal_15")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_220")
-
-[node name="BarrierPostR" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidE_Office" unique_id=333897564]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 0.55, -1.55)
-material_override = SubResource("StandardMaterial3D_metal_15")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_220")
-
-[node name="CautionTape" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_MidE_Office" unique_id=700353082]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, -1.55)
-material_override = SubResource("StandardMaterial3D_hazard_16")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_221")
-
-[node name="Stair_VIP_Backstage" type="Node3D" parent="Architecture/BlockedStairwells" unique_id=741334800]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.8, 0, -27.5)
-
-[node name="Blocker" type="StaticBody3D" parent="Architecture/BlockedStairwells/Stair_VIP_Backstage" unique_id=211270345]
-collision_mask = 0
-
-[node name="Col" type="CollisionShape3D" parent="Architecture/BlockedStairwells/Stair_VIP_Backstage/Blocker" unique_id=1217650810]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
-shape = SubResource("BoxShape3D_bs_212")
-
-[node name="Step_0" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_VIP_Backstage" unique_id=1246646922]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, -1.2)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_213")
-
-[node name="Step_1" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_VIP_Backstage" unique_id=1164450767]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, -0.78)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_214")
-
-[node name="Step_2" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_VIP_Backstage" unique_id=777099717]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, -0.36)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_215")
-
-[node name="Step_3" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_VIP_Backstage" unique_id=1327695434]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0.06)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_216")
-
-[node name="Step_4" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_VIP_Backstage" unique_id=629116612]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.48)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_217")
-
-[node name="Step_5" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_VIP_Backstage" unique_id=1774881018]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, 0.9)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_218")
-
-[node name="Step_6" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_VIP_Backstage" unique_id=1512525828]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, 1.32)
-material_override = SubResource("StandardMaterial3D_marble_11")
-visibility_range_end = 32.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_219")
-
-[node name="BarrierPostL" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_VIP_Backstage" unique_id=1580883896]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 0.55, -1.55)
-material_override = SubResource("StandardMaterial3D_metal_15")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_220")
-
-[node name="BarrierPostR" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_VIP_Backstage" unique_id=1506495382]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 0.55, -1.55)
-material_override = SubResource("StandardMaterial3D_metal_15")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_220")
-
-[node name="CautionTape" type="MeshInstance3D" parent="Architecture/BlockedStairwells/Stair_VIP_Backstage" unique_id=2024392200]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, -1.55)
-material_override = SubResource("StandardMaterial3D_hazard_16")
-visibility_range_end = 30.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_221")
+[node name="Model" parent="Architecture/RingPlanters/Planter_SE" unique_id=1082329625 instance=ExtResource("46_planter_philodendron")]
 
 [node name="Signage" type="Node3D" parent="Architecture" unique_id=1506656529]
 
@@ -4734,26 +3990,6 @@ transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, 0, 0, 0)
 
 [node name="OfficeChair" parent="Rooms/RuangSidangParipurna/PresidiumChairRight/ModelPivot" unique_id=915077126 instance=ExtResource("15_chair")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
-
-[node name="BackdropWoodPanel" type="MeshInstance3D" parent="Rooms/RuangSidangParipurna" unique_id=1463176137]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.6, -11.15)
-material_override = SubResource("StandardMaterial3D_wood_10")
-mesh = SubResource("BoxMesh_bm_248")
-
-[node name="GarudaEmblemCore" type="MeshInstance3D" parent="Rooms/RuangSidangParipurna" unique_id=1720418239]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.6, -10.98)
-material_override = SubResource("StandardMaterial3D_gold_12")
-mesh = SubResource("BoxMesh_bm_249")
-
-[node name="GarudaWingL" type="MeshInstance3D" parent="Rooms/RuangSidangParipurna" unique_id=399480463]
-transform = Transform3D(1, 0, 0, 0, 0.9888, 0.1494, 0, -0.1494, 0.9888, -1.25, 5.85, -10.98)
-material_override = SubResource("StandardMaterial3D_gold_12")
-mesh = SubResource("BoxMesh_bm_250")
-
-[node name="GarudaWingR" type="MeshInstance3D" parent="Rooms/RuangSidangParipurna" unique_id=1841854746]
-transform = Transform3D(1, 0, 0, 0, 0.9888, -0.1494, 0, 0.1494, 0.9888, 1.25, 5.85, -10.98)
-material_override = SubResource("StandardMaterial3D_gold_12")
-mesh = SubResource("BoxMesh_bm_250")
 
 [node name="FlagL_Pole" type="MeshInstance3D" parent="Rooms/RuangSidangParipurna" unique_id=300621804]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.9, 2.05, -8.1)
@@ -5528,137 +4764,77 @@ transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 0, 0, 0)
 
 [node name="RuangServerBaratLaut" type="Node3D" parent="Rooms" unique_id=961004291]
 
-[node name="ServerRack_N0" type="StaticBody3D" parent="Rooms/RuangServerBaratLaut" unique_id=177162895]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 0, -23.5)
+[node name="ServerRacks" type="Node3D" parent="Rooms/RuangServerBaratLaut" unique_id=1585065934]
+
+[node name="NorthRow" type="Node3D" parent="Rooms/RuangServerBaratLaut/ServerRacks" unique_id=214488062]
+
+[node name="ServerRack_N0" type="StaticBody3D" parent="Rooms/RuangServerBaratLaut/ServerRacks/NorthRow" unique_id=177162895]
+transform = Transform3D(2.118098, 0, -0.08188624, 0, 1.7884701, 0, 0.10457162, 0, 1.6586058, -23.231842, 0, -24.153296)
 collision_mask = 0
 
-[node name="Col" type="CollisionShape3D" parent="Rooms/RuangServerBaratLaut/ServerRack_N0" unique_id=1862638447]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.14, 0)
+[node name="Col" type="CollisionShape3D" parent="Rooms/RuangServerBaratLaut/ServerRacks/NorthRow/ServerRack_N0" unique_id=1862638447]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0)
 shape = SubResource("BoxShape3D_bs_267")
 
-[node name="ModelPivot" type="Node3D" parent="Rooms/RuangServerBaratLaut/ServerRack_N0" unique_id=1080380357]
-transform = Transform3D(0.44, 0, 0, 0, 0.44, 0, 0, 0, 0.44, 0, 0, 0)
+[node name="Model" parent="Rooms/RuangServerBaratLaut/ServerRacks/NorthRow/ServerRack_N0" unique_id=1784390111 instance=ExtResource("18_rack")]
+transform = Transform3D(0.521, 0, 0, 0, 0.521, 0, 0, 0, 0.521, 0, 0, 0)
 
-[node name="ServerRack" parent="Rooms/RuangServerBaratLaut/ServerRack_N0/ModelPivot" unique_id=1784390111 instance=ExtResource("18_rack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.689, 0, 0)
-
-[node name="ServerRack_N0_LED" type="MeshInstance3D" parent="Rooms/RuangServerBaratLaut" unique_id=1644241084]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 1.74, -22.96)
-material_override = SubResource("StandardMaterial3D_led_cyan_24")
-visibility_range_end = 28.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_268")
-
-[node name="ServerRack_S0" type="StaticBody3D" parent="Rooms/RuangServerBaratLaut" unique_id=1280845804]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -23.5, 0, -17.6)
+[node name="ServerRack_N1" type="StaticBody3D" parent="Rooms/RuangServerBaratLaut/ServerRacks/NorthRow" unique_id=2000134940]
+transform = Transform3D(1.9932526, 0, 0.062084474, 0, 1.7884701, 0, -0.06824951, 0, 1.8132005, -26.200003, 0, -24.153296)
 collision_mask = 0
 
-[node name="Col" type="CollisionShape3D" parent="Rooms/RuangServerBaratLaut/ServerRack_S0" unique_id=1290845645]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.14, 0)
+[node name="Col" type="CollisionShape3D" parent="Rooms/RuangServerBaratLaut/ServerRacks/NorthRow/ServerRack_N1" unique_id=684597444]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0)
 shape = SubResource("BoxShape3D_bs_267")
 
-[node name="ModelPivot" type="Node3D" parent="Rooms/RuangServerBaratLaut/ServerRack_S0" unique_id=844906570]
-transform = Transform3D(0.44, 0, 0, 0, 0.44, 0, 0, 0, 0.44, 0, 0, 0)
+[node name="Model" parent="Rooms/RuangServerBaratLaut/ServerRacks/NorthRow/ServerRack_N1" unique_id=1868536100 instance=ExtResource("18_rack")]
+transform = Transform3D(0.521, 0, 0, 0, 0.521, 0, 0, 0, 0.521, 0, 0, 0)
 
-[node name="ServerRack" parent="Rooms/RuangServerBaratLaut/ServerRack_S0/ModelPivot" unique_id=1778091607 instance=ExtResource("18_rack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.689, 0, 0)
-
-[node name="ServerRack_S0_LED" type="MeshInstance3D" parent="Rooms/RuangServerBaratLaut" unique_id=250497461]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 1.74, -18.14)
-material_override = SubResource("StandardMaterial3D_led_cyan_24")
-visibility_range_end = 28.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_268")
-
-[node name="ServerRack_N1" type="StaticBody3D" parent="Rooms/RuangServerBaratLaut" unique_id=2000134940]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.2, 0, -23.5)
+[node name="ServerRack_N2" type="StaticBody3D" parent="Rooms/RuangServerBaratLaut/ServerRacks/NorthRow" unique_id=1616753356]
+transform = Transform3D(1.9530506, 0, 0.10873651, 0, 1.7884701, 0, -0.11450015, 0, 1.8547392, -29.16816, 0, -24.153296)
 collision_mask = 0
 
-[node name="Col" type="CollisionShape3D" parent="Rooms/RuangServerBaratLaut/ServerRack_N1" unique_id=684597444]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.14, 0)
+[node name="Col" type="CollisionShape3D" parent="Rooms/RuangServerBaratLaut/ServerRacks/NorthRow/ServerRack_N2" unique_id=1732470284]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0)
 shape = SubResource("BoxShape3D_bs_267")
 
-[node name="ModelPivot" type="Node3D" parent="Rooms/RuangServerBaratLaut/ServerRack_N1" unique_id=1059103162]
-transform = Transform3D(0.44, 0, 0, 0, 0.44, 0, 0, 0, 0.44, 0, 0, 0)
+[node name="Model" parent="Rooms/RuangServerBaratLaut/ServerRacks/NorthRow/ServerRack_N2" unique_id=470762015 instance=ExtResource("18_rack")]
+transform = Transform3D(0.521, 0, 0, 0, 0.521, 0, 0, 0, 0.521, 0, 0, 0)
 
-[node name="ServerRack" parent="Rooms/RuangServerBaratLaut/ServerRack_N1/ModelPivot" unique_id=1868536100 instance=ExtResource("18_rack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.689, 0, 0)
+[node name="SouthRow" type="Node3D" parent="Rooms/RuangServerBaratLaut/ServerRacks" unique_id=1414952483]
 
-[node name="ServerRack_N1_LED" type="MeshInstance3D" parent="Rooms/RuangServerBaratLaut" unique_id=609543309]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.2, 1.74, -22.96)
-material_override = SubResource("StandardMaterial3D_led_cyan_24")
-visibility_range_end = 28.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_268")
-
-[node name="ServerRack_S1" type="StaticBody3D" parent="Rooms/RuangServerBaratLaut" unique_id=316408953]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -26.2, 0, -17.6)
+[node name="ServerRack_S0" type="StaticBody3D" parent="Rooms/RuangServerBaratLaut/ServerRacks/SouthRow" unique_id=1280845804]
+transform = Transform3D(-1.9214633, 0, 0.11430136, 0, 1.5690362, 0, -0.12409915, 0, -1.7697616, -23.551628, 0, -15.916195)
 collision_mask = 0
 
-[node name="Col" type="CollisionShape3D" parent="Rooms/RuangServerBaratLaut/ServerRack_S1" unique_id=1275384070]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.14, 0)
+[node name="Col" type="CollisionShape3D" parent="Rooms/RuangServerBaratLaut/ServerRacks/SouthRow/ServerRack_S0" unique_id=1290845645]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0)
 shape = SubResource("BoxShape3D_bs_267")
 
-[node name="ModelPivot" type="Node3D" parent="Rooms/RuangServerBaratLaut/ServerRack_S1" unique_id=1038269932]
-transform = Transform3D(0.44, 0, 0, 0, 0.44, 0, 0, 0, 0.44, 0, 0, 0)
+[node name="Model" parent="Rooms/RuangServerBaratLaut/ServerRacks/SouthRow/ServerRack_S0" unique_id=1778091607 instance=ExtResource("18_rack")]
+transform = Transform3D(0.521, 0, 0, 0, 0.521, 0, 0, 0, 0.521, 0, 0, 0)
 
-[node name="ServerRack" parent="Rooms/RuangServerBaratLaut/ServerRack_S1/ModelPivot" unique_id=1643311181 instance=ExtResource("18_rack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.689, 0, 0)
-
-[node name="ServerRack_S1_LED" type="MeshInstance3D" parent="Rooms/RuangServerBaratLaut" unique_id=1424817661]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.2, 1.74, -18.14)
-material_override = SubResource("StandardMaterial3D_led_cyan_24")
-visibility_range_end = 28.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_268")
-
-[node name="ServerRack_N2" type="StaticBody3D" parent="Rooms/RuangServerBaratLaut" unique_id=1616753356]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.9, 0, -23.5)
+[node name="ServerRack_S1" type="StaticBody3D" parent="Rooms/RuangServerBaratLaut/ServerRacks/SouthRow" unique_id=316408953]
+transform = Transform3D(-1.7700888, 0, -0.066455305, 0, 1.5690362, 0, 0.061814, 0, -1.9029963, -26.2, 0, -15.916195)
 collision_mask = 0
 
-[node name="Col" type="CollisionShape3D" parent="Rooms/RuangServerBaratLaut/ServerRack_N2" unique_id=1732470284]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.14, 0)
+[node name="Col" type="CollisionShape3D" parent="Rooms/RuangServerBaratLaut/ServerRacks/SouthRow/ServerRack_S1" unique_id=1275384070]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0)
 shape = SubResource("BoxShape3D_bs_267")
 
-[node name="ModelPivot" type="Node3D" parent="Rooms/RuangServerBaratLaut/ServerRack_N2" unique_id=307602044]
-transform = Transform3D(0.44, 0, 0, 0, 0.44, 0, 0, 0, 0.44, 0, 0, 0)
+[node name="Model" parent="Rooms/RuangServerBaratLaut/ServerRacks/SouthRow/ServerRack_S1" unique_id=1643311181 instance=ExtResource("18_rack")]
+transform = Transform3D(0.521, 0, 0, 0, 0.521, 0, 0, 0, 0.521, 0, 0, 0)
 
-[node name="ServerRack" parent="Rooms/RuangServerBaratLaut/ServerRack_N2/ModelPivot" unique_id=470762015 instance=ExtResource("18_rack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.689, 0, 0)
-
-[node name="ServerRack_N2_LED" type="MeshInstance3D" parent="Rooms/RuangServerBaratLaut" unique_id=904112734]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.9, 1.74, -22.96)
-material_override = SubResource("StandardMaterial3D_led_cyan_24")
-visibility_range_end = 28.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_268")
-
-[node name="ServerRack_S2" type="StaticBody3D" parent="Rooms/RuangServerBaratLaut" unique_id=1854362587]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -28.9, 0, -17.6)
+[node name="ServerRack_S2" type="StaticBody3D" parent="Rooms/RuangServerBaratLaut/ServerRacks/SouthRow" unique_id=1854362587]
+transform = Transform3D(-0.072888725, 0, 1.8874402, 0, 1.5690362, 0, -1.8039894, 0, -0.076260485, -28.848372, 0, -15.916195)
 collision_mask = 0
 
-[node name="Col" type="CollisionShape3D" parent="Rooms/RuangServerBaratLaut/ServerRack_S2" unique_id=973000101]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.14, 0)
+[node name="Col" type="CollisionShape3D" parent="Rooms/RuangServerBaratLaut/ServerRacks/SouthRow/ServerRack_S2" unique_id=973000101]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0)
 shape = SubResource("BoxShape3D_bs_267")
 
-[node name="ModelPivot" type="Node3D" parent="Rooms/RuangServerBaratLaut/ServerRack_S2" unique_id=1562406027]
-transform = Transform3D(0.44, 0, 0, 0, 0.44, 0, 0, 0, 0.44, 0, 0, 0)
-
-[node name="ServerRack" parent="Rooms/RuangServerBaratLaut/ServerRack_S2/ModelPivot" unique_id=1947410240 instance=ExtResource("18_rack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.689, 0, 0)
-
-[node name="ServerRack_S2_LED" type="MeshInstance3D" parent="Rooms/RuangServerBaratLaut" unique_id=511582426]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.9, 1.74, -18.14)
-material_override = SubResource("StandardMaterial3D_led_cyan_24")
-visibility_range_end = 28.0
-visibility_range_end_margin = 3.0
-visibility_range_fade_mode = 1
-mesh = SubResource("BoxMesh_bm_268")
+[node name="Model" parent="Rooms/RuangServerBaratLaut/ServerRacks/SouthRow/ServerRack_S2" unique_id=1947410240 instance=ExtResource("18_rack")]
+transform = Transform3D(0.0022132806, 0, 0.5209953, 0, 0.521, 0, -0.5209953, 0, 0.0022132806, 0, 0, 0)
 
 [node name="GeneratorPlinth" type="StaticBody3D" parent="Rooms/RuangServerBaratLaut" unique_id=845524745]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.2, 0.18, -18.5)
@@ -5685,7 +4861,7 @@ transform = Transform3D(1.2, 0, 0, 0, 0.92, 0, 0, 0, 1.05, 0, 0, 0)
 [node name="OfficeDesk" parent="Rooms/RuangServerBaratLaut/SysAdminDesk/ModelPivot" unique_id=1611547546 instance=ExtResource("14_desk")]
 
 [node name="TechBoxes" type="StaticBody3D" parent="Rooms/RuangServerBaratLaut" unique_id=274351631]
-transform = Transform3D(0.9888, 0, -0.1494, 0, 1, 0, 0.1494, 0, 0.9888, -25, 0, -15.8)
+transform = Transform3D(0.9888, 0, -0.1494, 0, 1, 0, 0.1494, 0, 0.9888, -25, 0, -20.801117)
 collision_mask = 0
 
 [node name="Col" type="CollisionShape3D" parent="Rooms/RuangServerBaratLaut/TechBoxes" unique_id=607237474]
@@ -6355,7 +5531,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.5, 0.82, 23.4)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.3, 0.96, -9)
 
 [node name="Battery_5_ServerNW" parent="Interactables" unique_id=1792903854 instance=ExtResource("27_bat")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0.68, -15.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0.68, -20.73157)
 
 [node name="Battery_6_Pimpinan" parent="Interactables" unique_id=1661749371 instance=ExtResource("27_bat")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0.96, -23)
@@ -6386,6 +5562,7 @@ metadata/flicker = true
 
 [node name="Light_Dome_Podium" type="SpotLight3D" parent="Lighting/RoomLights" unique_id=678590840]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 5.8, -7.2)
+visible = false
 light_color = Color(1, 0.86, 0.64, 1)
 light_energy = 2.65
 distance_fade_enabled = true
@@ -6860,7 +6037,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("CylinderMesh_cm_282")
 
 [node name="Shaft_Light_Server_NW" type="MeshInstance3D" parent="Lighting/LightShafts" unique_id=472396541]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.5, 2.28, -20.2)
+transform = Transform3D(0.9969393, -0.003168476, -0.0016141753, 0.0031668686, 0.99694014, -0.0009949566, 0.0016173277, 0.0009898244, 0.99694395, -25.5, 2.28, -20.2)
 material_override = SubResource("ShaderMaterial_shaft_cool_6")
 cast_shadow = 0
 visibility_range_end = 36.0
@@ -6977,6 +6154,7 @@ visibility_range_fade_mode = 1
 mesh = SubResource("CylinderMesh_cm_282")
 
 [node name="EmergencyLights" type="Node3D" parent="Lighting" unique_id=1085680582]
+visible = false
 
 [node name="EmergencyLight_0" type="SpotLight3D" parent="Lighting/EmergencyLights" unique_id=2139106797]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 6.5, 0)
@@ -7089,7 +6267,7 @@ metadata/room_half_extents = Vector2(16.5, 7)
 metadata/is_ring = false
 
 [node name="Cam4_KoridorCincin" type="Camera3D" parent="CCTVCameras" unique_id=956399896]
-transform = Transform3D(-0.7557427, 0.29542825, -0.5844443, 0.037373383, 0.910463, 0.41189864, 0.6538013, 0.28944674, -0.69911695, -15.6, 3.95, -15.489676)
+transform = Transform3D(-0.4778067, 0.3782977, -0.79283774, 0.037373397, 0.910463, 0.41189864, 0.87766963, 0.16717689, -0.4491636, -15.6, 3.9108696, -15.443467)
 fov = 84.0
 metadata/cam_title = "CAM 4 / KORIDOR CINCIN"
 metadata/cam_short = "CINCIN"
@@ -7161,7 +6339,7 @@ transform = Transform3D(0, 0, -0.12, 0, 0.12, 0, 0.12, 0, 0, 0, 0, 0.15)
 transform = Transform3D(0.8077411, -0.3240008, -0.49252105, 0.34746045, 0.9365511, -0.046263315, 0.47626093, -0.13376293, 0.869069, -26.62976, 2.3511276, 59.44748)
 
 [node name="Mount_Cam4_KoridorCincin" type="Node3D" parent="CCTVWallMounts" unique_id=167652125]
-transform = Transform3D(-0.755743, 0.295428, -0.584444, 0.0373734, 0.910463, 0.411899, 0.653801, 0.289447, -0.699117, -15.6, 3.95, -15.4897)
+transform = Transform3D(-0.61148834, 0.34684393, -0.71118283, 0.037373416, 0.91046286, 0.4118989, 0.7903703, 0.22529206, -0.5697001, -15.6, 3.95, -15.4897)
 
 [node name="ModelPivot" type="Node3D" parent="CCTVWallMounts/Mount_Cam4_KoridorCincin" unique_id=1686959479]
 transform = Transform3D(0, 0, -0.12, 0, 0.12, 0, 0.12, 0, 0, 0, 0, 0.15)
@@ -7759,3 +6937,6 @@ transform = Transform3D(0.9004, 0, -0.435, 0, 1, 0, 0.435, 0, 0.9004, 26.3, 0.05
 
 [node name="Enemy" parent="." unique_id=1571124754 instance=ExtResource("31_enemy")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -26.8)
+
+[node name="RoomAcoustics" type="Node" parent="." unique_id=255721028]
+script = ExtResource("43_acoustics")

@@ -68,13 +68,13 @@ func _ready() -> void:
 
 	stinger_sfx = AudioStreamPlayer.new()
 	stinger_sfx.bus = &"SFX"
-	stinger_sfx.stream = custom_chase_stinger if custom_chase_stinger != null else Game.synth_scare_stinger()
+	stinger_sfx.stream = custom_chase_stinger if custom_chase_stinger != null else (load("res://assets/audio/sfx/chase_stinger.mp3") as AudioStream)
 	stinger_sfx.volume_db = -3.0
 	add_child(stinger_sfx)
 
 	alert_sfx = AudioStreamPlayer.new()
 	alert_sfx.bus = &"SFX"
-	alert_sfx.stream = custom_alert_cue if custom_alert_cue != null else Game.synth_alert_cue()
+	alert_sfx.stream = custom_alert_cue if custom_alert_cue != null else (load("res://assets/audio/sfx/alert_cue.mp3") as AudioStream)
 	alert_sfx.volume_db = -6.5
 	add_child(alert_sfx)
 
@@ -85,7 +85,7 @@ func _ready() -> void:
 
 	chase_pulse_music = AudioStreamPlayer.new()
 	chase_pulse_music.bus = &"Music"
-	chase_pulse_music.stream = custom_chase_loop if custom_chase_loop != null else Game.synth_chase_pulse_loop()
+	chase_pulse_music.stream = custom_chase_loop if custom_chase_loop != null else (load("res://assets/audio/sfx/chase_pulse.mp3") as AudioStream)
 	if chase_pulse_music.stream is AudioStreamMP3:
 		(chase_pulse_music.stream as AudioStreamMP3).loop = true
 	chase_pulse_music.volume_db = -28.0
@@ -102,12 +102,12 @@ func _ready() -> void:
 	Game.power_out.connect(func() -> void:
 		if music.playing:
 			music.stop()
-		power_sfx.stream = custom_power_down if custom_power_down != null else Game.synth_power_transition(true)
+		power_sfx.stream = custom_power_down if custom_power_down != null else (load("res://assets/audio/sfx/power_down.mp3") as AudioStream)
 		power_sfx.play())
 	Game.power_restored.connect(func() -> void:
 		if Game.state == Game.S.PLAYING and not music.playing:
 			music.play()
-		power_sfx.stream = custom_power_up if custom_power_up != null else Game.synth_power_transition(false)
+		power_sfx.stream = custom_power_up if custom_power_up != null else (load("res://assets/audio/sfx/power_up.mp3") as AudioStream)
 		power_sfx.play())
 	Game.camera_toggled.connect(func(o: bool) -> void:
 		if fx_layer:
@@ -118,6 +118,8 @@ func _ready() -> void:
 		if fx_mat:
 			fx_mat.set_shader_parameter("zoom_amount", z)
 			fx_mat.set_shader_parameter("focus_blur", fb))
+	Game.player_hp_changed.connect(_on_player_hp_changed)
+	Game.night_changed.connect(_on_night_fx)
 
 	if skip_menu_to_night > 0:
 		start_night(skip_menu_to_night)
@@ -191,15 +193,15 @@ func show_main_menu() -> void:
 	Game.set_state(Game.S.MENU)
 	var cont_night := mini(Game.unlocked_night, Game.MAX_MAIN_NIGHT)
 	var items := [
-		{"text": "MALAM BARU", "cb": func() -> void: start_night(1)},
-		{"text": "LANJUTKAN (MALAM %d)" % cont_night, "cb": func() -> void: start_night(cont_night), "disabled": Game.unlocked_night <= 1},
-		{"text": "MALAM 6 (MIMPI BURUK)", "cb": func() -> void: start_night(Game.SECRET_NIGHT), "disabled": Game.unlocked_night < Game.SECRET_NIGHT, "danger": true},
+		{"text": "MALAM BARU (8 NOV 1991)", "cb": func() -> void: start_night(1)},
+		{"text": "LANJUTKAN (MALAM %d • %s)" % [cont_night, Game.get_night_date_short(cont_night)], "cb": func() -> void: start_night(cont_night), "disabled": Game.unlocked_night <= 1},
+		{"text": "MALAM 6 (13 NOV 1991 • EPILOG)", "cb": func() -> void: start_night(Game.SECRET_NIGHT), "disabled": Game.unlocked_night < Game.SECRET_NIGHT, "danger": true},
 		{"text": "PENGATURAN", "cb": _open_settings},
 		{"text": "KELUAR", "cb": func() -> void: get_tree().quit()},
 	]
 	var bg: Texture2D = load(MENU_BG)
 	var bg_alt: Texture2D = load(MENU_FLICKER_BG)
-	ui.push(ui.make_title_menu("FIVE NIGHTS", "AT WOWOK", "Bertahan hidup sampai jam 06:00 pagi", items, bg, bg_alt))
+	ui.push(ui.make_title_menu("FIVE NIGHTS", "AT WOWOK", "ARSIP RAHASIA • 8–12 NOVEMBER 1991 • Bertahan sampai 06:00 pagi", items, bg, bg_alt))
 
 func _open_settings() -> void:
 	ui.push(ui.make_settings(func() -> void: ui.pop()))
@@ -211,7 +213,7 @@ func _show_pause() -> void:
 		{"text": "PENGATURAN", "cb": _open_settings},
 		{"text": "MENU UTAMA", "cb": show_main_menu},
 	]
-	ui.push(ui.make_menu("JEDA", "Malam %d" % Game.night, items, null, _resume))
+	ui.push(ui.make_menu("JEDA", "Malam %d • %s" % [Game.night, Game.get_night_date_full(Game.night)], items, null, _resume))
 
 func _resume() -> void:
 	ui.clear()
@@ -245,6 +247,8 @@ func _teardown_world() -> void:
 		fx_mat.set_shader_parameter("intensity", 0.0)
 		fx_mat.set_shader_parameter("zoom_amount", 0.0)
 		fx_mat.set_shader_parameter("focus_blur", 0.0)
+		fx_mat.set_shader_parameter("blood_damage", 0.0)
+		fx_mat.set_shader_parameter("tape_wear", 0.25)
 
 func start_night(n: int) -> void:
 	_death_seq += 1
@@ -284,21 +288,40 @@ func _night_intro(n: int) -> void:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	intro_layer.add_child(bg)
 	var l := Label.new()
-	l.text = ("MALAM 6 • LEMBUR\n12:00 AM" if n >= Game.SECRET_NIGHT else "MALAM %d\n12:00 AM" % n)
+	var date_line := Game.get_night_date_full(n)
+	var lore_line := Game.get_night_lore_tag(n)
+	if n == Game.MAX_MAIN_NIGHT:
+		l.text = "MALAM 5 • %s\n12:00 AM\n%s\n[PISTOL DINAS 1991 AKTIF • KLIK KIRI TEMBAK • R RELOAD]" % [date_line, lore_line]
+	elif n >= Game.SECRET_NIGHT:
+		l.text = "MALAM 6 • %s\n12:00 AM\n%s" % [date_line, lore_line]
+	else:
+		l.text = "MALAM %d • %s\n12:00 AM\n%s" % [n, date_line, lore_line]
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	l.add_theme_font_size_override("font_size", 88)
-	if n >= Game.SECRET_NIGHT:
-		l.add_theme_color_override("font_color", Color(1.0, 0.25, 0.25))
+	l.add_theme_font_size_override("font_size", 58 if n == Game.MAX_MAIN_NIGHT else 68)
+	if n >= Game.MAX_MAIN_NIGHT:
+		l.add_theme_color_override("font_color", Color(1.0, 0.28, 0.24))
 	l.theme = ui.ui_theme
 	bg.add_child(l)
 	var t := create_tween()
-	t.tween_interval(2.0)
+	t.tween_interval(2.6 if n == Game.MAX_MAIN_NIGHT else 2.1)
 	t.tween_property(bg, "modulate:a", 0.0, 0.9)
 	t.tween_callback(func() -> void:
 		if is_instance_valid(intro_layer):
 			intro_layer.queue_free())
+
+
+func _on_night_fx(n: int) -> void:
+	if fx_mat:
+		fx_mat.set_shader_parameter("tape_wear", Game.get_night_tape_wear(n))
+		fx_mat.set_shader_parameter("blood_damage", 0.0)
+
+
+func _on_player_hp_changed(hp: float, max_hp: float, _damaged: bool) -> void:
+	if fx_mat:
+		var blood := clampf(1.0 - (hp / maxf(1.0, max_hp)), 0.0, 1.0)
+		fx_mat.set_shader_parameter("blood_damage", blood)
 
 
 # ---------- Hasil ----------
@@ -324,12 +347,15 @@ func _show_win() -> void:
 	elif Game.night == Game.MAX_MAIN_NIGHT:
 		items.append({"text": "MASUK MALAM 6 (MIMPI BURUK)", "cb": func() -> void: start_night(Game.SECRET_NIGHT), "danger": true})
 	items.append({"text": "MENU UTAMA", "cb": show_main_menu})
-	var sub := "Kamu selamat sampai jam 6 pagi!"
+	var sub := "Arsip %s selesai — kamu selamat sampai 06:00 pagi!" % Game.get_night_date_full(Game.night)
+	var heading := "06:00 AM"
 	if Game.night == Game.MAX_MAIN_NIGHT:
-		sub = "Selamat! Malam 5 tamat — Mode Rahasia MALAM 6 kini terbuka!"
+		heading = "12 NOV 1991 • SELESAI" if Game.boss_defeated else "06:00 AM • 12 NOV 1991"
+		sub = ("Prabowo dilumpuhkan di malam 12 November 1991! Epilog 13 Nov (Malam 6) kini terbuka."
+				if Game.boss_defeated else "Kamu bertahan melewati kontak senjata 12 November 1991! Epilog Malam 6 terbuka.")
 	elif Game.night >= Game.SECRET_NIGHT:
-		sub = "LUAR BIASA! Kamu menaklukkan Lembur Malam 6 Wowok!"
-	ui.push(ui.make_menu("06:00 AM", sub, items))
+		sub = "Arsip 13 November 1991 ditutup."
+	ui.push(ui.make_menu(heading, sub, items))
 
 func _on_caught() -> void:
 	_death_seq += 1
@@ -455,7 +481,7 @@ func _on_caught() -> void:
 	]
 	var info: Dictionary = KILLER_DEATH_INFO.get(Game.caught_killer_id, KILLER_DEATH_INFO[&"wowok"])
 	var poster: Texture2D = load(String(info.poster)) as Texture2D
-	var sub := "Malam %d, jam %s" % [Game.night, "12 AM" if Game.hour == 0 else "%d AM" % Game.hour]
+	var sub := "Malam %d (%s), jam %s" % [Game.night, Game.get_night_date_short(Game.night), "12 AM" if Game.hour == 0 else "%d AM" % Game.hour]
 	ui.push(ui.make_death_screen(String(info.name), String(info.tip), sub, items, poster))
 
 

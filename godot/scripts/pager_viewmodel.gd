@@ -188,19 +188,19 @@ func _make_lcd_label(font_size: int, align: HorizontalAlignment) -> Label:
 func _build_audio() -> void:
 	_beep_sfx = AudioStreamPlayer.new()
 	_beep_sfx.bus = &"SFX"
-	_beep_sfx.stream = Game.synth_pager_beep(false)
+	_beep_sfx.stream = load("res://assets/audio/sfx/pager_beep.mp3") as AudioStream
 	_beep_sfx.volume_db = -9.0
 	add_child(_beep_sfx)
 
 	_urgent_beep_sfx = AudioStreamPlayer.new()
 	_urgent_beep_sfx.bus = &"SFX"
-	_urgent_beep_sfx.stream = Game.synth_pager_beep(true)
+	_urgent_beep_sfx.stream = load("res://assets/audio/sfx/pager_urgent.mp3") as AudioStream
 	_urgent_beep_sfx.volume_db = -7.0
 	add_child(_urgent_beep_sfx)
 
 	_click_sfx = AudioStreamPlayer.new()
 	_click_sfx.bus = &"SFX"
-	_click_sfx.stream = Game.synth_tone(760.0, 480.0, 0.035, 2.8, 0.42, 0.18)
+	_click_sfx.stream = load("res://assets/audio/flashlight-click.mp3") as AudioStream
 	_click_sfx.volume_db = -12.5
 	add_child(_click_sfx)
 

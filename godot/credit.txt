@@ -1,10 +1,8 @@
 CRT Monitor by Jarlan Perez [CC-BY] via Poly Pizza
-server rack by Jeremy Eyring [CC-BY] via Poly Pizza
 Fence by J-Toastie [CC-BY] via Poly Pizza
 Locker by J-Toastie [CC-BY] via Poly Pizza
 Security Camera by J-Toastie [CC-BY] via Poly Pizza
 Vending Machine by J-Toastie [CC-BY] via Poly Pizza
-Generator by KolosStudios [CC-BY] via Poly Pizza
 AA battery by Poly by Google [CC-BY] via Poly Pizza
 Business Man by Quaternius
 Cardboard Boxes by Quaternius
@@ -20,3 +18,18 @@ pyvSQ) by yt simen is licensed under Creative Commons Attribution-NonCommercial 
 
 Audio:
 Sound Effect by <a href="https://pixabay.com/users/yarzur_ofc-49620193/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=323056">Diego Nasc</a> from <a href="https://pixabay.com//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=323056">Pixabay</a>
+
+Royalty-Free Studio Sound Effects (godot/assets/audio/sfx/*.mp3):
+32 real recorded sound effects sourced from Mixkit (https://mixkit.co/free-sound-effects/) under the Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree):
+- phone_ring_1991.mp3 (Old telephone ring), phone_handset.mp3 (Mouse click close)
+- door_slide.mp3 (Heavy sliding door), door_bang.mp3 (Slamming a door), door_metal_slam.mp3 (Prison metal door close)
+- locker_creak.mp3 (Creaky door open), generator_start.mp3 (Machine activation short)
+- power_up.mp3 (Electronics power up), power_down.mp3 (Terror transition), pa_siren.mp3 (Facility alarm sound)
+- cctv_static.mp3 (Radio static fx), electric_spark.mp3 (Radio noise static and crackles)
+- camcorder_click.mp3 (Camera shutter hard click), camcorder_zoom.mp3 (Reel to reel rewind)
+- pager_beep.mp3 (Interface hint notification), pager_urgent.mp3 (Alert alarm)
+- pistol_reload.mp3 (Handgun click), hitmarker.mp3 (Select click)
+- heartbeat.mp3 (Human single heart beat), player_gasp.mp3 (Strong breathing of a person)
+- chase_stinger.mp3 (Hard horror hit drum), alert_cue.mp3 (Terror sweep of darkness), chase_pulse.mp3 (Cinematic heartbeat ambience), ui_slam.mp3 (Cinematic whoosh deep impact)
+- room_tone_rotunda.mp3 (Horror ambience), room_tone_server.mp3 (Low electricity humming), room_tone_booth.mp3 (Creepy radio frequency)
+- horror_creak.mp3 (Wooden floorboard creak), horror_knock.mp3 (Knocking on a thick wooden door), horror_hiss.mp3 (Broken radio frequency signal), horror_groan.mp3 (Ship hull creak), horror_whisper.mp3 (Male conspiracy voices whispers)

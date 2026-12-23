@@ -3,7 +3,7 @@ class_name Interactable
 ## Objek interaktif yang tampil penuh di Godot Editor: pintu, loker, terminal CCTV, baterai, generator.
 ## Pintu sekuriti memiliki panel sakelar di kedua sisi kusen (layer 2) sehingga selalu mudah ditutup/dibuka.
 
-enum Kind { DOOR, LOCKER, TERMINAL, BATTERY, GENERATOR }
+enum Kind { DOOR, LOCKER, TERMINAL, BATTERY, GENERATOR, AMMO }
 
 const OPEN_LIFT := 2.65
 
@@ -30,7 +30,7 @@ var _door_lamp_mat: StandardMaterial3D
 func setup(k: Kind, size: Vector3, material: Material, p_door_id: int = -1) -> void:
 	kind = k
 	door_id = p_door_id
-	collision_layer = 2 if (k == Kind.BATTERY or k == Kind.DOOR) else 3
+	collision_layer = 2 if (k == Kind.BATTERY or k == Kind.DOOR or k == Kind.AMMO) else 3
 	collision_mask = 0
 	var vis := Node3D.new()
 	vis.name = "Visual"
@@ -63,7 +63,7 @@ func _ready() -> void:
 		add_child(slot)
 		_visual = slot
 
-	collision_layer = 2 if (kind == Kind.BATTERY or kind == Kind.DOOR) else 3
+	collision_layer = 2 if (kind == Kind.BATTERY or kind == Kind.DOOR or kind == Kind.AMMO) else 3
 	collision_mask = 0
 
 	match kind:
@@ -72,13 +72,13 @@ func _ready() -> void:
 				add_to_group("doors")
 			_bang = AudioStreamPlayer3D.new()
 			_bang.bus = &"SFX"
-			_bang.stream = Game.synth_tone(95.0, 38.0, 0.28, 2.2, 1.0, 0.35)
+			_bang.stream = load("res://assets/audio/sfx/door_bang.mp3") as AudioStream
 			_bang.unit_size = 12.0
 			_bang.max_distance = 58.0
 			add_child(_bang)
 			_sfx = AudioStreamPlayer3D.new()
 			_sfx.bus = &"SFX"
-			_sfx.stream = Game.synth_tone(140.0, 65.0, 0.32, 1.8, 0.75, 0.45)
+			_sfx.stream = load("res://assets/audio/sfx/door_slide.mp3") as AudioStream
 			_sfx.unit_size = 9.0
 			_sfx.max_distance = 38.0
 			add_child(_sfx)
@@ -112,7 +112,7 @@ func _ready() -> void:
 				add_to_group("lockers")
 			_sfx = AudioStreamPlayer3D.new()
 			_sfx.bus = &"SFX"
-			_sfx.stream = Game.synth_tone(320.0, 170.0, 0.22, 2.0, 0.55, 0.3)
+			_sfx.stream = load("res://assets/audio/sfx/locker_creak.mp3") as AudioStream
 			_sfx.unit_size = 7.0
 			_sfx.max_distance = 26.0
 			add_child(_sfx)
@@ -121,7 +121,7 @@ func _ready() -> void:
 				add_to_group("generators")
 			_sfx = AudioStreamPlayer3D.new()
 			_sfx.bus = &"SFX"
-			_sfx.stream = Game.synth_tone(75.0, 195.0, 0.65, 1.3, 0.95, 0.35)
+			_sfx.stream = load("res://assets/audio/sfx/generator_start.mp3") as AudioStream
 			_sfx.unit_size = 15.0
 			_sfx.max_distance = 72.0
 			add_child(_sfx)
@@ -175,6 +175,8 @@ func prompt_text() -> String:
 			return "Buka monitor CCTV"
 		Kind.BATTERY:
 			return "Ambil baterai senter"
+		Kind.AMMO:
+			return "Ambil kotak amunisi 9mm (+12 peluru)"
 		Kind.GENERATOR:
 			if Game.power_is_out:
 				return "Nyalakan Generator Darurat (+35% daya, BISING!)"
@@ -208,6 +210,9 @@ func interact(player: Player) -> void:
 		Kind.BATTERY:
 			Game.add_battery(45.0)
 			Game.toast.emit("+ Baterai senter (+45%)")
+			queue_free()
+		Kind.AMMO:
+			Game.add_ammo_reserve(12)
 			queue_free()
 		Kind.GENERATOR:
 			Game.complete_objective(&"generator")

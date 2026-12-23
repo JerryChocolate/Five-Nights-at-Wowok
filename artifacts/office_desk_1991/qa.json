@@ -1,0 +1,54 @@
+{
+  "ok": true,
+  "pass": false,
+  "errors": [
+    "z-fighting: SM_OfficeDesk_1991 (4 overlapping coplanar tri pairs)"
+  ],
+  "warnings": [
+    "hidden back-to-back faces: SM_OfficeDesk_1991 (134 pairs) - delete to save tris"
+  ],
+  "ground_z": 0.0,
+  "zfighting": [
+    {
+      "where": "SM_OfficeDesk_1991",
+      "tri_pairs": 4
+    }
+  ],
+  "floating": [],
+  "back_to_back": [
+    {
+      "where": "SM_OfficeDesk_1991",
+      "tri_pairs": 134
+    }
+  ],
+  "enclosed": [],
+  "objects": {
+    "SM_OfficeDesk_1991": {
+      "verts": 1832,
+      "faces": 1978,
+      "tris": 3380,
+      "ngons": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "wire_edges": 0,
+      "loose_verts": 0,
+      "degenerate_faces": 0,
+      "zero_length_edges": 0,
+      "inconsistent_normals_edges": 0,
+      "duplicate_verts": 0,
+      "islands": 71,
+      "inside_out_islands": 0,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "materials": 1,
+      "uv_maps": 1,
+      "uv_oob_pct": 0.0,
+      "uv_zero_area_faces": 0,
+      "uv_overlap_pct": 0.0,
+      "uv_coverage_pct": 47.5
+    }
+  }
+}

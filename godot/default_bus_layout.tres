@@ -17,6 +17,12 @@ spread = 0.85
 dry = 0.92
 wet = 0.16
 
+[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLPF_sfx"]
+cutoff_hz = 20500.0
+
+[sub_resource type="AudioEffectHighPassFilter" id="AudioEffectHPF_sfx"]
+cutoff_hz = 20.0
+
 [sub_resource type="AudioEffectCompressor" id="AudioEffectCompressor_2"]
 threshold = -26.0
 ratio = 4.5
@@ -68,6 +74,10 @@ bus/2/volume_db = 0.0
 bus/2/send = &"Master"
 bus/2/effect/0/effect = SubResource("AudioEffectReverb_sfx")
 bus/2/effect/0/enabled = true
+bus/2/effect/1/effect = SubResource("AudioEffectLPF_sfx")
+bus/2/effect/1/enabled = true
+bus/2/effect/2/effect = SubResource("AudioEffectHPF_sfx")
+bus/2/effect/2/enabled = true
 bus/3/name = &"Ambience"
 bus/3/solo = false
 bus/3/mute = false

@@ -11,11 +11,15 @@ code = "shader_type canvas_item;
 uniform float burst = 0.0;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void fragment(){
-	float scan = sin(UV.y * 540.0 * 3.14159) * 0.5 + 0.5;
-	float n = h(UV * vec2(640.0, 360.0) + vec2(TIME * 53.0, TIME * 17.0));
-	float glitch = step(0.996, h(vec2(floor(UV.y * 40.0), floor(TIME * 8.0))));
-	float a = 0.15 + 0.12 * scan + glitch * 0.3;
-	vec3 c = vec3(n) * (0.25 + burst * 0.75) + glitch * 0.4;
+	vec2 centered = UV - 0.5;
+	float vig = smoothstep(0.28, 0.78, length(centered * vec2(1.15, 1.0)));
+	float scan = sin(UV.y * 360.0 * 3.14159) * 0.5 + 0.5;
+	float roll_bar = smoothstep(0.09, 0.0, abs(fract(UV.y - TIME * 0.16) - 0.5)) * 0.16;
+	float n = h(floor(UV * vec2(420.0, 240.0)) + vec2(TIME * 53.0, TIME * 17.0));
+	float glitch = step(0.992, h(vec2(floor(UV.y * 32.0), floor(TIME * 9.0))));
+	float a = 0.20 + 0.16 * scan + roll_bar + glitch * 0.34 + vig * 0.42;
+	vec3 phosphor = vec3(0.42, 0.92, 0.52);
+	vec3 c = phosphor * (n * (0.28 + burst * 0.72) + roll_bar * 0.8 + glitch * 0.45) * (1.0 - vig * 0.78);
 	COLOR = vec4(c, clamp(mix(a, 1.0, burst), 0.0, 1.0));
 }
 "
@@ -125,7 +129,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.64, 1, 0.72, 1)
+color = Color(0.45, 0.92, 0.54, 1)
 
 [node name="CRTStaticFX" type="ColorRect" parent="Root" unique_id=191022143]
 unique_name_in_owner = true
