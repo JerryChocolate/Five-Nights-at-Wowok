@@ -14,7 +14,7 @@ const KILLER_DEATH_INFO := {
 	&"post": {"name": "MONITOR HANCUR", "tip": "UTAMAKAN ANCAMAN BERTANDA CRT.", "poster": "res://assets/img/wowok_menu.jpg"},
 	&"wowok": {"name": "PRABOWO", "tip": "JAGA JARAK.", "poster": "res://assets/img/wowok_menu.jpg"},
 	&"jokowi": {"name": "JOKOWI", "tip": "SELESAIKAN OBJEKTIF.", "poster": "res://assets/img/jokowi_death_poster.jpg"},
-	&"entity_n6": {"name": "SANG PEMBINA [DISENSOR]", "tip": "JANGAN MENATAP TERLALU LAMA DI KABUT. GUNAKAN LOKER SAAT BISIKAN MENDEKAT.", "poster": "res://assets/img/entity_n6_portrait.jpg"},
+	&"entity_n6": {"name": "Beliau", "tip": "JANGAN MENATAP TERLALU LAMA DI KABUT. GUNAKAN LOKER SAAT BISIKAN MENDEKAT.", "poster": "res://assets/img/entity_n6_portrait.jpg"},
 }
 
 @export_group("Editor Debug & Quick Test")
@@ -545,7 +545,12 @@ func _play_boss_killcam() -> void:
 		var radius := lerpf(2.35, 3.05, u2)
 		var focus_pos := boss_pos
 		if is_instance_valid(boss):
-			focus_pos = boss._ragdoll_body.global_position if is_instance_valid(boss._ragdoll_body) else (boss.global_position + Vector3.UP * lerpf(1.25, 0.55, u2))
+			if is_instance_valid(boss._ragdoll_sim) and boss._ragdoll_sim.active:
+				focus_pos = SkeletalRagdollHelper.get_focus_position(boss._ragdoll_sim, boss_pos)
+			elif is_instance_valid(boss._ragdoll_body):
+				focus_pos = boss._ragdoll_body.global_position
+			else:
+				focus_pos = boss.global_position + Vector3.UP * lerpf(1.25, 0.55, u2)
 		var center := focus_pos
 		var cam_pos := center + Vector3(sin(ang) * radius, lerpf(0.25, 0.75, u2), cos(ang) * radius)
 		_killcam_cam.global_position = cam_pos

@@ -17,7 +17,7 @@ const FOOTSTEP_STREAMS := [
 ]
 
 @export_group("Identity & Custom Overrides")
-@export var entity_display_name: String = "SANG PEMBINA [DISENSOR]"
+@export var entity_display_name: String = "Beliau"
 @export var custom_sprite_texture: Texture2D
 @export var custom_run_sheet_texture: Texture2D
 @export var custom_hum_stream: AudioStream

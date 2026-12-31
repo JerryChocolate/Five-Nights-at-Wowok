@@ -55,7 +55,7 @@ jumpscare_audio_2 = ExtResource("9_scare_sfx")
 [sub_resource type="Resource" id="Resource_entity_n6"]
 script = ExtResource("2_entry")
 killer_id = &"entity_n6"
-killer_name = "SANG PEMBINA [DISENSOR]"
+killer_name = "Beliau"
 tip_text = "JANGAN MENATAP TERLALU LAMA DI KABUT. GUNAKAN LOKER SAAT BISIKAN MENDEKAT."
 poster_texture = ExtResource("6_n6_portrait")
 jumpscare_texture = ExtResource("7_n6_scare1")

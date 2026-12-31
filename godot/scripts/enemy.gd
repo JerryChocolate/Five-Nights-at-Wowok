@@ -38,6 +38,7 @@ var anim_player: AnimationPlayer
 var skel: Skeleton3D
 var head_bone_idx: int = -1
 var _ragdoll_body: RigidBody3D
+var _ragdoll_sim: PhysicalBoneSimulator3D
 var _rig_rest_transform := Transform3D.IDENTITY
 var _ragdoll_t := 0.0
 var _ragdoll_dead := false
@@ -652,20 +653,43 @@ func _exit_tree() -> void:
 		_ragdoll_body.queue_free()
 
 
-func _launch_ragdoll(dir: Vector3, strength: float, lift: float) -> void:
-	if is_instance_valid(_ragdoll_body) or rig == null or get_parent() == null:
+func _launch_ragdoll(dir: Vector3, strength: float, lift: float, headshot: bool = false) -> void:
+	if rig == null or get_parent() == null:
+		return
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	if flat.length_squared() < 0.01:
+		flat = global_transform.basis.z
+	flat = flat.normalized()
+	var wall_scale := 1.0
+	var space := get_world_3d().direct_space_state if get_world_3d() else null
+	if space:
+		var origin := global_position + Vector3.UP * 0.94
+		var q := PhysicsRayQueryParameters3D.create(origin, origin + flat * 1.4, 1, [get_rid()])
+		var wh := space.intersect_ray(q)
+		if not wh.is_empty():
+			wall_scale = clampf(origin.distance_to(wh.position) / 1.4, 0.35, 1.0)
+
+	if _ragdoll_sim == null and skel != null:
+		_ragdoll_sim = SkeletalRagdollHelper.build_simulator(skel)
+	if is_instance_valid(_ragdoll_sim):
+		if anim_player and anim_player.is_playing():
+			anim_player.stop()
+		SkeletalRagdollHelper.start_ragdoll(_ragdoll_sim, flat, strength * wall_scale * 1.25, lift * 1.25, headshot)
+		return
+
+	if is_instance_valid(_ragdoll_body):
 		return
 	var rb := RigidBody3D.new()
 	rb.name = "PrabowoRagdollBody"
 	rb.mass = 15.0
 	rb.continuous_cd = true
-	rb.linear_damp = 0.65
-	rb.angular_damp = 0.85
+	rb.linear_damp = 0.35
+	rb.angular_damp = 0.35
 	rb.collision_layer = 0
 	rb.collision_mask = 1
 	var pmat := PhysicsMaterial.new()
 	pmat.bounce = 0.08
-	pmat.friction = 0.88
+	pmat.friction = 0.72
 	rb.physics_material_override = pmat
 
 	var cs := CollisionShape3D.new()
@@ -682,27 +706,23 @@ func _launch_ragdoll(dir: Vector3, strength: float, lift: float) -> void:
 	_play_anim(&"CharacterArmature|HitRecieve", 0.75)
 	_ragdoll_body = rb
 
-	var flat := Vector3(dir.x, 0.0, dir.z)
-	if flat.length_squared() < 0.01:
-		flat = global_transform.basis.z
-	flat = flat.normalized()
-	var wall_scale := 1.0
-	var space := get_world_3d().direct_space_state if get_world_3d() else null
-	if space:
-		var q := PhysicsRayQueryParameters3D.create(rb.global_position, rb.global_position + flat * 1.4, 1, [get_rid()])
-		var wh := space.intersect_ray(q)
-		if not wh.is_empty():
-			wall_scale = clampf(rb.global_position.distance_to(wh.position) / 1.4, 0.25, 1.0)
 	rb.apply_central_impulse((flat * (strength * wall_scale) + Vector3.UP * lift) * rb.mass)
 	var right := flat.cross(Vector3.UP).normalized()
-	rb.apply_torque_impulse((right * 2.6 + Vector3.UP * randf_range(-1.0, 1.0)) * rb.mass)
+	rb.apply_torque_impulse((right * 4.2 + Vector3.UP * randf_range(-1.2, 1.2)) * rb.mass)
 
 
 func _recover_from_ragdoll() -> void:
 	if _ragdoll_dead:
 		return
 	var land_pos := global_position
-	if is_instance_valid(_ragdoll_body):
+	if is_instance_valid(_ragdoll_sim) and _ragdoll_sim.active:
+		var root_p := SkeletalRagdollHelper.stop_ragdoll(_ragdoll_sim)
+		if root_p != Vector3.INF:
+			land_pos = Vector3(root_p.x, global_position.y, root_p.z)
+		if world and is_instance_valid(world) and world.nav_grid_ready:
+			var safe := world.grid_to_world(world._nearest_walkable_cell(world.world_to_grid(land_pos)))
+			land_pos = Vector3(safe.x, global_position.y, safe.z)
+	elif is_instance_valid(_ragdoll_body):
 		land_pos = Vector3(_ragdoll_body.global_position.x, global_position.y, _ragdoll_body.global_position.z)
 		if world and is_instance_valid(world) and world.nav_grid_ready:
 			var safe := world.grid_to_world(world._nearest_walkable_cell(world.world_to_grid(land_pos)))
@@ -750,7 +770,7 @@ func play_boss_death_collapse() -> void:
 	var dir := Game.killcam_shot_to - Game.killcam_shot_from
 	if dir.length_squared() < 0.01:
 		dir = global_transform.basis.z
-	_launch_ragdoll(dir, 3.4 if Game.killcam_headshot else 2.6, 0.45 if Game.killcam_headshot else 0.30)
+	_launch_ragdoll(dir, 3.4 if Game.killcam_headshot else 2.6, 0.45 if Game.killcam_headshot else 0.30, Game.killcam_headshot)
 
 
 func _speeds() -> Vector2:

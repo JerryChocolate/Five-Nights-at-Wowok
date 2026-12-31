@@ -50,6 +50,7 @@ var _pistol: Node3D
 var _anim: AnimationPlayer
 var _skel: Skeleton3D
 var _ragdoll_body: RigidBody3D
+var _ragdoll_sim: PhysicalBoneSimulator3D
 var _ragdoll_t := 0.0
 var _head_bone := -1
 var _shot: AudioStreamPlayer3D
@@ -81,6 +82,7 @@ func _ready() -> void:
 		var pistol_packed := custom_pistol_model if custom_pistol_model != null else PISTOL
 		_pistol = pistol_packed.instantiate()
 		hand_attach.add_child(_pistol)
+		_ragdoll_sim = SkeletalRagdollHelper.build_simulator(_skel)
 	_anim = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if _anim:
 		for clip in [&"Walk", &"Aim"]:
@@ -323,19 +325,43 @@ func _exit_tree() -> void:
 
 
 func _activate_ragdoll(_hit_point: Vector3, shot_dir: Vector3, headshot: bool, is_kick: bool = false) -> void:
-	if is_instance_valid(_ragdoll_body) or _model == null or get_parent() == null:
+	if _model == null or get_parent() == null:
+		return
+	var dir := Vector3(shot_dir.x, 0.0, shot_dir.z)
+	if dir.length_squared() < 0.01:
+		dir = global_transform.basis.z
+	dir = dir.normalized()
+	var wall_scale := 1.0
+	var space := get_world_3d().direct_space_state if get_world_3d() else null
+	if space:
+		var origin := global_position + Vector3.UP * 0.9
+		var q := PhysicsRayQueryParameters3D.create(origin, origin + dir * 1.4, 1, [get_rid()])
+		var wh := space.intersect_ray(q)
+		if not wh.is_empty():
+			wall_scale = clampf(origin.distance_to(wh.position) / 1.4, 0.35, 1.0)
+	var speed := (5.4 if is_kick else (4.2 if headshot else 3.2)) * wall_scale
+	var lift := 1.25 if is_kick else (0.75 if headshot else 0.45)
+
+	# True multi-bone skeletal ragdoll (PhysicalBoneSimulator3D) — semua sendi lemas & melipat alami!
+	if is_instance_valid(_ragdoll_sim):
+		if _anim and _anim.is_playing():
+			_anim.stop()
+		SkeletalRagdollHelper.start_ragdoll(_ragdoll_sim, dir, speed, lift, headshot)
+		return
+
+	if is_instance_valid(_ragdoll_body):
 		return
 	var rb := RigidBody3D.new()
 	rb.name = "RusdiRagdollBody"
 	rb.mass = 12.0
 	rb.continuous_cd = true
-	rb.linear_damp = 0.65
-	rb.angular_damp = 0.85
+	rb.linear_damp = 0.35
+	rb.angular_damp = 0.35
 	rb.collision_layer = 0
 	rb.collision_mask = 1
 	var pmat := PhysicsMaterial.new()
 	pmat.bounce = 0.08
-	pmat.friction = 0.88
+	pmat.friction = 0.72
 	rb.physics_material_override = pmat
 
 	var cs := CollisionShape3D.new()
@@ -353,29 +379,23 @@ func _activate_ragdoll(_hit_point: Vector3, shot_dir: Vector3, headshot: bool, i
 		_anim.play(&"Fall", 0.06)
 	_ragdoll_body = rb
 
-	var dir := Vector3(shot_dir.x, 0.0, shot_dir.z)
-	if dir.length_squared() < 0.01:
-		dir = global_transform.basis.z
-	dir = dir.normalized()
-	var wall_scale := 1.0
-	var space := get_world_3d().direct_space_state if get_world_3d() else null
-	if space:
-		var q := PhysicsRayQueryParameters3D.create(rb.global_position, rb.global_position + dir * 1.4, 1, [get_rid()])
-		var wh := space.intersect_ray(q)
-		if not wh.is_empty():
-			wall_scale = clampf(rb.global_position.distance_to(wh.position) / 1.4, 0.25, 1.0)
-	var speed := (4.2 if is_kick else (3.2 if headshot else 2.4)) * wall_scale
-	var lift := 0.85 if is_kick else (0.40 if headshot else 0.25)
 	rb.apply_central_impulse((dir * speed + Vector3.UP * lift) * rb.mass)
 	var right := dir.cross(Vector3.UP).normalized()
-	rb.apply_torque_impulse((right * (3.2 if is_kick else 2.2) + Vector3.UP * randf_range(-1.0, 1.0)) * rb.mass)
+	rb.apply_torque_impulse((right * (4.6 if is_kick else 3.4) + Vector3.UP * randf_range(-1.2, 1.2)) * rb.mass)
 
 
 func _recover_from_ragdoll() -> void:
 	if mode != Mode.RAGDOLL:
 		return
 	var land_pos := global_position
-	if is_instance_valid(_ragdoll_body):
+	if is_instance_valid(_ragdoll_sim) and _ragdoll_sim.active:
+		var root_p := SkeletalRagdollHelper.stop_ragdoll(_ragdoll_sim)
+		if root_p != Vector3.INF:
+			land_pos = Vector3(root_p.x, 0.05, root_p.z)
+		if _world and is_instance_valid(_world) and _world.nav_grid_ready:
+			var safe := _world.grid_to_world(_world._nearest_walkable_cell(_world.world_to_grid(land_pos)))
+			land_pos = Vector3(safe.x, 0.05, safe.z)
+	elif is_instance_valid(_ragdoll_body):
 		land_pos = Vector3(_ragdoll_body.global_position.x, 0.05, _ragdoll_body.global_position.z)
 		if _world and is_instance_valid(_world) and _world.nav_grid_ready:
 			var safe := _world.grid_to_world(_world._nearest_walkable_cell(_world.world_to_grid(land_pos)))
