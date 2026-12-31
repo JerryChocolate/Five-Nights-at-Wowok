@@ -5,6 +5,7 @@ extends Node
 const WORLD_SCENE := preload("res://scenes/world.tscn")
 const HUD_SCENE := preload("res://scenes/hud.tscn")
 const CCTV_SCENE := preload("res://scenes/cctv.tscn")
+const JUMPSCARE_OVERLAY_SCENE := preload("res://scenes/ui/jumpscare_overlay.tscn")
 const RUSDI_DEATH_SPLASH_SCENE := preload("res://scenes/rusdi_death_splash.tscn")
 const MENU_BG := "res://assets/img/wowok_menu.jpg"
 const MENU_FLICKER_BG := "res://assets/img/jokowi_menu_flicker.jpg"
@@ -25,6 +26,7 @@ const KILLER_DEATH_INFO := {
 @export_group("Data Config (.tres Overrides)")
 @export var audio_cues_override: AudioCuesConfig
 @export var death_screens_override: DeathScreensConfig
+@export var jumpscare_overlay_scene: PackedScene = JUMPSCARE_OVERLAY_SCENE
 
 @export_group("Custom Audio Cues (.mp3 / .wav)")
 @export var custom_ambience_music: AudioStream
@@ -596,8 +598,9 @@ func _on_caught() -> void:
 		Game.camera_toggled.emit(false)
 
 	fx_mat.set_shader_parameter("intensity", 1.0)
-	scare_layer = CanvasLayer.new()
-	scare_layer.layer = 40
+	var overlay_packed := jumpscare_overlay_scene if jumpscare_overlay_scene != null else JUMPSCARE_OVERLAY_SCENE
+	var overlay := overlay_packed.instantiate() as JumpscareOverlay
+	scare_layer = overlay
 	add_child(scare_layer)
 
 	if Game.caught_killer_id == &"siege":
@@ -610,7 +613,6 @@ func _on_caught() -> void:
 		return
 
 	if Game.caught_killer_id == &"post":
-		# A short loss cue keeps repeated attempts quick.
 		power_sfx.stream = preload("res://assets/audio/sfx/power_down.mp3")
 		power_sfx.play()
 		await get_tree().create_timer(0.75).timeout
@@ -624,159 +626,39 @@ func _on_caught() -> void:
 	var is_entity_n6 := (Game.caught_killer_id == &"entity_n6")
 	if is_entity_n6:
 		_stop_all_audio_except(scare_layer)
-		var a_n6 := AudioStreamPlayer.new()
-		a_n6.bus = &"SFX"
 		var n6_sfx := custom_night6_jumpscare_scream if custom_night6_jumpscare_scream != null else (ds_entry.jumpscare_audio if ds_entry != null and ds_entry.jumpscare_audio != null else (load("res://assets/audio/jump-scare-sound.mp3") as AudioStream))
-		a_n6.stream = n6_sfx
-		a_n6.pitch_scale = 1.0
-		a_n6.volume_db = 2.0
-		scare_layer.add_child(a_n6)
-		a_n6.play()
+		overlay.play_audio(n6_sfx, &"SFX", 2.0)
 	elif is_jokowi:
-		# Hentikan SELURUH audio lain di game agar hanya 2 audio jumpscare Jokowi yang terdengar!
 		_stop_all_audio_except(scare_layer)
-		# 2 audio jumpscare Jokowi diputar bersamaan!
-		var a_line := AudioStreamPlayer.new()
-		a_line.bus = &"Voice"
-		a_line.stream = ds_entry.jumpscare_audio if (ds_entry != null and ds_entry.jumpscare_audio != null) else load("res://assets/audio/jokowi-jumpscare-line.mp3")
-		a_line.volume_db = 2.5
-		scare_layer.add_child(a_line)
-		a_line.play()
-
-		var a_scare := AudioStreamPlayer.new()
-		a_scare.bus = &"SFX"
-		a_scare.stream = ds_entry.jumpscare_audio_2 if (ds_entry != null and ds_entry.jumpscare_audio_2 != null) else load("res://assets/audio/frickbears-3-jumpscare-normal.mp3")
-		a_scare.volume_db = 2.0
-		scare_layer.add_child(a_scare)
-		a_scare.play()
+		var j_line: AudioStream = ds_entry.jumpscare_audio if (ds_entry != null and ds_entry.jumpscare_audio != null) else load("res://assets/audio/jokowi-jumpscare-line.mp3")
+		var j_scare: AudioStream = ds_entry.jumpscare_audio_2 if (ds_entry != null and ds_entry.jumpscare_audio_2 != null) else load("res://assets/audio/frickbears-3-jumpscare-normal.mp3")
+		overlay.play_audio(j_line, &"Voice", 2.5, j_scare, &"SFX", 2.0)
 	else:
-		var a := AudioStreamPlayer.new()
-		a.bus = &"Voice"
-		a.stream = custom_jumpscare_scream if custom_jumpscare_scream != null else (ds_entry.jumpscare_audio if ds_entry != null and ds_entry.jumpscare_audio != null else load("res://assets/audio/antek-antek.mp3"))
-		a.volume_db = 2.0
-		scare_layer.add_child(a)
-		a.play()
+		var w_sfx: AudioStream = custom_jumpscare_scream if custom_jumpscare_scream != null else (ds_entry.jumpscare_audio if ds_entry != null and ds_entry.jumpscare_audio != null else load("res://assets/audio/antek-antek.mp3"))
+		overlay.play_audio(w_sfx, &"Voice", 2.0)
 
 	# Tahap 1: Kamera 3D pemain terkunci menatap sosok musuh dengan trauma shake
 	await get_tree().create_timer(0.18 if is_jokowi else 0.45).timeout
 	if my != _death_seq or not is_inside_tree():
 		return
 
-	# Tahap 2: Smash-cut jumpscare (Wowok tetap utuh prabowo.jpg; Jokowi animasi 2-frame; Night 6 entitas uncanny merah)
-	var tr := TextureRect.new()
-	var t: Tween
+	# Tahap 2: Smash-cut jumpscare lewat scene JumpscareOverlay (.tscn)
+	var wait_sec := 1.35
 	if is_entity_n6:
-		# Transisi 2 tahap: foto realistis menerjang (~0.45s) -> mendadak pecah ke sketsa tinta hitam-putih!
-		var dark_bg := ColorRect.new()
-		dark_bg.color = Color(0.09, 0.0, 0.0, 0.97)
-		dark_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		dark_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		scare_layer.add_child(dark_bg)
-
 		var n6_f1: Texture2D = custom_night6_jumpscare_texture if custom_night6_jumpscare_texture != null else (ds_entry.jumpscare_texture if ds_entry != null and ds_entry.jumpscare_texture != null else (load("res://assets/img/soeharto_jumpscare.png") as Texture2D))
 		var n6_f2: Texture2D = ds_entry.jumpscare_texture_2 if (ds_entry != null and ds_entry.jumpscare_texture_2 != null) else (load("res://assets/img/soeharto_jumpscare_2.png") as Texture2D)
-		tr.texture = n6_f1
-		tr.modulate = Color(1.0, 0.92, 0.90, 1.0)
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		tr.pivot_offset = get_viewport().get_visible_rect().size * 0.5
-		tr.scale = Vector2(0.86, 0.86)
-		scare_layer.add_child(tr)
-
-		var red_flash := ColorRect.new()
-		red_flash.color = Color(0.88, 0.03, 0.03, 0.24)
-		red_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		red_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		scare_layer.add_child(red_flash)
-
-		var stage_tw := create_tween()
-		# Tahap 1: Foto realistis menerjang maju (0.45s)
-		stage_tw.tween_property(tr, "scale", Vector2(1.18, 1.18), 0.45).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-		# Tahap 2: Pecah mendadak ke sketsa tinta hitam-putih pada layar merah-putih!
-		stage_tw.tween_callback(func() -> void:
-			if is_instance_valid(dark_bg):
-				dark_bg.color = Color(0.86, 0.14, 0.12, 0.98) if Game.reduce_flashing else Color(0.98, 0.90, 0.88, 0.99)
-			if is_instance_valid(tr) and n6_f2 != null:
-				tr.texture = n6_f2
-				tr.modulate = Color.WHITE
-				tr.scale = Vector2(1.12, 1.12)
-			if is_instance_valid(red_flash):
-				red_flash.color = Color(0.92, 0.04, 0.04, 0.22 if Game.reduce_flashing else 0.42))
-		stage_tw.tween_property(tr, "scale", Vector2(1.32, 1.32), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		stage_tw.parallel().tween_property(dark_bg, "color", Color(0.75, 0.06, 0.06, 0.98), 0.55)
-
-		var shake_amp := 36.0 * maxf(0.25, Game.shake_strength)
-		t = create_tween().set_loops(22)
-		t.tween_property(scare_layer, "offset", Vector2(randf_range(-shake_amp, shake_amp), randf_range(-shake_amp, shake_amp)), 0.035)
-		t.tween_property(scare_layer, "offset", Vector2(randf_range(-shake_amp, shake_amp), randf_range(-shake_amp, shake_amp)), 0.035)
-		await get_tree().create_timer(1.48).timeout
-		if stage_tw:
-			stage_tw.kill()
+		wait_sec = overlay.play_visual_night6(n6_f1, n6_f2)
 	elif is_jokowi:
-		var dark_bg := ColorRect.new()
-		dark_bg.color = Color(0.05, 0.0, 0.0, 0.92)
-		dark_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		dark_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		scare_layer.add_child(dark_bg)
-
 		var f1 := ds_entry.jumpscare_texture if (ds_entry != null and ds_entry.jumpscare_texture != null) else (load("res://assets/img/jokowi_jumpscare_1.png") as Texture2D)
 		var f2 := ds_entry.jumpscare_texture_2 if (ds_entry != null and ds_entry.jumpscare_texture_2 != null) else (load("res://assets/img/jokowi_jumpscare_2.png") as Texture2D)
-		tr.texture = f1
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		tr.pivot_offset = get_viewport().get_visible_rect().size * 0.5
-		tr.scale = Vector2(0.80, 0.80)
-		scare_layer.add_child(tr)
-
-		var red_flash := ColorRect.new()
-		red_flash.color = Color(0.9, 0.0, 0.0, 0.24)
-		red_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		red_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		scare_layer.add_child(red_flash)
-
-		var shake_amp := 36.0 * maxf(0.25, Game.shake_strength)
-		var scale_tw := create_tween()
-		scale_tw.tween_property(tr, "scale", Vector2(1.06, 1.06), 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-		scale_tw.tween_callback(func() -> void:
-			if is_instance_valid(tr) and f2 != null:
-				tr.texture = f2
-				tr.scale = Vector2(1.08, 1.08)
-			if is_instance_valid(red_flash):
-				red_flash.color = Color(1.0, 0.05, 0.0, 0.44))
-		scale_tw.tween_property(tr, "scale", Vector2(1.32, 1.32), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		scale_tw.parallel().tween_property(red_flash, "color:a", 0.22, 0.35)
-
-		t = create_tween().set_loops(20)
-		t.tween_property(tr, "position", Vector2(randf_range(-shake_amp, shake_amp), randf_range(-shake_amp, shake_amp)), 0.035)
-		t.tween_property(tr, "position", Vector2(randf_range(-shake_amp, shake_amp), randf_range(-shake_amp, shake_amp)), 0.035)
-
-		await get_tree().create_timer(1.45).timeout
-		if scale_tw:
-			scale_tw.kill()
+		wait_sec = overlay.play_visual_jokowi(f1, f2)
 	else:
-		tr.texture = ds_entry.jumpscare_texture if (ds_entry != null and ds_entry.jumpscare_texture != null) else load("res://assets/img/prabowo.jpg")
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		scare_layer.add_child(tr)
+		var w_tex := ds_entry.jumpscare_texture if (ds_entry != null and ds_entry.jumpscare_texture != null) else (load("res://assets/img/prabowo.jpg") as Texture2D)
+		wait_sec = overlay.play_visual_wowok(w_tex)
 
-		var red_flash := ColorRect.new()
-		red_flash.color = Color(0.85, 0.0, 0.0, 0.28)
-		red_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		red_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		scare_layer.add_child(red_flash)
-
-		var shake_amp := 32.0 * maxf(0.25, Game.shake_strength)
-		t = create_tween().set_loops(18)
-		t.tween_property(tr, "position", Vector2(randf_range(-shake_amp, shake_amp), randf_range(-shake_amp, shake_amp)), 0.038)
-		t.tween_property(tr, "position", Vector2(randf_range(-shake_amp, shake_amp), randf_range(-shake_amp, shake_amp)), 0.038)
-
-		await get_tree().create_timer(1.35).timeout
+	await get_tree().create_timer(wait_sec).timeout
 	if my != _death_seq or not is_inside_tree():
 		return
-	t.kill()
 	_show_retry()
 
 

@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://by5s4dngfvlq2"]
 
 [ext_resource type="Script" uid="uid://bu2vdb0jon736" path="res://scripts/hud.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/siege_hud.gd" id="2_siege_hud"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
 bg_color = Color(0.08, 0.08, 0.1, 0.85)
@@ -26,6 +27,83 @@ border_color = Color(0.32, 0.34, 0.38, 0.9)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bat_fill"]
 bg_color = Color(0.95, 0.82, 0.25, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_transcript"]
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+bg_color = Color(0.03, 0.04, 0.03, 0.72)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.42, 0.56, 0.34, 0.45)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_panel"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.05, 0.02, 0.02, 0.78)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.85, 0.22, 0.18, 0.9)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_bg"]
+bg_color = Color(0.14, 0.06, 0.06, 0.9)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_fill"]
+bg_color = Color(0.88, 0.16, 0.14, 0.98)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_weapon_panel"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.03, 0.04, 0.03, 0.72)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.75, 0.82, 0.65, 0.65)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_n6_panel"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+bg_color = Color(0.1, 0.015, 0.015, 0.68)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.85, 0.16, 0.14, 0.58)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_n6_burn_fill"]
+bg_color = Color(0.98, 0.32, 0.14, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [node name="HUD" type="CanvasLayer" unique_id=1711002438]
 process_mode = 1
@@ -575,3 +653,333 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(1, 1, 1, 0.58)
+
+[node name="RealtimeClockOverlay" type="Control" parent="Root"]
+unique_name_in_owner = true
+visible = false
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ClockBG" type="ColorRect" parent="Root/RealtimeClockOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.78)
+
+[node name="ClockBigLabel" type="Label" parent="Root/RealtimeClockOverlay"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95, 0.94, 0.91, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.92)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 142
+text = "12:00"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PhoneTranscriptBar" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+visible = false
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -360.0
+offset_top = -98.0
+offset_right = 360.0
+offset_bottom = -38.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_transcript")
+
+[node name="PhoneTranscriptLabel" type="Label" parent="Root/PhoneTranscriptBar"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.86, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Night6AftermathHUD" type="Control" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="N6TopPanel" type="PanelContainer" parent="Root/Night6AftermathHUD"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -310.0
+offset_top = 28.0
+offset_right = 310.0
+offset_bottom = 78.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_n6_panel")
+
+[node name="N6ObjLabel" type="Label" parent="Root/Night6AftermathHUD/N6TopPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.72, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "PASCA-PENEMBAKAN • HANCURKAN BUKTI ARSIP: 0 / 4"
+horizontal_alignment = 1
+
+[node name="N6BurnBox" type="VBoxContainer" parent="Root/Night6AftermathHUD"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = 48.0
+offset_right = 180.0
+offset_bottom = 104.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="N6BurnLabel" type="Label" parent="Root/Night6AftermathHUD/N6BurnBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.62, 0.34, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 18
+text = "MEMBAKAR BUKTI... (0%)"
+horizontal_alignment = 1
+
+[node name="N6BurnBar" type="ProgressBar" parent="Root/Night6AftermathHUD/N6BurnBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 14)
+layout_mode = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_n6_burn_fill")
+show_percentage = false
+
+[node name="Night5FPSHud" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CrosshairGroup" type="Control" parent="Night5FPSHud"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="LineTop" type="ColorRect" parent="Night5FPSHud/CrosshairGroup"]
+layout_mode = 0
+offset_left = -1.0
+offset_top = -20.0
+offset_right = 1.0
+offset_bottom = -10.0
+mouse_filter = 2
+color = Color(0.95, 0.98, 0.9, 0.85)
+
+[node name="LineBottom" type="ColorRect" parent="Night5FPSHud/CrosshairGroup"]
+layout_mode = 0
+offset_left = -1.0
+offset_top = 10.0
+offset_right = 1.0
+offset_bottom = 20.0
+mouse_filter = 2
+color = Color(0.95, 0.98, 0.9, 0.85)
+
+[node name="LineLeft" type="ColorRect" parent="Night5FPSHud/CrosshairGroup"]
+layout_mode = 0
+offset_left = -20.0
+offset_top = -1.0
+offset_right = -10.0
+offset_bottom = 1.0
+mouse_filter = 2
+color = Color(0.95, 0.98, 0.9, 0.85)
+
+[node name="LineRight" type="ColorRect" parent="Night5FPSHud/CrosshairGroup"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = -1.0
+offset_right = 20.0
+offset_bottom = 1.0
+mouse_filter = 2
+color = Color(0.95, 0.98, 0.9, 0.85)
+
+[node name="HitmarkerRoot" type="Control" parent="Night5FPSHud"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HMText" type="Label" parent="Night5FPSHud/HitmarkerRoot"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(1, 1, 1, 0.96)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.95)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 34
+text = "✕"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BossHPPanel" type="PanelContainer" parent="Night5FPSHud"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -260.0
+offset_top = 126.0
+offset_right = 260.0
+offset_bottom = 184.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_boss_panel")
+
+[node name="VBox" type="VBoxContainer" parent="Night5FPSHud/BossHPPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BossLabel" type="Label" parent="Night5FPSHud/BossHPPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.8, 1)
+theme_override_font_sizes/font_size = 16
+text = "PRABOWO • 12 NOVEMBER 1991"
+horizontal_alignment = 1
+
+[node name="BossBar" type="ProgressBar" parent="Night5FPSHud/BossHPPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_boss_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_boss_fill")
+show_percentage = false
+
+[node name="WeaponAmmoPanel" type="PanelContainer" parent="Night5FPSHud"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -368.0
+offset_top = -124.0
+offset_right = -36.0
+offset_bottom = -46.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_weapon_panel")
+
+[node name="VBox" type="VBoxContainer" parent="Night5FPSHud/WeaponAmmoPanel"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="WeaponAmmoLabel" type="Label" parent="Night5FPSHud/WeaponAmmoPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 0.86, 1)
+theme_override_font_sizes/font_size = 32
+text = "12 / 36"
+horizontal_alignment = 2
+
+[node name="WeaponHintLabel" type="Label" parent="Night5FPSHud/WeaponAmmoPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.82, 0.72, 0.9)
+theme_override_font_sizes/font_size = 15
+text = "[LMB] TEMBAK  [RMB] BIDIK  [R] ISI"
+horizontal_alignment = 2
+
+[node name="LowHPWarning" type="Label" parent="Night5FPSHud"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.68
+anchor_right = 0.5
+anchor_bottom = 0.68
+offset_left = -240.0
+offset_top = -18.0
+offset_right = 240.0
+offset_bottom = 18.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.25, 0.22, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.95)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 18
+text = "⚠ TERLUKA PARAH — CARI PERLINDUNGAN UNTUK PULIH!"
+horizontal_alignment = 1
+
+[node name="SiegeHUDStrip" type="Control" parent="Night5FPSHud"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_siege_hud")

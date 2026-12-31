@@ -13,6 +13,22 @@ const REST_ROT := Vector3(-0.68, -0.32, -0.22)
 const RAISED_POS := Vector3(0.14, -0.148, -0.315)
 const RAISED_ROT := Vector3(0.11, -0.25, 0.05)
 
+@export_group("Posisi & Animasi Viewmodel")
+@export var rest_pos: Vector3 = REST_POS
+@export var rest_rot: Vector3 = REST_ROT
+@export var raised_pos: Vector3 = RAISED_POS
+@export var raised_rot: Vector3 = RAISED_ROT
+
+@export_group("Layar LCD")
+@export var lcd_emission_energy: float = 0.78
+@export var lcd_bg_normal: Color = Color(0.46, 0.56, 0.35)
+@export var lcd_bg_alert: Color = Color(0.62, 0.36, 0.24)
+
+@export_group("Audio Custom")
+@export var custom_beep_sfx: AudioStream
+@export var custom_urgent_beep_sfx: AudioStream
+@export var custom_click_sfx: AudioStream
+
 var player: Node3D
 var raised := false
 var _raise_alpha := 0.0
@@ -48,8 +64,8 @@ func setup(p: Node3D) -> void:
 
 
 func _ready() -> void:
-	position = REST_POS
-	rotation = REST_ROT
+	position = rest_pos
+	rotation = rest_rot
 	visible = false
 
 	_build_3d_model()
@@ -71,13 +87,17 @@ func _exit_tree() -> void:
 
 
 func _build_3d_model() -> void:
-	_model_root = Node3D.new()
-	_model_root.name = "PagerRig"
-	add_child(_model_root)
+	_model_root = get_node_or_null("PagerRig") as Node3D
+	if _model_root == null:
+		_model_root = Node3D.new()
+		_model_root.name = "PagerRig"
+		add_child(_model_root)
 
-	var inst := PAGER_MODEL.instantiate()
-	inst.name = "PagerModel"
-	_model_root.add_child(inst)
+	var inst := _model_root.get_node_or_null("PagerModel")
+	if inst == null:
+		inst = PAGER_MODEL.instantiate()
+		inst.name = "PagerModel"
+		_model_root.add_child(inst)
 
 	# Apply subtle viewmodel grime to body only (skip Screen_LCD & LED_Status so emission stays crisp)
 	var body_node := inst.find_child("Pager_Body", true, false)
@@ -106,86 +126,100 @@ func _build_3d_model() -> void:
 
 	_disable_shadows(self)
 
-	# Soft olive screen glow illuminating the pager bezel in pitch-dark corridors
-	_screen_light = OmniLight3D.new()
-	_screen_light.position = Vector3(0.0, 0.114, 0.045)
-	_screen_light.light_color = Color(0.55, 0.88, 0.42)
-	_screen_light.light_energy = 0.0
-	_screen_light.omni_range = 0.42
-	_screen_light.shadow_enabled = false
-	_model_root.add_child(_screen_light)
+	_screen_light = _model_root.get_node_or_null("ScreenLight") as OmniLight3D
+	if _screen_light == null:
+		_screen_light = OmniLight3D.new()
+		_screen_light.name = "ScreenLight"
+		_screen_light.position = Vector3(0.0, 0.114, 0.045)
+		_screen_light.light_color = Color(0.55, 0.88, 0.42)
+		_screen_light.light_energy = 0.0
+		_screen_light.omni_range = 0.42
+		_screen_light.shadow_enabled = false
+		_model_root.add_child(_screen_light)
 
 
 func _build_lcd_viewport() -> void:
-	_vp = SubViewport.new()
-	_vp.size = Vector2i(256, 192)
-	_vp.transparent_bg = false
-	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	_vp.disable_3d = true
-	add_child(_vp)
+	_vp = get_node_or_null("LCDViewport") as SubViewport
+	if _vp != null:
+		_bg_rect = get_node_or_null("%BgRect") as ColorRect
+		_hdr_lbl = get_node_or_null("%HdrLabel") as Label
+		_obj_lbl = get_node_or_null("%ObjLabel") as Label
+		_timer_lbl = get_node_or_null("%TimerLabel") as Label
+		_warn_lbl = get_node_or_null("%WarnLabel") as Label
+		_stat_lbl = get_node_or_null("%StatLabel") as Label
+	else:
+		_vp = SubViewport.new()
+		_vp.name = "LCDViewport"
+		_vp.size = Vector2i(256, 192)
+		_vp.transparent_bg = false
+		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_vp.disable_3d = true
+		add_child(_vp)
 
-	_bg_rect = ColorRect.new()
-	_bg_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_bg_rect.color = Color(0.46, 0.56, 0.35) # Retro backlit Casio/Motorola olive LCD
-	_vp.add_child(_bg_rect)
+		_bg_rect = ColorRect.new()
+		_bg_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_bg_rect.color = lcd_bg_normal
+		_vp.add_child(_bg_rect)
 
-	var pad := MarginContainer.new()
-	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	pad.add_theme_constant_override("margin_left", 10)
-	pad.add_theme_constant_override("margin_right", 10)
-	pad.add_theme_constant_override("margin_top", 8)
-	pad.add_theme_constant_override("margin_bottom", 8)
-	_vp.add_child(pad)
+		var pad := MarginContainer.new()
+		pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pad.add_theme_constant_override("margin_left", 10)
+		pad.add_theme_constant_override("margin_right", 10)
+		pad.add_theme_constant_override("margin_top", 8)
+		pad.add_theme_constant_override("margin_bottom", 8)
+		_vp.add_child(pad)
 
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 4)
-	pad.add_child(vbox)
+		var vbox := VBoxContainer.new()
+		vbox.add_theme_constant_override("separation", 4)
+		pad.add_child(vbox)
 
-	_hdr_lbl = _make_lcd_label(18, HORIZONTAL_ALIGNMENT_LEFT)
-	vbox.add_child(_hdr_lbl)
+		_hdr_lbl = _make_lcd_label(18, HORIZONTAL_ALIGNMENT_LEFT)
+		vbox.add_child(_hdr_lbl)
 
-	var sep1 := ColorRect.new()
-	sep1.custom_minimum_size = Vector2(0, 2)
-	sep1.color = Color(0.08, 0.14, 0.07)
-	vbox.add_child(sep1)
+		var sep1 := ColorRect.new()
+		sep1.custom_minimum_size = Vector2(0, 2)
+		sep1.color = Color(0.08, 0.14, 0.07)
+		vbox.add_child(sep1)
 
-	_obj_lbl = _make_lcd_label(17, HORIZONTAL_ALIGNMENT_LEFT)
-	_obj_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_obj_lbl.custom_minimum_size = Vector2(0, 44)
-	vbox.add_child(_obj_lbl)
+		_obj_lbl = _make_lcd_label(17, HORIZONTAL_ALIGNMENT_LEFT)
+		_obj_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_obj_lbl.custom_minimum_size = Vector2(0, 44)
+		vbox.add_child(_obj_lbl)
 
-	_timer_lbl = _make_lcd_label(34, HORIZONTAL_ALIGNMENT_CENTER)
-	vbox.add_child(_timer_lbl)
+		_timer_lbl = _make_lcd_label(34, HORIZONTAL_ALIGNMENT_CENTER)
+		vbox.add_child(_timer_lbl)
 
-	_warn_lbl = _make_lcd_label(15, HORIZONTAL_ALIGNMENT_CENTER)
-	vbox.add_child(_warn_lbl)
+		_warn_lbl = _make_lcd_label(15, HORIZONTAL_ALIGNMENT_CENTER)
+		vbox.add_child(_warn_lbl)
 
-	var sep2 := ColorRect.new()
-	sep2.custom_minimum_size = Vector2(0, 2)
-	sep2.color = Color(0.08, 0.14, 0.07)
-	vbox.add_child(sep2)
+		var sep2 := ColorRect.new()
+		sep2.custom_minimum_size = Vector2(0, 2)
+		sep2.color = Color(0.08, 0.14, 0.07)
+		vbox.add_child(sep2)
 
-	_stat_lbl = _make_lcd_label(16, HORIZONTAL_ALIGNMENT_LEFT)
-	vbox.add_child(_stat_lbl)
+		_stat_lbl = _make_lcd_label(16, HORIZONTAL_ALIGNMENT_LEFT)
+		vbox.add_child(_stat_lbl)
 
-	# Mount crisp ViewportTexture quad flush in front of Screen_LCD (Godot +Z = Blender -Y)
+	# Mount crisp ViewportTexture quad flush in front of Screen_LCD
 	_lcd_mat = StandardMaterial3D.new()
 	_lcd_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_lcd_mat.albedo_texture = _vp.get_texture()
 	_lcd_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	_lcd_mat.emission_enabled = true
 	_lcd_mat.emission_texture = _vp.get_texture()
-	_lcd_mat.emission_energy_multiplier = 0.78
+	_lcd_mat.emission_energy_multiplier = lcd_emission_energy
 
-	_lcd_quad = MeshInstance3D.new()
-	_lcd_quad.name = "LCD_DisplayQuad"
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.0465, 0.0345)
-	_lcd_quad.mesh = qm
+	_lcd_quad = _model_root.get_node_or_null("LCD_DisplayQuad") as MeshInstance3D
+	if _lcd_quad == null:
+		_lcd_quad = MeshInstance3D.new()
+		_lcd_quad.name = "LCD_DisplayQuad"
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.0465, 0.0345)
+		_lcd_quad.mesh = qm
+		_lcd_quad.position = Vector3(0.0, 0.114, 0.0195)
+		_lcd_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_model_root.add_child(_lcd_quad)
 	_lcd_quad.material_override = _lcd_mat
-	_lcd_quad.position = Vector3(0.0, 0.114, 0.0195)
-	_lcd_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_model_root.add_child(_lcd_quad)
 
 
 func _make_lcd_label(font_size: int, align: HorizontalAlignment) -> Label:
@@ -197,23 +231,41 @@ func _make_lcd_label(font_size: int, align: HorizontalAlignment) -> Label:
 
 
 func _build_audio() -> void:
-	_beep_sfx = AudioStreamPlayer.new()
-	_beep_sfx.bus = &"SFX"
-	_beep_sfx.stream = load("res://assets/audio/sfx/pager_beep.mp3") as AudioStream
-	_beep_sfx.volume_db = -9.0
-	add_child(_beep_sfx)
+	_beep_sfx = get_node_or_null("BeepSFX") as AudioStreamPlayer
+	if _beep_sfx == null:
+		_beep_sfx = AudioStreamPlayer.new()
+		_beep_sfx.name = "BeepSFX"
+		_beep_sfx.bus = &"SFX"
+		_beep_sfx.volume_db = -9.0
+		add_child(_beep_sfx)
+	if custom_beep_sfx != null:
+		_beep_sfx.stream = custom_beep_sfx
+	elif _beep_sfx.stream == null:
+		_beep_sfx.stream = load("res://assets/audio/sfx/pager_beep.mp3") as AudioStream
 
-	_urgent_beep_sfx = AudioStreamPlayer.new()
-	_urgent_beep_sfx.bus = &"SFX"
-	_urgent_beep_sfx.stream = load("res://assets/audio/sfx/pager_urgent.mp3") as AudioStream
-	_urgent_beep_sfx.volume_db = -7.0
-	add_child(_urgent_beep_sfx)
+	_urgent_beep_sfx = get_node_or_null("UrgentBeepSFX") as AudioStreamPlayer
+	if _urgent_beep_sfx == null:
+		_urgent_beep_sfx = AudioStreamPlayer.new()
+		_urgent_beep_sfx.name = "UrgentBeepSFX"
+		_urgent_beep_sfx.bus = &"SFX"
+		_urgent_beep_sfx.volume_db = -7.0
+		add_child(_urgent_beep_sfx)
+	if custom_urgent_beep_sfx != null:
+		_urgent_beep_sfx.stream = custom_urgent_beep_sfx
+	elif _urgent_beep_sfx.stream == null:
+		_urgent_beep_sfx.stream = load("res://assets/audio/sfx/pager_urgent.mp3") as AudioStream
 
-	_click_sfx = AudioStreamPlayer.new()
-	_click_sfx.bus = &"SFX"
-	_click_sfx.stream = load("res://assets/audio/flashlight-click.mp3") as AudioStream
-	_click_sfx.volume_db = -12.5
-	add_child(_click_sfx)
+	_click_sfx = get_node_or_null("ClickSFX") as AudioStreamPlayer
+	if _click_sfx == null:
+		_click_sfx = AudioStreamPlayer.new()
+		_click_sfx.name = "ClickSFX"
+		_click_sfx.bus = &"SFX"
+		_click_sfx.volume_db = -12.5
+		add_child(_click_sfx)
+	if custom_click_sfx != null:
+		_click_sfx.stream = custom_click_sfx
+	elif _click_sfx.stream == null:
+		_click_sfx.stream = load("res://assets/audio/flashlight-click.mp3") as AudioStream
 
 
 func _connect_signals() -> void:
@@ -331,8 +383,8 @@ func update_feel(delta: float, look_vel: Vector2, bob_t: float, bob_w: float) ->
 	var breath_y := sin(_blink_t * 1.7) * 0.0028 + sin(bob_t * 2.0) * 0.005 * bob_w
 	var breath_x := cos(_blink_t * 1.1) * 0.0020 + cos(bob_t) * 0.004 * bob_w
 
-	position = REST_POS.lerp(RAISED_POS, _raise_alpha) + Vector3(_sway.x + breath_x, _sway.y + breath_y, 0.0) + buzz_off
-	rotation = REST_ROT.lerp(RAISED_ROT, _raise_alpha) + Vector3(_sway.y * 1.6, _sway.x * 2.2, -_sway.x * 1.4)
+	position = rest_pos.lerp(raised_pos, _raise_alpha) + Vector3(_sway.x + breath_x, _sway.y + breath_y, 0.0) + buzz_off
+	rotation = rest_rot.lerp(raised_rot, _raise_alpha) + Vector3(_sway.y * 1.6, _sway.x * 2.2, -_sway.x * 1.4)
 
 	# LED status + EMI LCD backlight flicker (WCAG / Reduce Flashing respected!)
 	var urgent_active := Game.objective_active and Game.objective_timer <= 10.0 and not Game.objective_failed_flag
@@ -341,7 +393,7 @@ func update_feel(delta: float, look_vel: Vector2, bob_t: float, bob_w: float) ->
 		var dip := 0.5 + 0.5 * sin(_blink_t * 11.5) * cos(_blink_t * 4.3)
 		emi_factor = lerpf(0.55, 1.0, dip)
 
-	var base_em := 0.18 if Game.power_is_out else 0.82
+	var base_em := 0.18 if Game.power_is_out else lcd_emission_energy
 	if _lcd_mat:
 		_lcd_mat.emission_energy_multiplier = base_em * emi_factor
 	if _screen_light:
@@ -365,7 +417,7 @@ func update_feel(delta: float, look_vel: Vector2, bob_t: float, bob_w: float) ->
 
 
 func _format_clock() -> String:
-	var frac := clampf(Game.elapsed / maxf(Game.NIGHT_LENGTH, 1.0), 0.0, 1.0)
+	var frac := clampf(Game.elapsed / maxf(Game.get_night_length(), 1.0), 0.0, 1.0)
 	var total_mins := int(floor(frac * 360.0))
 	var h := int(total_mins / 60)
 	var m := total_mins % 60

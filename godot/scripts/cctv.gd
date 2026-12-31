@@ -2,6 +2,16 @@ extends CanvasLayer
 class_name CCTV
 ## Tablet Monitor CCTV Gedung Sidang Paripurna: 8 titik pantau + Mini-Map Blueprint Vektor interaktif.
 
+@export_group("CCTV Flashlight")
+@export var flash_light_color: Color = Color(1.0, 0.92, 0.72, 1.0)
+@export var flash_light_energy: float = 7.8
+@export var flash_spot_range: float = 34.0
+@export var flash_spot_angle: float = 22.0
+
+@export_group("Audio Custom")
+@export var custom_static_sfx: AudioStream
+@export var custom_flash_sfx: AudioStream
+
 @onready var sv: SubViewport = %SubViewport
 @onready var cam: Camera3D = %CCTVCam
 @onready var fx: ColorRect = %CRTStaticFX
@@ -63,13 +73,13 @@ func _ready() -> void:
 
 	static_sfx = AudioStreamPlayer.new()
 	static_sfx.bus = &"SFX"
-	static_sfx.stream = load("res://assets/audio/sfx/cctv_static.mp3") as AudioStream
+	static_sfx.stream = custom_static_sfx if custom_static_sfx != null else (load("res://assets/audio/sfx/cctv_static.mp3") as AudioStream)
 	static_sfx.volume_db = -10.0
 	add_child(static_sfx)
 
 	_flash_sfx = AudioStreamPlayer.new()
 	_flash_sfx.bus = &"SFX"
-	_flash_sfx.stream = load("res://assets/audio/flashlight-click.mp3") as AudioStream
+	_flash_sfx.stream = custom_flash_sfx if custom_flash_sfx != null else (load("res://assets/audio/flashlight-click.mp3") as AudioStream)
 	_flash_sfx.volume_db = -7.0
 	add_child(_flash_sfx)
 
@@ -77,10 +87,10 @@ func _ready() -> void:
 	_flash_light.name = "CCTVFlashlight"
 	_flash_light.position = Vector3(0.0, -0.06, -0.18)
 	_flash_light.visible = false
-	_flash_light.light_color = Color(1.0, 0.92, 0.72, 1.0)
-	_flash_light.light_energy = 7.8
-	_flash_light.spot_range = 34.0
-	_flash_light.spot_angle = 22.0
+	_flash_light.light_color = flash_light_color
+	_flash_light.light_energy = flash_light_energy
+	_flash_light.spot_range = flash_spot_range
+	_flash_light.spot_angle = flash_spot_angle
 	_flash_light.spot_angle_attenuation = 1.25
 	_flash_light.shadow_enabled = false
 	cam.add_child(_flash_light)

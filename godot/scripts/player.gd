@@ -7,6 +7,7 @@ class_name Player
 ## - Zoom optik camcorder 1.8x (Klik Kanan / LT) lengkap suara servo lensa & efek autofocus hunt
 
 const PropShaderUtil := preload("res://scripts/prop_shader_util.gd")
+const PAGER_VIEWMODEL_SCENE := preload("res://scenes/props/pager_viewmodel.tscn")
 const PagerViewmodelScript := preload("res://scripts/pager_viewmodel.gd")
 const GRAVITY := 20.0
 const HEAD_STAND := 1.62
@@ -150,7 +151,7 @@ func _ready() -> void:
 	_disable_viewmodel_shadows(flashlight_hand)
 	_disable_viewmodel_shadows(gun)
 
-	pager = PagerViewmodelScript.new()
+	pager = PAGER_VIEWMODEL_SCENE.instantiate() as PagerViewmodel
 	pager.name = "PagerViewmodel"
 	cam.add_child(pager)
 	pager.setup(self)
