@@ -39,6 +39,8 @@ signal boss_hp_changed(hp: float, max_hp: float, active: bool)
 signal hitmarker_triggered(is_kill: bool)
 signal round_impact(surface: Node3D, point: Vector3, normal: Vector3, hostile: bool)
 signal weapon_state_changed(mag: int, mag_max: int, reserve: int, reloading: bool)
+signal aftermath_progress_changed(destroyed: int, total: int, gen_active: bool, exit_open: bool)
+signal evidence_burn_progress(progress: float, label: String)
 
 enum S { MENU, PLAYING, DEAD, WON }
 enum Gfx { LOW = 0, BALANCED = 1, HIGH = 2 }
@@ -52,6 +54,7 @@ const SAVE_PATH := "user://wowok.cfg"
 const PLAYER_MAX_HP := 100.0
 const PISTOL_MAG_SIZE := 12
 const BOSS_NIGHT5_MAX_HP := 240.0
+const AFTERMATH_EVIDENCE_TOTAL := 4
 
 var state: int = S.MENU
 var night := 1
@@ -87,8 +90,17 @@ var _last_hp_q := PLAYER_MAX_HP
 var boss_hp := 0.0
 var boss_max_hp := BOSS_NIGHT5_MAX_HP
 var boss_defeated := false
+var killcam_active := false
+var killcam_shot_from := Vector3.ZERO
+var killcam_shot_to := Vector3.ZERO
+var killcam_headshot := false
 var ammo_reserve := 0
 var weapon_reloading := false
+
+# Mode Pasca-Penembakan Malam 6 (13 November 1991) — Eksplorasi & Penghancuran Bukti
+var aftermath_evidence_destroyed := 0
+var aftermath_generator_active := false
+var aftermath_exit_open := false
 
 var objective_active := false
 var objective_failed_flag := false
@@ -185,6 +197,7 @@ func _register_inputs() -> void:
 	_mouse(&"cam_zoom", MOUSE_BUTTON_RIGHT); _axis(&"cam_zoom", JOY_AXIS_TRIGGER_LEFT, 1.0)
 	_key(&"easter_egg", KEY_K)
 	_key(&"cam_prev", KEY_Q); _btn(&"cam_prev", JOY_BUTTON_LEFT_SHOULDER)
+	_key(&"kick", KEY_Q); _btn(&"kick", JOY_BUTTON_RIGHT_STICK)
 	_key(&"cam_next", KEY_R); _btn(&"cam_next", JOY_BUTTON_RIGHT_SHOULDER)
 	_key(&"reload", KEY_R); _btn(&"reload", JOY_BUTTON_RIGHT_STICK)
 	_key(&"shutter_west", KEY_Z); _btn(&"shutter_west", JOY_BUTTON_LEFT_SHOULDER)
@@ -209,6 +222,10 @@ func hint(action: StringName) -> String:
 func is_fps_night(n: int = -1) -> bool:
 	var target := night if n < 0 else n
 	return target == MAX_MAIN_NIGHT
+
+func is_aftermath_night(n: int = -1) -> bool:
+	var target := night if n < 0 else n
+	return target >= SECRET_NIGHT
 
 func get_night_date_day(n: int = -1) -> int:
 	var target := night if n < 0 else n
@@ -242,7 +259,7 @@ func get_night_lore_tag(n: int = -1) -> String:
 		3: return "ARSIP SHIFT MALAM â€¢ SINYAL TERGANGGU"
 		4: return "ARSIP SHIFT MALAM â€¢ H-1 INSIDEN"
 		5: return "PENGEPUNGAN POS SEKURITI"
-		_: return "EPILOG 13 NOVEMBER 1991 â€¢ PASCA-INSIDEN"
+		_: return "EPILOG 13 NOV 1991 • PASCA-PENEMBAKAN"
 
 
 # ---------- Flow ----------
@@ -254,7 +271,7 @@ func start_night(n: int) -> void:
 	night = clampi(n, 1, MAX_NIGHT)
 	elapsed = 0.0
 	hour = 0
-	power = 100.0
+	power = 0.0 if is_aftermath_night(night) else 100.0
 	usage = 1
 	battery = 100.0
 	breath = 100.0
@@ -264,7 +281,7 @@ func start_night(n: int) -> void:
 	door_states.clear()
 	camera_open = false
 	cctv_flash_on = false
-	power_is_out = false
+	power_is_out = is_aftermath_night(night)
 	is_hidden = false
 	flashlight_on = false
 	threat = 0
@@ -278,8 +295,15 @@ func start_night(n: int) -> void:
 	boss_max_hp = BOSS_NIGHT5_MAX_HP
 	boss_hp = boss_max_hp if is_fps_night(night) else 0.0
 	boss_defeated = false
+	killcam_active = false
+	killcam_shot_from = Vector3.ZERO
+	killcam_shot_to = Vector3.ZERO
+	killcam_headshot = false
+	aftermath_evidence_destroyed = 0
+	aftermath_generator_active = false
+	aftermath_exit_open = false
 	caught_killer_pos = Vector3.INF
-	caught_killer_id = &"wowok"
+	caught_killer_id = &"entity_n6" if is_aftermath_night(night) else &"wowok"
 	objective_active = false
 	objective_failed_flag = false
 	jokowi_summoned_this_night = false
@@ -290,7 +314,7 @@ func start_night(n: int) -> void:
 	_last_obj_q = -1.0
 	_obj_cycle = 0
 	_briefing_timer = 4.0
-	_briefing_sent = is_fps_night() # Night 5 opens with the siege briefing.
+	_briefing_sent = is_fps_night(night) or is_aftermath_night(night) # Night 5 & 6 skip desk phone briefing.
 	phone_ringing = false
 	phone_is_objective = false
 	phone_in_call = false
@@ -317,6 +341,8 @@ func start_night(n: int) -> void:
 	door_count_changed.emit(0)
 	objective_changed.emit("", 0.0, false, false)
 	phone_transcript_changed.emit("")
+	aftermath_progress_changed.emit(0, AFTERMATH_EVIDENCE_TOTAL, false, false)
+	evidence_burn_progress.emit(0.0, "")
 	set_state(S.PLAYING)
 
 func die(killer_pos: Vector3 = Vector3.INF) -> void:
@@ -352,13 +378,14 @@ func _process(delta: float) -> void:
 				phone_ringing = true
 				phone_is_objective = false
 				phone_briefing_started.emit(night)
-	var h := int(elapsed / NIGHT_LENGTH * 6.0)
-	if h != hour:
-		hour = h
-		hour_changed.emit(hour)
-	if hour >= 6:
-		win()
-		return
+	if not is_aftermath_night():
+		var h := int(elapsed / NIGHT_LENGTH * 6.0)
+		if h != hour:
+			hour = h
+			hour_changed.emit(hour)
+		if hour >= 6:
+			win()
+			return
 
 	# Regenerasi HP ala Call of Duty khusus Night 5 (12 Nov 1991)
 	if is_fps_night() and player_hp < PLAYER_MAX_HP:
@@ -380,7 +407,7 @@ func _process(delta: float) -> void:
 			generator_changed.emit(gen_cooldown, generator_sabotaged)
 
 	# Objektif malam berkala (jika gagal dipenuhi sebelum countdown habis -> entitas Jokowi berlari mengejar!)
-	if not is_fps_night() and not objective_failed_flag:
+	if not is_fps_night() and not is_aftermath_night() and not objective_failed_flag:
 		if objective_active:
 			objective_timer = maxf(0.0, objective_timer - delta)
 			var oq := ceilf(objective_timer)
@@ -462,6 +489,9 @@ func set_hidden(h: bool) -> void:
 		hidden_changed.emit(h)
 
 func set_camera(open: bool) -> void:
+	if open and is_aftermath_night():
+		toast.emit("Sistem CCTV mati total pasca-penembakan!")
+		return
 	if open and (power_is_out or is_hidden or state != S.PLAYING):
 		if power_is_out and open:
 			toast.emit("Tablet CCTV mati â€” daya gedung habis!")
@@ -568,6 +598,9 @@ func complete_objective(kind: StringName) -> void:
 func debug_summon_jokowi() -> void:
 	if state != S.PLAYING:
 		return
+	if is_aftermath_night():
+		toast.emit("[DEBUG] Jokowi nonaktif di Malam 6.")
+		return
 	if jokowi_summoned_this_night:
 		toast.emit("[DEBUG] Jokowi sudah muncul di malam ini (maks 1/malam).")
 		return
@@ -589,6 +622,21 @@ func sabotage_generator() -> void:
 	toast.emit("PERINGATAN: Panel Sekring di Ruang Server Barat Laut disabotase! Daya bocor deras!")
 
 func use_generator(world_pos: Vector3) -> bool:
+	if is_aftermath_night():
+		if aftermath_evidence_destroyed < AFTERMATH_EVIDENCE_TOTAL:
+			toast.emit("Hancurkan seluruh %d titik bukti dulu (%d/%d)!" % [
+				AFTERMATH_EVIDENCE_TOTAL, aftermath_evidence_destroyed, AFTERMATH_EVIDENCE_TOTAL])
+			return false
+		if aftermath_generator_active:
+			toast.emit("Generator sudah aktif — menuju Gerbang Keluar di Lobi Garuda Selatan!")
+			return false
+		aftermath_generator_active = true
+		aftermath_exit_open = true
+		aftermath_progress_changed.emit(aftermath_evidence_destroyed, AFTERMATH_EVIDENCE_TOTAL, true, true)
+		add_noise(world_pos, 68.0)
+		add_trauma(0.55)
+		toast.emit("GENERATOR AKTIF! Gerbang Keluar di Lobi Garuda Selatan terbuka — SEGERA KABUR!")
+		return true
 	if gen_cooldown > 0.0 and not power_is_out and not generator_sabotaged:
 		toast.emit("Generator masih dingin (%ds)" % int(ceilf(gen_cooldown)))
 		return false
@@ -611,6 +659,26 @@ func use_generator(world_pos: Vector3) -> bool:
 	add_trauma(0.45)
 	toast.emit("Generator dinyalakan (+35% daya) â€” suara mesin memancing Wowok!")
 	return true
+
+func trigger_aftermath_escape() -> void:
+	if state != S.PLAYING or not is_aftermath_night() or not aftermath_exit_open:
+		return
+	toast.emit("Kamu berhasil kabur dari Gedung Paripurna...")
+	win()
+
+func register_evidence_destroyed(title: String, world_pos: Vector3) -> void:
+	if state != S.PLAYING or not is_aftermath_night():
+		return
+	aftermath_evidence_destroyed = mini(aftermath_evidence_destroyed + 1, AFTERMATH_EVIDENCE_TOTAL)
+	aftermath_progress_changed.emit(aftermath_evidence_destroyed, AFTERMATH_EVIDENCE_TOTAL, aftermath_generator_active, aftermath_exit_open)
+	add_noise(world_pos, 48.0)
+	add_trauma(0.35)
+	if aftermath_evidence_destroyed >= AFTERMATH_EVIDENCE_TOTAL:
+		toast.emit("Semua bukti (%d/%d) dihancurkan! Nyalakan Generator di Ruang Server Barat Laut!" % [
+			aftermath_evidence_destroyed, AFTERMATH_EVIDENCE_TOTAL])
+	else:
+		toast.emit("Bukti dihancurkan: %s (%d/%d) — sesuatu mendekat di kabut..." % [
+			title, aftermath_evidence_destroyed, AFTERMATH_EVIDENCE_TOTAL])
 
 func add_battery(v: float) -> void:
 	battery = clampf(battery + v, 0.0, 100.0)

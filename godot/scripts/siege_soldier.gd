@@ -7,7 +7,7 @@ class_name SiegeSoldier
 
 signal fallen(soldier: SiegeSoldier)
 
-enum Mode { ROAM, HIDE, AIM, BURST, RECOVER, DOWN }
+enum Mode { ROAM, HIDE, AIM, BURST, RECOVER, RAGDOLL, DOWN }
 
 const MODEL := preload("res://assets/models/infantry_beret.glb")
 const PISTOL := preload("res://assets/models/pistol_dinas.glb")
@@ -40,6 +40,8 @@ var _model: Node3D
 var _pistol: Node3D
 var _anim: AnimationPlayer
 var _skel: Skeleton3D
+var _ragdoll_body: RigidBody3D
+var _ragdoll_t := 0.0
 var _head_bone := -1
 var _shot: AudioStreamPlayer3D
 var _step: AudioStreamPlayer3D
@@ -78,7 +80,7 @@ func _ready() -> void:
 				_anim.get_animation(clip).loop_mode = Animation.LOOP_NONE
 		if _anim.has_animation(&"Aim"):
 			_anim.play(&"Aim")
-	_shot = _sound(preload("res://assets/audio/desert-eagle-cs.mp3"), -13, 10.0, 32.0)
+	_shot = _sound(preload("res://assets/audio/desert-eagle-cs.mp3"), -3.0, 14.0, 45.0)
 	_shot.max_polyphony = 3
 	_step = _sound(preload("res://assets/audio/footstep-1.mp3"), -7, 8.0, 26.0)
 	_hit_voice = _sound(HIT_VOICES[0], -2, 12.0, 36.0)
@@ -144,6 +146,11 @@ func _set_destination(target: Vector3) -> void:
 
 func advance(delta: float, player: Player) -> void:
 	if mode == Mode.DOWN:
+		return
+	if mode == Mode.RAGDOLL:
+		_ragdoll_t -= delta
+		if _ragdoll_t <= 0.0:
+			_recover_from_ragdoll()
 		return
 	remaining -= delta
 	_tick_idle_voice(delta)
@@ -286,7 +293,7 @@ func _fire() -> void:
 	var start := to_global(Vector3(0.06, 1.18, -0.22))
 	var spread := Vector3(randf_range(-0.16, 0.16), randf_range(-0.12, 0.12), randf_range(-0.16, 0.16))
 	bullet.setup(start, _aim + spread - start, get_rid())
-	_shot.pitch_scale = randf_range(1.19, 1.32)
+	_shot.pitch_scale = randf_range(0.95, 1.06)
 	_shot.play()
 	if _anim and _anim.has_animation(&"Shoot"):
 		_anim.play(&"Shoot", 0.04)
@@ -299,9 +306,115 @@ func _head_world_y() -> float:
 	return global_position.y + 1.50
 
 
-func take_shot(point: Vector3) -> void:
+func _exit_tree() -> void:
+	if is_instance_valid(_ragdoll_body):
+		_ragdoll_body.queue_free()
+
+
+func _activate_ragdoll(_hit_point: Vector3, shot_dir: Vector3, headshot: bool, is_kick: bool = false) -> void:
+	if is_instance_valid(_ragdoll_body) or _model == null or get_parent() == null:
+		return
+	var rb := RigidBody3D.new()
+	rb.name = "RusdiRagdollBody"
+	rb.mass = 12.0
+	rb.continuous_cd = true
+	rb.linear_damp = 0.65
+	rb.angular_damp = 0.85
+	rb.collision_layer = 0
+	rb.collision_mask = 1
+	var pmat := PhysicsMaterial.new()
+	pmat.bounce = 0.08
+	pmat.friction = 0.88
+	rb.physics_material_override = pmat
+
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.31
+	cap.height = 1.35
+	cs.shape = cap
+	rb.add_child(cs)
+
+	get_parent().add_child(rb)
+	rb.global_transform = Transform3D(global_transform.basis, global_position + Vector3.UP * 0.90)
+	_model.reparent(rb, false)
+	_model.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, -0.86, 0.0))
+	if _anim and _anim.has_animation(&"Fall"):
+		_anim.play(&"Fall", 0.06)
+	_ragdoll_body = rb
+
+	var dir := Vector3(shot_dir.x, 0.0, shot_dir.z)
+	if dir.length_squared() < 0.01:
+		dir = global_transform.basis.z
+	dir = dir.normalized()
+	var wall_scale := 1.0
+	var space := get_world_3d().direct_space_state if get_world_3d() else null
+	if space:
+		var q := PhysicsRayQueryParameters3D.create(rb.global_position, rb.global_position + dir * 1.4, 1, [get_rid()])
+		var wh := space.intersect_ray(q)
+		if not wh.is_empty():
+			wall_scale = clampf(rb.global_position.distance_to(wh.position) / 1.4, 0.25, 1.0)
+	var speed := (4.2 if is_kick else (3.2 if headshot else 2.4)) * wall_scale
+	var lift := 0.85 if is_kick else (0.40 if headshot else 0.25)
+	rb.apply_central_impulse((dir * speed + Vector3.UP * lift) * rb.mass)
+	var right := dir.cross(Vector3.UP).normalized()
+	rb.apply_torque_impulse((right * (3.2 if is_kick else 2.2) + Vector3.UP * randf_range(-1.0, 1.0)) * rb.mass)
+
+
+func _recover_from_ragdoll() -> void:
+	if mode != Mode.RAGDOLL:
+		return
+	var land_pos := global_position
+	if is_instance_valid(_ragdoll_body):
+		land_pos = Vector3(_ragdoll_body.global_position.x, 0.05, _ragdoll_body.global_position.z)
+		if _world and is_instance_valid(_world) and _world.nav_grid_ready:
+			var safe := _world.grid_to_world(_world._nearest_walkable_cell(_world.world_to_grid(land_pos)))
+			land_pos = Vector3(safe.x, 0.05, safe.z)
+		if is_instance_valid(_model):
+			_model.reparent(self, false)
+			_model.transform = Transform3D.IDENTITY
+		_ragdoll_body.queue_free()
+		_ragdoll_body = null
+	global_position = land_pos
+	collision_layer = 4
+	mode = Mode.RECOVER
+	remaining = 0.65
+	if _anim and _anim.has_animation(&"Aim"):
+		_anim.play(&"Aim", 0.12)
+
+
+func apply_kick(kick_dir: Vector3, _dmg: float = 25.0) -> void:
+	if mode == Mode.DOWN or mode == Mode.RAGDOLL:
+		return
+	if _idle_voice and _idle_voice.playing:
+		_idle_voice.stop()
+	if _hit_voice and not HIT_VOICES.is_empty():
+		_hit_voice.stream = HIT_VOICES[randi() % HIT_VOICES.size()]
+		_hit_voice.pitch_scale = randf_range(0.95, 1.06)
+		_hit_voice.play()
+	Game.hitmarker_triggered.emit(_wounded)
+	if _wounded:
+		mode = Mode.DOWN
+		collision_layer = 0
+		velocity = Vector3.ZERO
+		fallen.emit(self)
+		_activate_ragdoll(global_position + Vector3.UP, kick_dir, false, true)
+		var cleanup := create_tween()
+		cleanup.tween_interval(4.5)
+		cleanup.tween_callback(queue_free)
+		return
+	_wounded = true
+	mode = Mode.RAGDOLL
+	_ragdoll_t = 2.5
+	collision_layer = 0
+	velocity = Vector3.ZERO
+	_activate_ragdoll(global_position + Vector3.UP, kick_dir, false, true)
+
+
+func take_shot(point: Vector3, shot_dir: Vector3 = Vector3.ZERO) -> void:
 	if mode == Mode.DOWN:
 		return
+	if mode == Mode.RAGDOLL:
+		_recover_from_ragdoll()
 	if _idle_voice and _idle_voice.playing:
 		_idle_voice.stop()
 	if _hit_voice and not HIT_VOICES.is_empty():
@@ -319,8 +432,7 @@ func take_shot(point: Vector3) -> void:
 	collision_layer = 0
 	velocity = Vector3.ZERO
 	fallen.emit(self)
-	if _anim and _anim.has_animation(&"Fall"):
-		_anim.play(&"Fall", 0.08)
+	_activate_ragdoll(point, shot_dir, headshot)
 	var cleanup := create_tween()
-	cleanup.tween_interval(3.48)
+	cleanup.tween_interval(4.5)
 	cleanup.tween_callback(queue_free)

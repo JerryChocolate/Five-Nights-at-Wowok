@@ -70,6 +70,11 @@ func _run() -> void:
 
 	enemy.take_gunshot_damage(200.0, true)
 	_check(game.boss_defeated and game.state == game.S.WON, "Mengalahkan Bos Prabowo menamatkan Night 5 (12 Nov 1991)")
+	_check(game.killcam_active and Engine.time_scale < 0.5 and is_instance_valid(main._killcam_cam) and main._killcam_cam.current, "Killcam slow-motion aktif dengan kamera khusus saat Prabowo tumbang")
+	main._killcam_skip = true
+	await process_frame
+	main._cleanup_killcam()
+	_check(not game.killcam_active and is_equal_approx(Engine.time_scale, 1.0), "Killcam membersihkan kamera dan mengembalikan Engine.time_scale ke 1.0")
 
 	main.queue_free()
 	await process_frame

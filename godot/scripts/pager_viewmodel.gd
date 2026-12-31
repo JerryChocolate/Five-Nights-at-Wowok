@@ -59,6 +59,17 @@ func _ready() -> void:
 	_refresh_lcd()
 
 
+func _exit_tree() -> void:
+	if is_instance_valid(_lcd_quad):
+		_lcd_quad.material_override = null
+	if is_instance_valid(_model_root):
+		var led_mesh := _model_root.find_child("LED_Status", true, false) as MeshInstance3D
+		if led_mesh:
+			led_mesh.material_override = null
+	_lcd_mat = null
+	_led_mat = null
+
+
 func _build_3d_model() -> void:
 	_model_root = Node3D.new()
 	_model_root.name = "PagerRig"
@@ -214,6 +225,7 @@ func _connect_signals() -> void:
 	Game.power_out.connect(func() -> void: _lcd_dirty = true)
 	Game.power_restored.connect(func() -> void: _lcd_dirty = true)
 	Game.night_changed.connect(func(_n: int) -> void: _lcd_dirty = true)
+	Game.aftermath_progress_changed.connect(func(_d: int, _t: int, _g: bool, _e: bool) -> void: _lcd_dirty = true)
 	Game.phone_briefing_started.connect(func(_n: int) -> void: _lcd_dirty = true)
 	Game.phone_answered.connect(func(_o: bool) -> void: _lcd_dirty = true)
 	Game.phone_hung_up.connect(func() -> void: _lcd_dirty = true)
@@ -363,6 +375,23 @@ func _format_clock() -> String:
 
 func _refresh_lcd() -> void:
 	if _hdr_lbl == null:
+		return
+	if Game.is_aftermath_night():
+		_hdr_lbl.text = "MLM 6  13 NOV 91"
+		_bg_rect.color = Color(0.54, 0.24, 0.22)
+		if Game.aftermath_exit_open:
+			_obj_lbl.text = "> GERBANG TERBUKA!"
+			_timer_lbl.text = "KABUR"
+			_warn_lbl.text = "LOBI GARUDA SELATAN"
+		elif Game.aftermath_evidence_destroyed >= Game.AFTERMATH_EVIDENCE_TOTAL:
+			_obj_lbl.text = "> NYALAKAN GENERATOR"
+			_timer_lbl.text = "4 / 4"
+			_warn_lbl.text = "RUANG SERVER BARAT LAUT"
+		else:
+			_obj_lbl.text = "> HANCURKAN BUKTI"
+			_timer_lbl.text = "%d / %d" % [Game.aftermath_evidence_destroyed, Game.AFTERMATH_EVIDENCE_TOTAL]
+			_warn_lbl.text = "CCTV & PINTU MATI"
+		_stat_lbl.text = "SENTER:%3d%%  LOKER:OK" % int(roundf(Game.battery))
 		return
 	_hdr_lbl.text = "MLM %d   %s" % [Game.night, _format_clock()]
 

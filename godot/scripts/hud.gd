@@ -64,6 +64,13 @@ var _pad_hints := false
 var _low_hp_label: Label
 var _crosshair_spread := 0.0
 
+# Night 6 (13 Nov 1991) Pasca-Penembakan minimal HUD overlay + Burn Progress bar
+var _n6_layer: Control
+var _n6_obj_label: Label
+var _n6_burn_box: VBoxContainer
+var _n6_burn_label: Label
+var _n6_burn_bar: ProgressBar
+
 
 func bind(p: Player) -> void:
 	player = p
@@ -82,6 +89,13 @@ func bind(p: Player) -> void:
 			messages.reparent(_fps_layer, false)
 			messages.offset_bottom = -155
 			messages.offset_top = -240
+			prompt_label.add_theme_font_size_override("font_size", 22)
+			toast_label.add_theme_font_size_override("font_size", 20)
+		elif Game.is_aftermath_night() and _n6_layer:
+			var messages := prompt_label.get_parent() as VBoxContainer
+			messages.reparent(_n6_layer, false)
+			messages.offset_bottom = -125
+			messages.offset_top = -215
 			prompt_label.add_theme_font_size_override("font_size", 22)
 			toast_label.add_theme_font_size_override("font_size", 20)
 
@@ -108,6 +122,7 @@ func _ready() -> void:
 	_build_realtime_clock_overlay()
 	_build_phone_transcript_bar()
 	_build_night5_fps_hud()
+	_build_night6_aftermath_hud()
 
 	Game.hour_changed.connect(_on_hour)
 	Game.night_changed.connect(_on_night)
@@ -130,6 +145,8 @@ func _ready() -> void:
 	Game.player_hp_changed.connect(_on_player_hp_changed)
 	Game.weapon_state_changed.connect(_on_weapon_state_changed)
 	Game.hitmarker_triggered.connect(_on_hitmarker)
+	Game.aftermath_progress_changed.connect(_on_aftermath_progress)
+	Game.evidence_burn_progress.connect(_on_evidence_burn_progress)
 
 	_on_night(Game.night)
 	_on_hour(Game.hour)
@@ -147,6 +164,8 @@ func _ready() -> void:
 	_on_boss_hp_changed(Game.boss_hp, Game.boss_max_hp, Game.is_fps_night())
 	_on_player_hp_changed(Game.player_hp, Game.PLAYER_MAX_HP, false)
 	_on_weapon_state_changed(Game.ammo, Game.PISTOL_MAG_SIZE, Game.ammo_reserve, Game.weapon_reloading)
+	_on_aftermath_progress(Game.aftermath_evidence_destroyed, Game.AFTERMATH_EVIDENCE_TOTAL, Game.aftermath_generator_active, Game.aftermath_exit_open)
+	_on_evidence_burn_progress(0.0, "")
 
 
 func _build_realtime_clock_overlay() -> void:
@@ -252,22 +271,10 @@ func _build_phone_transcript_bar() -> void:
 		add_child(_transcript_panel)
 
 
-func _on_phone_transcript(text: String) -> void:
-	if _transcript_panel == null:
-		return
-	if _transcript_tween:
-		_transcript_tween.kill()
-	if text.is_empty():
-		_transcript_tween = create_tween().set_ignore_time_scale(true)
-		_transcript_tween.tween_property(_transcript_panel, "modulate:a", 0.0, 0.25)
-		_transcript_tween.tween_callback(func() -> void:
-			if is_instance_valid(_transcript_panel):
-				_transcript_panel.visible = false)
-	else:
-		_transcript_label.text = text
-		_transcript_panel.visible = true
-		_transcript_tween = create_tween().set_ignore_time_scale(true)
-		_transcript_tween.tween_property(_transcript_panel, "modulate:a", 1.0, 0.18)
+func _on_phone_transcript(_text: String) -> void:
+	if _transcript_panel != null:
+		_transcript_panel.visible = false
+		_transcript_panel.modulate.a = 0.0
 
 
 func _input(_event: InputEvent) -> void:
@@ -287,6 +294,8 @@ func _on_night(n: int) -> void:
 		night_label.add_theme_color_override("font_color", Color(0.92, 0.92, 0.92))
 	if _fps_layer:
 		_fps_layer.visible = Game.is_fps_night(n)
+	if _n6_layer:
+		_n6_layer.visible = Game.is_aftermath_night(n)
 	_on_hour(Game.hour)
 
 
@@ -314,8 +323,108 @@ func _on_hour(h: int) -> void:
 	var h_txt := "12 AM" if h == 0 else "%d AM" % h
 	time_label.text = h_txt
 	if cam_datestamp_label:
-		var hh := 12 if h == 0 else h
-		cam_datestamp_label.text = "%s  %02d:00 AM  [%s]" % [Game.get_night_date_short(Game.night), hh, Game.get_night_archive_code(Game.night)]
+		if Game.is_aftermath_night():
+			cam_datestamp_label.text = "NOV. 13 1991  PASCA-INSIDEN  [ARSIP-91/11-13]"
+		else:
+			var hh := 12 if h == 0 else h
+			cam_datestamp_label.text = "%s  %02d:00 AM  [%s]" % [Game.get_night_date_short(Game.night), hh, Game.get_night_archive_code(Game.night)]
+
+
+func _build_night6_aftermath_hud() -> void:
+	_n6_layer = Control.new()
+	_n6_layer.name = "Night6AftermathHUD"
+	_n6_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_n6_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_n6_layer.visible = Game.is_aftermath_night()
+
+	var top_panel := PanelContainer.new()
+	top_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	top_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	top_panel.offset_top = 28.0
+	top_panel.offset_bottom = 78.0
+	top_panel.offset_left = -310.0
+	top_panel.offset_right = 310.0
+	top_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.10, 0.015, 0.015, 0.68)
+	sb.border_color = Color(0.85, 0.16, 0.14, 0.58)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 18
+	sb.content_margin_right = 18
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	top_panel.add_theme_stylebox_override("panel", sb)
+
+	_n6_obj_label = Label.new()
+	_n6_obj_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_n6_obj_label.add_theme_font_size_override("font_size", 20)
+	_n6_obj_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.72))
+	_n6_obj_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
+	_n6_obj_label.add_theme_constant_override("outline_size", 4)
+	_n6_obj_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_panel.add_child(_n6_obj_label)
+	_n6_layer.add_child(top_panel)
+
+	_n6_burn_box = VBoxContainer.new()
+	_n6_burn_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_n6_burn_box.offset_left = -180.0
+	_n6_burn_box.offset_right = 180.0
+	_n6_burn_box.offset_top = 48.0
+	_n6_burn_box.offset_bottom = 104.0
+	_n6_burn_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_n6_burn_box.visible = false
+
+	_n6_burn_label = Label.new()
+	_n6_burn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_n6_burn_label.add_theme_font_size_override("font_size", 18)
+	_n6_burn_label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.34))
+	_n6_burn_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
+	_n6_burn_label.add_theme_constant_override("outline_size", 3)
+	_n6_burn_box.add_child(_n6_burn_label)
+
+	_n6_burn_bar = ProgressBar.new()
+	_n6_burn_bar.min_value = 0.0
+	_n6_burn_bar.max_value = 100.0
+	_n6_burn_bar.show_percentage = false
+	_n6_burn_bar.custom_minimum_size = Vector2(360, 14)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.98, 0.32, 0.14)
+	fill.set_corner_radius_all(2)
+	_n6_burn_bar.add_theme_stylebox_override("fill", fill)
+	_n6_burn_box.add_child(_n6_burn_bar)
+	_n6_layer.add_child(_n6_burn_box)
+
+	var root_ctrl := get_node_or_null("Root")
+	if root_ctrl:
+		root_ctrl.add_child(_n6_layer)
+	else:
+		add_child(_n6_layer)
+
+
+func _on_aftermath_progress(destroyed: int, total: int, gen_active: bool, exit_open: bool) -> void:
+	if _n6_obj_label == null:
+		return
+	if exit_open:
+		_n6_obj_label.text = "GERBANG TERBUKA — KABUR KE LOBI GARUDA SELATAN!"
+		_n6_obj_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.55))
+	elif destroyed >= total and not gen_active:
+		_n6_obj_label.text = "BUKTI HANGUS (%d/%d) — NYALAKAN GENERATOR RUANG SERVER BARAT LAUT" % [destroyed, total]
+		_n6_obj_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35))
+	else:
+		_n6_obj_label.text = "PASCA-PENEMBAKAN • HANCURKAN BUKTI ARSIP: %d / %d" % [destroyed, total]
+		_n6_obj_label.add_theme_color_override("font_color", Color(1.0, 0.58, 0.52))
+
+
+func _on_evidence_burn_progress(progress: float, label_txt: String) -> void:
+	if _n6_burn_box == null:
+		return
+	if progress <= 0.005:
+		_n6_burn_box.visible = false
+		return
+	_n6_burn_box.visible = true
+	_n6_burn_label.text = "MEMBAKAR %s... (%d%%)" % [label_txt.to_upper(), int(roundf(progress * 100.0))]
+	_n6_burn_bar.value = progress * 100.0
 
 
 func _on_cam_lens(zoom_amount: float, focus_blur: float) -> void:

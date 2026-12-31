@@ -147,9 +147,9 @@ func run(main: Node) -> void:
 	check(game.unlocked_night == game.SECRET_NIGHT, "Secret Night 6 terbuka setelah tamat Malam 5")
 
 	print("== Daya Habis, Sabotase, & Pemulihan Generator R3")
-	main.start_night(6)
+	main.start_night(4)
 	await frames(5)
-	var w6: World = main.world as World
+	var w4: World = main.world as World
 	game.sabotage_generator()
 	check(game.generator_sabotaged, "sabotase generator terekam")
 	game.power = 0.001
@@ -157,7 +157,7 @@ func run(main: Node) -> void:
 	check(game.power_is_out, "daya habis terdeteksi")
 	var gens := get_tree().get_nodes_in_group("generators")
 	check(gens.size() == 1, "unit Generator R3 ditemukan")
-	(gens[0] as Interactable).interact(w6.player)
+	(gens[0] as Interactable).interact(w4.player)
 	await frames(2)
 	check(not game.power_is_out and not game.generator_sabotaged and game.power >= 34.0, "Generator memulihkan listrik & memperbaiki sabotase")
 

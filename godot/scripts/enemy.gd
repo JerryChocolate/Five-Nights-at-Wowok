@@ -31,6 +31,10 @@ const RING_ROUTE := ["CornerNE", "CornerSE", "CornerSW", "CornerNW"]
 var anim_player: AnimationPlayer
 var skel: Skeleton3D
 var head_bone_idx: int = -1
+var _ragdoll_body: RigidBody3D
+var _rig_rest_transform := Transform3D.IDENTITY
+var _ragdoll_t := 0.0
+var _ragdoll_dead := false
 var step_sfx: AudioStreamPlayer3D
 var hit_voice_sfx: AudioStreamPlayer3D
 var bang_voice_sfx: AudioStreamPlayer3D
@@ -142,6 +146,7 @@ func _ready() -> void:
 	# Suara reaksi khusus saat terkena tembakan (prabowo_anjing.mp3) & memukul pintu (prabowo_bajingan1.mp3)
 	hit_voice_sfx = AudioStreamPlayer3D.new()
 	hit_voice_sfx.bus = &"SFX"
+	hit_voice_sfx.max_polyphony = 3
 	hit_voice_sfx.stream = custom_hit_voice_stream if custom_hit_voice_stream != null else (load("res://assets/audio/prabowo_anjing.mp3") as AudioStream)
 	hit_voice_sfx.unit_size = 14.0
 	hit_voice_sfx.max_distance = 58.0
@@ -212,6 +217,8 @@ func _setup_character_rig() -> void:
 	if not skels.is_empty():
 		skel = skels[0] as Skeleton3D
 		head_bone_idx = skel.find_bone("Head")
+	if rig:
+		_rig_rest_transform = rig.transform
 		var suit_head := skel.get_node_or_null("Suit_Head") as MeshInstance3D
 		if suit_head:
 			suit_head.visible = use_3d_head_instead_of_photo
@@ -250,8 +257,13 @@ func _eye() -> Vector3:
 	return global_position + Vector3(0, 1.65, 0)
 
 func _los(max_dist: float) -> bool:
+	if not is_inside_tree() or not is_instance_valid(player):
+		return false
+	var w3d := get_world_3d()
+	if w3d == null or w3d.direct_space_state == null:
+		return false
 	var eye := _eye()
-	var space := get_world_3d().direct_space_state
+	var space := w3d.direct_space_state
 	var excl: Array[RID] = [get_rid(), player.get_rid()]
 	for h in [1.45, 0.95]:
 		var target := player.global_position + Vector3(0, h, 0)
@@ -292,7 +304,7 @@ func _on_noise(pos: Vector3, radius: float) -> void:
 		_set_state(St.INVESTIGATE)
 
 func _on_player_hidden(h: bool) -> void:
-	if not is_inside_tree() or is_queued_for_deletion():
+	if not is_inside_tree() or is_queued_for_deletion() or not is_instance_valid(player):
 		return
 	saw_hide = h and (st == St.CHASE or _los(14.0))
 
@@ -601,7 +613,18 @@ func take_gunshot_damage(dmg: float, _is_headshot: bool = false) -> void:
 	var killed := Game.damage_boss(dmg)
 	if killed:
 		velocity = Vector3.ZERO
+		collision_layer = 0
+		if hit_voice_sfx and hit_voice_sfx.stream != null:
+			hit_voice_sfx.pitch_scale = 0.72
+			hit_voice_sfx.play()
+		if anim_player and anim_player.has_animation(&"CharacterArmature|Death"):
+			_play_anim(&"CharacterArmature|Death", 0.75)
+		else:
+			_play_anim(&"CharacterArmature|HitRecieve", 0.55)
 		return
+	if hit_voice_sfx and hit_voice_sfx.stream != null:
+		hit_voice_sfx.pitch_scale = randf_range(0.94, 1.06)
+		hit_voice_sfx.play()
 	if player:
 		last_known = player.global_position
 		if st != St.CHASE and st != St.STUNNED:
@@ -610,11 +633,118 @@ func take_gunshot_damage(dmg: float, _is_headshot: bool = false) -> void:
 	if _boss_damage_accum >= 72.0:
 		_boss_damage_accum = 0.0
 		timer = 0.32
-		if hit_voice_sfx and hit_voice_sfx.stream != null and not hit_voice_sfx.playing:
-			hit_voice_sfx.pitch_scale = randf_range(0.94, 1.06)
-			hit_voice_sfx.play()
 		_play_anim(&"CharacterArmature|HitRecieve", 1.25)
 		_set_state(St.STUNNED)
+
+
+func _exit_tree() -> void:
+	if Game.noise_made.is_connected(_on_noise):
+		Game.noise_made.disconnect(_on_noise)
+	if Game.hidden_changed.is_connected(_on_player_hidden):
+		Game.hidden_changed.disconnect(_on_player_hidden)
+	if is_instance_valid(_ragdoll_body):
+		_ragdoll_body.queue_free()
+
+
+func _launch_ragdoll(dir: Vector3, strength: float, lift: float) -> void:
+	if is_instance_valid(_ragdoll_body) or rig == null or get_parent() == null:
+		return
+	var rb := RigidBody3D.new()
+	rb.name = "PrabowoRagdollBody"
+	rb.mass = 15.0
+	rb.continuous_cd = true
+	rb.linear_damp = 0.65
+	rb.angular_damp = 0.85
+	rb.collision_layer = 0
+	rb.collision_mask = 1
+	var pmat := PhysicsMaterial.new()
+	pmat.bounce = 0.08
+	pmat.friction = 0.88
+	rb.physics_material_override = pmat
+
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.34
+	cap.height = 1.45
+	cs.shape = cap
+	rb.add_child(cs)
+
+	get_parent().add_child(rb)
+	rb.global_transform = Transform3D(global_transform.basis, global_position + Vector3.UP * 0.94)
+	rig.reparent(rb, false)
+	rig.transform = Transform3D(_rig_rest_transform.basis, _rig_rest_transform.origin + Vector3(0.0, -0.90, 0.0))
+	_play_anim(&"CharacterArmature|HitRecieve", 0.75)
+	_ragdoll_body = rb
+
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	if flat.length_squared() < 0.01:
+		flat = global_transform.basis.z
+	flat = flat.normalized()
+	var wall_scale := 1.0
+	var space := get_world_3d().direct_space_state if get_world_3d() else null
+	if space:
+		var q := PhysicsRayQueryParameters3D.create(rb.global_position, rb.global_position + flat * 1.4, 1, [get_rid()])
+		var wh := space.intersect_ray(q)
+		if not wh.is_empty():
+			wall_scale = clampf(rb.global_position.distance_to(wh.position) / 1.4, 0.25, 1.0)
+	rb.apply_central_impulse((flat * (strength * wall_scale) + Vector3.UP * lift) * rb.mass)
+	var right := flat.cross(Vector3.UP).normalized()
+	rb.apply_torque_impulse((right * 2.6 + Vector3.UP * randf_range(-1.0, 1.0)) * rb.mass)
+
+
+func _recover_from_ragdoll() -> void:
+	if _ragdoll_dead:
+		return
+	var land_pos := global_position
+	if is_instance_valid(_ragdoll_body):
+		land_pos = Vector3(_ragdoll_body.global_position.x, global_position.y, _ragdoll_body.global_position.z)
+		if world and is_instance_valid(world) and world.nav_grid_ready:
+			var safe := world.grid_to_world(world._nearest_walkable_cell(world.world_to_grid(land_pos)))
+			land_pos = Vector3(safe.x, global_position.y, safe.z)
+		if is_instance_valid(rig):
+			rig.reparent(self, false)
+			rig.transform = _rig_rest_transform
+		_ragdoll_body.queue_free()
+		_ragdoll_body = null
+	global_position = land_pos
+	collision_layer = 4
+	_play_anim(&"CharacterArmature|HitRecieve", 1.1)
+	if player:
+		last_known = player.global_position
+		_set_state(St.CHASE)
+
+
+func apply_kick(kick_dir: Vector3, dmg: float = 25.0) -> void:
+	if Game.state != Game.S.PLAYING or _ragdoll_dead or _ragdoll_t > 0.0:
+		return
+	if hit_voice_sfx and hit_voice_sfx.stream != null:
+		hit_voice_sfx.pitch_scale = randf_range(0.92, 1.06)
+		hit_voice_sfx.play()
+	_hit_flash_t = 0.16
+	if face:
+		face.modulate = Color(1.0, 0.35, 0.32)
+	if Game.is_fps_night() and st != St.PERIMETER:
+		Game.killcam_shot_from = global_position - kick_dir.normalized() * 3.0 + Vector3.UP * 1.2
+		Game.killcam_shot_to = global_position + Vector3.UP * 1.25
+		Game.killcam_headshot = false
+		var killed := Game.damage_boss(dmg)
+		if killed:
+			velocity = Vector3.ZERO
+			collision_layer = 0
+			_ragdoll_dead = true
+			return
+	velocity = Vector3.ZERO
+	collision_layer = 0
+	_ragdoll_t = 2.5
+	_launch_ragdoll(kick_dir, 4.2, 0.85)
+
+
+func play_boss_death_collapse() -> void:
+	_ragdoll_dead = true
+	var dir := Game.killcam_shot_to - Game.killcam_shot_from
+	if dir.length_squared() < 0.01:
+		dir = global_transform.basis.z
+	_launch_ragdoll(dir, 3.4 if Game.killcam_headshot else 2.6, 0.45 if Game.killcam_headshot else 0.30)
 
 
 func _speeds() -> Vector2:
@@ -630,6 +760,17 @@ func _physics_process(delta: float) -> void:
 	if Game.state != Game.S.PLAYING or freeze_ai:
 		velocity = Vector3.ZERO
 		_sync_face_to_head_bone()
+		return
+	if _ragdoll_dead:
+		velocity = Vector3.ZERO
+		_sync_face_to_head_bone()
+		return
+	if _ragdoll_t > 0.0:
+		velocity = Vector3.ZERO
+		_ragdoll_t -= delta
+		_sync_face_to_head_bone()
+		if _ragdoll_t <= 0.0:
+			_recover_from_ragdoll()
 		return
 	voice_cd = maxf(0.0, voice_cd - delta)
 	_bang_voice_cd = maxf(0.0, _bang_voice_cd - delta)

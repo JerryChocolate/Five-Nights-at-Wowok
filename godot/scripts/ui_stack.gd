@@ -270,7 +270,7 @@ func make_title_menu(title_top: String, title_bottom: String, subtitle: String, 
 	l_bot.add_theme_constant_override("shadow_outline_size", 16)
 	title_box.add_child(l_bot)
 
-	if subtitle != "":
+	if false and subtitle != "":
 		var l_sub := Label.new()
 		l_sub.text = subtitle.to_upper()
 		l_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -463,7 +463,7 @@ func make_menu(title: String, subtitle: String, items: Array, bg: Texture2D = nu
 			slash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			title_box.add_child(slash)
 
-	if subtitle != "":
+	if false and subtitle != "":
 		var s := Label.new()
 		s.text = subtitle.to_upper()
 		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -576,12 +576,14 @@ func make_death_screen(entity_name: String, directive: String, subtitle: String,
 			cb.call())
 		nav_col.add_child(b)
 
-	# Blok judul kanan-atas langsung di atas stage agar tidak pernah terpotong di tepi kanan
+	# Blok judul kanan-atas dengan lebar terkunci & autowrap agar tidak pernah terpotong di tepi kanan
 	var title_box := VBoxContainer.new()
 	title_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	title_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	title_box.offset_left = -760
 	title_box.offset_top = 26
 	title_box.offset_right = -12
+	title_box.custom_minimum_size = Vector2(748, 0)
 	title_box.add_theme_constant_override("separation", 6)
 	title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(title_box)
@@ -611,8 +613,10 @@ func make_death_screen(entity_name: String, directive: String, subtitle: String,
 	var tip_upper := directive.to_upper()
 	l_tip.text = tip_upper
 	l_tip.visible_characters = 0
+	l_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l_tip.custom_minimum_size = Vector2(740, 0)
 	l_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	l_tip.add_theme_font_size_override("font_size", 42)
+	l_tip.add_theme_font_size_override("font_size", 34)
 	l_tip.add_theme_color_override("font_color", Color(1.0, 0.84, 0.80))
 	l_tip.add_theme_color_override("font_outline_color", Color(0.05, 0.01, 0.01, 0.95))
 	l_tip.add_theme_color_override("font_shadow_color", Color(0.62, 0.04, 0.04, 0.82))
@@ -623,7 +627,7 @@ func make_death_screen(entity_name: String, directive: String, subtitle: String,
 	title_box.add_child(l_tip)
 
 	var l_sub: Label = null
-	if subtitle != "":
+	if false and subtitle != "":
 		l_sub = Label.new()
 		l_sub.text = subtitle.to_upper()
 		l_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

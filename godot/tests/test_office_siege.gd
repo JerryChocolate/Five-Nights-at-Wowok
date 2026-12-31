@@ -73,8 +73,17 @@ func _run() -> void:
 	target.take_shot(target.global_position + Vector3.UP * 1.15)
 	_check(target._wounded and target.mode == SiegeSoldier.Mode.RECOVER, "first body shot staggers soldier")
 	_check(target._hit_voice != null and target._hit_voice.playing, "soldier plays buss1-3 voice cue when shot")
-	target.take_shot(target.global_position + Vector3.UP * 1.15)
+	target.take_shot(target.global_position + Vector3.UP * 1.15, Vector3.FORWARD)
 	_check(target.mode == SiegeSoldier.Mode.DOWN and siege.troops_left == OfficeSiege.TOTAL_TROOPS - 1, "second body shot downs soldier")
+	_check(is_instance_valid(target._ragdoll_body), "solid RigidBody3D ragdoll launches on death")
+
+	# Verify Q kick triggers temporary ragdoll on Rusdi and recovers cleanly
+	var kick_victim := siege.soldiers[1]
+	kick_victim.apply_kick(Vector3.FORWARD, 25.0)
+	_check(kick_victim.mode == SiegeSoldier.Mode.RAGDOLL and is_instance_valid(kick_victim._ragdoll_body), "kicking Rusdi triggers temporary ragdoll")
+	kick_victim._ragdoll_t = 0.02
+	await _ticks(4)
+	_check(kick_victim.mode == SiegeSoldier.Mode.RECOVER and not is_instance_valid(kick_victim._ragdoll_body), "Rusdi recovers cleanly after temporary ragdoll")
 
 	# Verify single headshot kills remaining soldiers and triggers Boss Prabowo pursuit
 	while not siege.soldiers.is_empty():
@@ -83,6 +92,15 @@ func _run() -> void:
 	_check(siege.troops_left == 0 and siege.boss_active, "clearing all roaming troops activates boss pursuit")
 	await _ticks(2)
 	_check(boss.get_collision_layer_value(3) and main.hud._boss_panel.visible, "boss target and HP bar enabled after hide-and-seek clear")
+
+	# Verify Prabowo plays prabowo_anjing.mp3 on EVERY shot and ragdolls when kicked
+	boss.take_gunshot_damage(24.0, false)
+	_check(boss.hit_voice_sfx != null and boss.hit_voice_sfx.playing, "Prabowo plays prabowo_anjing.mp3 on first shot")
+	boss.apply_kick(Vector3.BACK, 25.0)
+	_check(is_instance_valid(boss._ragdoll_body) and boss._ragdoll_t > 0.0, "kicking Prabowo activates temporary ragdoll + 25 damage")
+	boss._ragdoll_t = 0.02
+	await _ticks(4)
+	_check(not is_instance_valid(boss._ragdoll_body) and boss.get_collision_layer_value(3), "Prabowo recovers cleanly after temporary ragdoll")
 
 	# Verify Night 6 resets cleanly without siege
 	main.start_night(6)

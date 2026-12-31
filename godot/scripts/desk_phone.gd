@@ -95,6 +95,13 @@ func _setup_model() -> void:
 	add_child(_led_light)
 
 
+func _exit_tree() -> void:
+	var led_mesh := find_child("Phone_LED", true, false) as MeshInstance3D
+	if led_mesh:
+		led_mesh.material_override = null
+	_led_mat = null
+
+
 func _setup_audio() -> void:
 	_ring_sfx = AudioStreamPlayer3D.new()
 	_ring_sfx.bus = &"SFX"
