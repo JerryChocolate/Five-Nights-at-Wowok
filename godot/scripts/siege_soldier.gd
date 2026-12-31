@@ -24,6 +24,15 @@ const ROUND_INTERVAL := 0.20
 const SIGHT_RANGE := 18.0
 const ROAM_SPEED := 2.85
 
+@export_group("Soldier Tuning & Custom Assets")
+@export var roam_speed: float = ROAM_SPEED
+@export var sight_range: float = SIGHT_RANGE
+@export var round_interval: float = ROUND_INTERVAL
+@export var custom_body_model: PackedScene
+@export var custom_pistol_model: PackedScene
+@export var custom_shot_sfx: AudioStream
+@export var custom_step_sfx: AudioStream
+
 var mode := Mode.HIDE
 var remaining := 0.0
 var _world: World
@@ -59,7 +68,8 @@ func _ready() -> void:
 	col.shape = shape
 	col.position.y = 0.925
 	add_child(col)
-	_model = MODEL.instantiate()
+	var model_packed := custom_body_model if custom_body_model != null else MODEL
+	_model = model_packed.instantiate()
 	add_child(_model)
 	_skel = _model.find_child("Skeleton3D", true, false) as Skeleton3D
 	if _skel:
@@ -68,7 +78,8 @@ func _ready() -> void:
 		hand_attach.name = "RightHandPistol"
 		hand_attach.bone_name = "Hand.R"
 		_skel.add_child(hand_attach)
-		_pistol = PISTOL.instantiate()
+		var pistol_packed := custom_pistol_model if custom_pistol_model != null else PISTOL
+		_pistol = pistol_packed.instantiate()
 		hand_attach.add_child(_pistol)
 	_anim = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if _anim:
@@ -80,9 +91,9 @@ func _ready() -> void:
 				_anim.get_animation(clip).loop_mode = Animation.LOOP_NONE
 		if _anim.has_animation(&"Aim"):
 			_anim.play(&"Aim")
-	_shot = _sound(preload("res://assets/audio/desert-eagle-cs.mp3"), -3.0, 14.0, 45.0)
+	_shot = _sound(custom_shot_sfx if custom_shot_sfx != null else preload("res://assets/audio/desert-eagle-cs.mp3"), -3.0, 14.0, 45.0)
 	_shot.max_polyphony = 3
-	_step = _sound(preload("res://assets/audio/footstep-1.mp3"), -7, 8.0, 26.0)
+	_step = _sound(custom_step_sfx if custom_step_sfx != null else preload("res://assets/audio/footstep-1.mp3"), -7, 8.0, 26.0)
 	_hit_voice = _sound(HIT_VOICES[0], -2, 12.0, 36.0)
 	_hit_voice.max_polyphony = 2
 	_idle_voice = _sound(IDLE_VOICES[0], -1.5, 14.0, 44.0)

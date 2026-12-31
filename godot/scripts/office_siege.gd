@@ -6,11 +6,13 @@ class_name OfficeSiege
 ## Eliminating all soldiers triggers Boss Prabowo's final pursuit.
 
 const TOTAL_TROOPS := 10
+const DEFAULT_SOLDIER_SCENE := preload("res://scenes/siege_soldier.tscn")
 
 @export_group("Night 5 Hide & Seek")
 @export_range(1, 30, 1) var total_troops_config: int = TOTAL_TROOPS
 @export var min_spawn_distance_from_player: float = 8.5
 @export var noise_alert_radius: float = 20.0
+@export var soldier_scene: PackedScene = DEFAULT_SOLDIER_SCENE
 
 var soldiers: Array[SiegeSoldier] = []
 var troops_left := TOTAL_TROOPS
@@ -60,9 +62,10 @@ func _spawn_hide_and_seek_troops() -> void:
 	_spawned = true
 	var candidates: Array[Vector3] = _patrol_points.duplicate()
 	candidates.shuffle()
+	var s_packed := soldier_scene if soldier_scene != null else DEFAULT_SOLDIER_SCENE
 	for i in total_troops_config:
 		var pos: Vector3 = candidates[i % candidates.size()] if not candidates.is_empty() else _world.player.global_position + Vector3(-12.0, 0.0, -8.0)
-		var soldier := SiegeSoldier.new()
+		var soldier := s_packed.instantiate() as SiegeSoldier
 		soldier.name = "RoamSoldier_%d" % (i + 1)
 		add_child(soldier)
 		# Half start hiding in corners/rooms, half start roaming corridors.

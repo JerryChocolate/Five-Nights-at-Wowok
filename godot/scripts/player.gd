@@ -21,12 +21,19 @@ const SPRINT_FOV := 83.5
 @export var walk_speed: float = 3.1
 @export var sprint_speed: float = 5.3
 @export var crouch_speed: float = 1.5
+@export var max_stamina: float = 5.6
+
+@export_group("Camera & FOV")
+@export var base_fov: float = BASE_FOV
+@export var zoom_fov: float = ZOOM_FOV
+@export var sprint_fov: float = SPRINT_FOV
 
 @export_group("Equipment & Custom Model")
 @export var flashlight_energy: float = 5.2
 @export var flashlight_spill_energy: float = 0.85
 @export var start_with_gun: bool = false
 @export var custom_gun_model: PackedScene
+@export var pager_viewmodel_scene: PackedScene = PAGER_VIEWMODEL_SCENE
 
 @export_group("Custom Audio Overrides (.mp3 / .wav)")
 @export var custom_footstep_stream: AudioStream
@@ -151,7 +158,8 @@ func _ready() -> void:
 	_disable_viewmodel_shadows(flashlight_hand)
 	_disable_viewmodel_shadows(gun)
 
-	pager = PAGER_VIEWMODEL_SCENE.instantiate() as PagerViewmodel
+	var pager_packed := pager_viewmodel_scene if pager_viewmodel_scene != null else PAGER_VIEWMODEL_SCENE
+	pager = pager_packed.instantiate() as PagerViewmodel
 	pager.name = "PagerViewmodel"
 	cam.add_child(pager)
 	pager.setup(self)

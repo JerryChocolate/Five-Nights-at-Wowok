@@ -7,6 +7,11 @@ const SPEED := 24.5
 const DAMAGE := 34.0
 const MAX_LIFE := 3.0
 
+@export var speed: float = SPEED
+@export var bullet_damage: float = DAMAGE
+@export var max_life: float = MAX_LIFE
+@export var tracer_color: Color = Color(1.0, 0.72, 0.24, 1.0)
+
 var dir := Vector3.FORWARD
 var shooter_pos := Vector3.ZERO
 var damage := DAMAGE
@@ -24,6 +29,9 @@ func setup(start_pos: Vector3, target_dir: Vector3, shooter_rid: RID) -> void:
 
 
 func _ready() -> void:
+	_life = max_life
+	if damage == DAMAGE:
+		damage = bullet_damage
 	var tracer := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(0.035, 0.035, 0.72)
@@ -31,7 +39,7 @@ func _ready() -> void:
 	tracer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.72, 0.24, 1.0)
+	mat.albedo_color = tracer_color
 	tracer.material_override = mat
 	add_child(tracer)
 
@@ -53,7 +61,7 @@ func _physics_process(delta: float) -> void:
 	if _life <= 0.0:
 		queue_free()
 		return
-	var step := dir * SPEED * delta
+	var step := dir * speed * delta
 	var next_pos := global_position + step
 	var space := get_world_3d().direct_space_state
 	# Layer 1 (world/dinding/pintu tertutup = bit 1) + Layer 4 (player = bit 8)

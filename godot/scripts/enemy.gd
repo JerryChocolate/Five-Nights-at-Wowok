@@ -16,6 +16,12 @@ const RING_ROUTE := ["CornerNE", "CornerSE", "CornerSW", "CornerNW"]
 @export var use_3d_head_instead_of_photo: bool = false
 @export var custom_body_model: PackedScene
 
+@export_group("AI Speed & Boss Combat Tuning")
+@export_range(0.3, 2.5, 0.05) var patrol_speed_mult: float = 1.0
+@export_range(0.3, 2.5, 0.05) var chase_speed_mult: float = 1.0
+@export var boss_shoot_cd_min: float = 0.75
+@export var boss_shoot_cd_max: float = 1.05
+
 @export_group("Custom Audio Overrides (.mp3 / .wav)")
 @export var custom_footstep_stream: AudioStream
 @export var custom_voice_stream: AudioStream
@@ -750,8 +756,8 @@ func play_boss_death_collapse() -> void:
 func _speeds() -> Vector2:
 	var m := 1.12 if Game.power_is_out else 1.0
 	if night >= Game.SECRET_NIGHT:
-		return Vector2(4.25 * m, 5.45 * m)
-	return Vector2((2.25 + float(night) * 0.36) * m, (3.75 + float(night) * 0.35) * m)
+		return Vector2(4.25 * m * patrol_speed_mult, 5.45 * m * chase_speed_mult)
+	return Vector2((2.25 + float(night) * 0.36) * m * patrol_speed_mult, (3.75 + float(night) * 0.35) * m * chase_speed_mult)
 
 
 func _physics_process(delta: float) -> void:
@@ -897,7 +903,7 @@ func _physics_process(delta: float) -> void:
 			if _armed_pistol and seen and not Game.is_hidden and dist > 2.2 and dist < 30.0:
 				_shoot_cd -= delta
 				if _shoot_cd <= 0.0:
-					_shoot_cd = randf_range(0.75, 1.05)
+					_shoot_cd = randf_range(boss_shoot_cd_min, boss_shoot_cd_max)
 					_fire_pistol_at_player()
 			# Pastikan penangkapan tidak menembus meja/tembok!
 			if seen and dist < 1.52 and (world == null or world.has_clear_walk_corridor(global_position, player.global_position, 0.15)):
