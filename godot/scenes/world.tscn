@@ -39,6 +39,11 @@
 [ext_resource type="PackedScene" uid="uid://cytswi6hw183n" path="res://assets/models/planter_sansevieria.glb" id="44_planter_sansevieria"]
 [ext_resource type="PackedScene" uid="uid://dfbsrix2uyfpm" path="res://assets/models/planter_ficus.glb" id="45_planter_ficus"]
 [ext_resource type="PackedScene" uid="uid://coye6b0qoaip2" path="res://assets/models/planter_philodendron.glb" id="46_planter_philodendron"]
+[ext_resource type="Script" path="res://scripts/editor/cctv_camera_point.gd" id="90_cctv_pt"]
+[ext_resource type="Script" path="res://scripts/editor/nav_waypoint.gd" id="91_nav_wp"]
+[ext_resource type="PackedScene" path="res://scenes/world_layers/pos_1991_props.tscn" id="92_pos1991"]
+[ext_resource type="PackedScene" path="res://scenes/world_layers/night5_siege_layer.tscn" id="93_n5layer"]
+[ext_resource type="PackedScene" path="res://scenes/world_layers/night6_aftermath_layer.tscn" id="94_n6layer"]
 
 [sub_resource type="Environment" id="Environment_env_1"]
 background_mode = 1
@@ -6240,76 +6245,84 @@ spot_angle_attenuation = 1.5
 [node name="CCTVCameras" type="Node3D" parent="." unique_id=1441143489]
 
 [node name="Cam1_Paripurna" type="Camera3D" parent="CCTVCameras" unique_id=1093377671]
+script = ExtResource("90_cctv_pt")
 transform = Transform3D(1, 0, 0, 0, 0.8700292, 0.49300003, 0, -0.49300003, 0.8700292, 0, 4.5, 10.5)
 fov = 84.0
-metadata/cam_title = "CAM 1 / SIDANG PARIPURNA"
-metadata/cam_short = "SIDANG"
-metadata/room_center = Vector3(0, 0, 0)
-metadata/room_half_extents = Vector2(11.6, 11.6)
-metadata/is_ring = false
+cam_title = "CAM 1 / SIDANG PARIPURNA"
+cam_short = "SIDANG"
+room_center = Vector3(0, 0, 0)
+room_half_extents = Vector2(11.6, 11.6)
+is_ring = false
 
 [node name="Cam2_Pimpinan" type="Camera3D" parent="CCTVCameras" unique_id=1298071994]
+script = ExtResource("90_cctv_pt")
 transform = Transform3D(0.37675473, 0.027248912, -1.1172456, -0.010237251, 0.98157775, 0.03152291, 0.42872834, -0.0005073091, 0.9825574, -12.711451, 3.7417014, -17.45585)
 fov = 84.0
-metadata/cam_title = "CAM 2 / PIMPINAN UTARA"
-metadata/cam_short = "PIMPINAN"
-metadata/room_center = Vector3(0, 0, -23.2)
-metadata/room_half_extents = Vector2(14.2, 7)
-metadata/is_ring = false
+cam_title = "CAM 2 / PIMPINAN UTARA"
+cam_short = "PIMPINAN"
+room_center = Vector3(0, 0, -23.2)
+room_half_extents = Vector2(14.2, 7)
+is_ring = false
 
 [node name="Cam3_LobiGaruda" type="Camera3D" parent="CCTVCameras" unique_id=1271395242]
+script = ExtResource("90_cctv_pt")
 transform = Transform3D(0.08716182, -0.40668896, 0.9093993, -0.037953444, 0.9108551, 0.41097766, -0.995471, -0.07033638, 0.06395654, 13.017271, 3.7424152, 25.031342)
 fov = 84.0
-metadata/cam_title = "CAM 3 / LOBI UTAMA GARUDA"
-metadata/cam_short = "LOBI"
-metadata/room_center = Vector3(0, 0, 23.2)
-metadata/room_half_extents = Vector2(16.5, 7)
-metadata/is_ring = false
+cam_title = "CAM 3 / LOBI UTAMA GARUDA"
+cam_short = "LOBI"
+room_center = Vector3(0, 0, 23.2)
+room_half_extents = Vector2(16.5, 7)
+is_ring = false
 
 [node name="Cam4_KoridorCincin" type="Camera3D" parent="CCTVCameras" unique_id=956399896]
+script = ExtResource("90_cctv_pt")
 transform = Transform3D(-0.4778067, 0.3782977, -0.79283774, 0.037373397, 0.910463, 0.41189864, 0.87766963, 0.16717689, -0.4491636, -15.6, 3.9108696, -15.443467)
 fov = 84.0
-metadata/cam_title = "CAM 4 / KORIDOR CINCIN"
-metadata/cam_short = "CINCIN"
-metadata/room_center = Vector3(0, 0, 0)
-metadata/room_half_extents = Vector2(16.6, 16.6)
-metadata/is_ring = true
+cam_title = "CAM 4 / KORIDOR CINCIN"
+cam_short = "CINCIN"
+room_center = Vector3(0, 0, 0)
+room_half_extents = Vector2(16.6, 16.6)
+is_ring = true
 
 [node name="Cam5_ServerNW" type="Camera3D" parent="CCTVCameras" unique_id=1524165062]
+script = ExtResource("90_cctv_pt")
 transform = Transform3D(0.5369658, -0.1913678, 0.82161176, 0.062054534, 0.98025215, 0.18776208, -0.84131855, -0.049837098, 0.5382372, -17.679825, 3.85, -15.3)
 fov = 84.0
-metadata/cam_title = "CAM 5 / SERVER & GENERATOR"
-metadata/cam_short = "SERVER"
-metadata/room_center = Vector3(-25.8, 0, -19.8)
-metadata/room_half_extents = Vector2(9.5, 5.6)
-metadata/is_ring = false
+cam_title = "CAM 5 / SERVER & GENERATOR"
+cam_short = "SERVER"
+room_center = Vector3(-25.8, 0, -19.8)
+room_half_extents = Vector2(9.5, 5.6)
+is_ring = false
 
 [node name="Cam6_SayapBarat" type="Camera3D" parent="CCTVCameras" unique_id=44130021]
+script = ExtResource("90_cctv_pt")
 transform = Transform3D(0.8868712, -0.08205538, 0.4546718, -0.0116307335, 0.9798253, 0.19951732, -0.4618704, -0.18223433, 0.86802447, -17.3, 3.8528347, 13.213771)
 fov = 84.0
-metadata/cam_title = "CAM 6 / SAYAP BARAT & GUDANG"
-metadata/cam_short = "BARAT"
-metadata/room_center = Vector3(-25.8, 0, 5)
-metadata/room_half_extents = Vector2(9.5, 19.5)
-metadata/is_ring = false
+cam_title = "CAM 6 / SAYAP BARAT & GUDANG"
+cam_short = "BARAT"
+room_center = Vector3(-25.8, 0, 5)
+room_half_extents = Vector2(9.5, 19.5)
+is_ring = false
 
 [node name="Cam7_LoungeNE" type="Camera3D" parent="CCTVCameras" unique_id=74597733]
+script = ExtResource("90_cctv_pt")
 transform = Transform3D(0.71073383, 0.24660037, -0.65882146, -0.048091527, 0.9513847, 0.30422744, 0.70181525, -0.18454099, 0.68804073, 17.289099, 3.7654545, -15.376992)
 fov = 84.0
-metadata/cam_title = "CAM 7 / LOUNGE TIMUR LAUT"
-metadata/cam_short = "LOUNGE"
-metadata/room_center = Vector3(25.8, 0, -19.8)
-metadata/room_half_extents = Vector2(9.5, 5.6)
-metadata/is_ring = false
+cam_title = "CAM 7 / LOUNGE TIMUR LAUT"
+cam_short = "LOUNGE"
+room_center = Vector3(25.8, 0, -19.8)
+room_half_extents = Vector2(9.5, 5.6)
+is_ring = false
 
 [node name="Cam8_SayapTimur" type="Camera3D" parent="CCTVCameras" unique_id=1895715914]
+script = ExtResource("90_cctv_pt")
 transform = Transform3D(-0.5420296, 0.28216317, -0.79157305, -0.005917969, 0.94064105, 0.33935204, 0.8403385, 0.18862334, -0.5081853, 17.3, 3.5341072, -2.1537185)
 fov = 84.0
-metadata/cam_title = "CAM 8 / KORIDOR SEKURITI TIMUR"
-metadata/cam_short = "TIMUR"
-metadata/room_center = Vector3(25.8, 0, 8)
-metadata/room_half_extents = Vector2(9.5, 17)
-metadata/is_ring = false
+cam_title = "CAM 8 / KORIDOR SEKURITI TIMUR"
+cam_short = "TIMUR"
+room_center = Vector3(25.8, 0, 8)
+room_half_extents = Vector2(9.5, 17)
+is_ring = false
 
 [node name="CCTVWallMounts" type="Node3D" parent="." unique_id=1078122038]
 
@@ -6381,556 +6394,625 @@ transform = Transform3D(0, 0, -0.12, 0, 0.12, 0, 0.12, 0, 0, 0, 0, 0.15)
 [node name="NavWaypoints" type="Node3D" parent="." unique_id=334412249]
 
 [node name="WP_Ring_N_Center" type="Marker3D" parent="NavWaypoints" unique_id=1352193192]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -14.8)
 gizmo_extents = 0.5
-metadata/wp_id = 10
-metadata/connect_to = PackedInt32Array(11, 12, 25, 39)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 10
+connect_to = PackedInt32Array(11, 12, 25, 39)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Ring_NW_North" type="Marker3D" parent="NavWaypoints" unique_id=78581139]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.2, 0, -14.8)
 gizmo_extents = 0.5
-metadata/wp_id = 11
-metadata/connect_to = PackedInt32Array(10, 90)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 11
+connect_to = PackedInt32Array(10, 90)
+is_patrol = false
+is_generator = false
 
 [node name="WP_Ring_NE_North" type="Marker3D" parent="NavWaypoints" unique_id=1987286792]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 0, -14.8)
 gizmo_extents = 0.5
-metadata/wp_id = 12
-metadata/connect_to = PackedInt32Array(10, 91)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 12
+connect_to = PackedInt32Array(10, 91)
+is_patrol = false
+is_generator = false
 
 [node name="WP_Ring_CornerNW" type="Marker3D" parent="NavWaypoints" unique_id=1830613275]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.8, 0, -14.8)
 gizmo_extents = 0.5
-metadata/wp_id = 90
-metadata/connect_to = PackedInt32Array(11, 13)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 90
+connect_to = PackedInt32Array(11, 13)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Ring_CornerNE" type="Marker3D" parent="NavWaypoints" unique_id=1908476467]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.8, 0, -14.8)
 gizmo_extents = 0.5
-metadata/wp_id = 91
-metadata/connect_to = PackedInt32Array(12, 14)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 91
+connect_to = PackedInt32Array(12, 14)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Ring_W_North" type="Marker3D" parent="NavWaypoints" unique_id=61986041]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.8, 0, -10.5)
 gizmo_extents = 0.5
-metadata/wp_id = 13
-metadata/connect_to = PackedInt32Array(90, 15, 50)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 13
+connect_to = PackedInt32Array(90, 15, 50)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Ring_E_North" type="Marker3D" parent="NavWaypoints" unique_id=482400328]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.8, 0, -10.5)
 gizmo_extents = 0.5
-metadata/wp_id = 14
-metadata/connect_to = PackedInt32Array(91, 16, 70)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 14
+connect_to = PackedInt32Array(91, 16, 70)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Ring_W_Center" type="Marker3D" parent="NavWaypoints" unique_id=1271848697]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.8, 0, 0)
 gizmo_extents = 0.5
-metadata/wp_id = 15
-metadata/connect_to = PackedInt32Array(13, 17, 33, 51)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 15
+connect_to = PackedInt32Array(13, 17, 33, 51)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Ring_E_Center" type="Marker3D" parent="NavWaypoints" unique_id=1749426295]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.8, 0, 0)
 gizmo_extents = 0.5
-metadata/wp_id = 16
-metadata/connect_to = PackedInt32Array(14, 18, 34, 71)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 16
+connect_to = PackedInt32Array(14, 18, 34, 71)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Ring_W_South" type="Marker3D" parent="NavWaypoints" unique_id=278987609]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.8, 0, 10.5)
 gizmo_extents = 0.5
-metadata/wp_id = 17
-metadata/connect_to = PackedInt32Array(15, 92, 52)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 17
+connect_to = PackedInt32Array(15, 92, 52)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Ring_E_South" type="Marker3D" parent="NavWaypoints" unique_id=66677283]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.8, 0, 10.5)
 gizmo_extents = 0.5
-metadata/wp_id = 18
-metadata/connect_to = PackedInt32Array(16, 93, 72)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 18
+connect_to = PackedInt32Array(16, 93, 72)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Ring_CornerSW" type="Marker3D" parent="NavWaypoints" unique_id=200009714]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.8, 0, 14.8)
 gizmo_extents = 0.5
-metadata/wp_id = 92
-metadata/connect_to = PackedInt32Array(17, 19)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 92
+connect_to = PackedInt32Array(17, 19)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Ring_CornerSE" type="Marker3D" parent="NavWaypoints" unique_id=1989847900]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.8, 0, 14.8)
 gizmo_extents = 0.5
-metadata/wp_id = 93
-metadata/connect_to = PackedInt32Array(18, 20)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 93
+connect_to = PackedInt32Array(18, 20)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Ring_SW_South" type="Marker3D" parent="NavWaypoints" unique_id=1691771641]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.8, 0, 14.8)
 gizmo_extents = 0.5
-metadata/wp_id = 19
-metadata/connect_to = PackedInt32Array(92, 21, 40)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 19
+connect_to = PackedInt32Array(92, 21, 40)
+is_patrol = false
+is_generator = false
 
 [node name="WP_Ring_SE_South" type="Marker3D" parent="NavWaypoints" unique_id=1037559994]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 0, 14.8)
 gizmo_extents = 0.5
-metadata/wp_id = 20
-metadata/connect_to = PackedInt32Array(93, 21, 41)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 20
+connect_to = PackedInt32Array(93, 21, 41)
+is_patrol = false
+is_generator = false
 
 [node name="WP_Ring_S_Center" type="Marker3D" parent="NavWaypoints" unique_id=540138828]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 14.8)
 gizmo_extents = 0.5
-metadata/wp_id = 21
-metadata/connect_to = PackedInt32Array(19, 20, 30)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 21
+connect_to = PackedInt32Array(19, 20, 30)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Paripurna_DoorS" type="Marker3D" parent="NavWaypoints" unique_id=49515288]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 9.6)
 gizmo_extents = 0.5
-metadata/wp_id = 30
-metadata/connect_to = PackedInt32Array(21, 31, 35, 36)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 30
+connect_to = PackedInt32Array(21, 31, 35, 36)
+is_patrol = false
+is_generator = false
 
 [node name="WP_Paripurna_CenterAisle" type="Marker3D" parent="NavWaypoints" unique_id=1182382000]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.5)
 gizmo_extents = 0.5
-metadata/wp_id = 31
-metadata/connect_to = PackedInt32Array(30, 32)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 31
+connect_to = PackedInt32Array(30, 32)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Paripurna_NorthAisle" type="Marker3D" parent="NavWaypoints" unique_id=1487084357]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3.6)
 gizmo_extents = 0.5
-metadata/wp_id = 32
-metadata/connect_to = PackedInt32Array(31, 37, 38)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 32
+connect_to = PackedInt32Array(31, 37, 38)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Paripurna_ArchW" type="Marker3D" parent="NavWaypoints" unique_id=180151480]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.6, 0, 0)
 gizmo_extents = 0.5
-metadata/wp_id = 33
-metadata/connect_to = PackedInt32Array(15, 35, 37)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 33
+connect_to = PackedInt32Array(15, 35, 37)
+is_patrol = false
+is_generator = false
 
 [node name="WP_Paripurna_ArchE" type="Marker3D" parent="NavWaypoints" unique_id=335777136]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.6, 0, 0)
 gizmo_extents = 0.5
-metadata/wp_id = 34
-metadata/connect_to = PackedInt32Array(16, 36, 38)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 34
+connect_to = PackedInt32Array(16, 36, 38)
+is_patrol = false
+is_generator = false
 
 [node name="WP_Paripurna_PerimeterSW" type="Marker3D" parent="NavWaypoints" unique_id=2073563225]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.8, 0, 6.8)
 gizmo_extents = 0.5
-metadata/wp_id = 35
-metadata/connect_to = PackedInt32Array(30, 33)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 35
+connect_to = PackedInt32Array(30, 33)
+is_patrol = false
+is_generator = false
 
 [node name="WP_Paripurna_PerimeterSE" type="Marker3D" parent="NavWaypoints" unique_id=354763968]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 0, 6.8)
 gizmo_extents = 0.5
-metadata/wp_id = 36
-metadata/connect_to = PackedInt32Array(30, 34)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 36
+connect_to = PackedInt32Array(30, 34)
+is_patrol = false
+is_generator = false
 
 [node name="WP_Paripurna_PerimeterNW" type="Marker3D" parent="NavWaypoints" unique_id=1022911125]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 0, -4.8)
 gizmo_extents = 0.5
-metadata/wp_id = 37
-metadata/connect_to = PackedInt32Array(33, 32, 48)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 37
+connect_to = PackedInt32Array(33, 32, 48)
+is_patrol = false
+is_generator = false
 
 [node name="WP_Paripurna_PerimeterNE" type="Marker3D" parent="NavWaypoints" unique_id=1465224937]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 0, -4.8)
 gizmo_extents = 0.5
-metadata/wp_id = 38
-metadata/connect_to = PackedInt32Array(34, 32, 49)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 38
+connect_to = PackedInt32Array(34, 32, 49)
+is_patrol = false
+is_generator = false
 
 [node name="WP_Paripurna_BackstageW" type="Marker3D" parent="NavWaypoints" unique_id=1103485971]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 0, -7.8)
 gizmo_extents = 0.5
-metadata/wp_id = 48
-metadata/connect_to = PackedInt32Array(37, 39)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 48
+connect_to = PackedInt32Array(37, 39)
+is_patrol = false
+is_generator = false
 
 [node name="WP_Paripurna_BackstageE" type="Marker3D" parent="NavWaypoints" unique_id=961632317]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 0, -7.8)
 gizmo_extents = 0.5
-metadata/wp_id = 49
-metadata/connect_to = PackedInt32Array(38, 39)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 49
+connect_to = PackedInt32Array(38, 39)
+is_patrol = false
+is_generator = false
 
 [node name="WP_Paripurna_DoorN" type="Marker3D" parent="NavWaypoints" unique_id=2007156213]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -9.6)
 gizmo_extents = 0.5
-metadata/wp_id = 39
-metadata/connect_to = PackedInt32Array(10, 48, 49)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 39
+connect_to = PackedInt32Array(10, 48, 49)
+is_patrol = false
+is_generator = false
 
 [node name="WP_VIP_Entry" type="Marker3D" parent="NavWaypoints" unique_id=1922335147]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -18.5)
 gizmo_extents = 0.5
-metadata/wp_id = 25
-metadata/connect_to = PackedInt32Array(10, 26, 27)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 25
+connect_to = PackedInt32Array(10, 26, 27)
+is_patrol = true
+is_generator = false
 
 [node name="WP_VIP_WestHall" type="Marker3D" parent="NavWaypoints" unique_id=1012482372]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 0, -19.5)
 gizmo_extents = 0.5
-metadata/wp_id = 26
-metadata/connect_to = PackedInt32Array(25, 28, 29)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 26
+connect_to = PackedInt32Array(25, 28, 29)
+is_patrol = true
+is_generator = false
 
 [node name="WP_VIP_EastHall" type="Marker3D" parent="NavWaypoints" unique_id=1771628650]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, -19.5)
 gizmo_extents = 0.5
-metadata/wp_id = 27
-metadata/connect_to = PackedInt32Array(25, 28)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 27
+connect_to = PackedInt32Array(25, 28)
+is_patrol = true
+is_generator = false
 
 [node name="WP_VIP_NorthSpawn" type="Marker3D" parent="NavWaypoints" unique_id=692244595]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -26.8)
 gizmo_extents = 0.5
-metadata/wp_id = 28
-metadata/connect_to = PackedInt32Array(26, 27)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 28
+connect_to = PackedInt32Array(26, 27)
+is_patrol = true
+is_generator = false
 
 [node name="WP_VIP_Locker" type="Marker3D" parent="NavWaypoints" unique_id=1440382512]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.8, 0, -20.5)
 gizmo_extents = 0.5
-metadata/wp_id = 29
-metadata/connect_to = PackedInt32Array(26)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 29
+connect_to = PackedInt32Array(26)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Lobi_NW" type="Marker3D" parent="NavWaypoints" unique_id=1142854558]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.8, 0, 19.5)
 gizmo_extents = 0.5
-metadata/wp_id = 40
-metadata/connect_to = PackedInt32Array(19, 41, 42, 43)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 40
+connect_to = PackedInt32Array(19, 41, 42, 43)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Lobi_NE" type="Marker3D" parent="NavWaypoints" unique_id=59814909]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 0, 19.5)
 gizmo_extents = 0.5
-metadata/wp_id = 41
-metadata/connect_to = PackedInt32Array(20, 40, 44)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 41
+connect_to = PackedInt32Array(20, 40, 44)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Lobi_WestDoor" type="Marker3D" parent="NavWaypoints" unique_id=515256395]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.2, 0, 20.8)
 gizmo_extents = 0.5
-metadata/wp_id = 42
-metadata/connect_to = PackedInt32Array(40, 43, 66)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 42
+connect_to = PackedInt32Array(40, 43, 66)
+is_patrol = false
+is_generator = false
 
 [node name="WP_Lobi_Locker" type="Marker3D" parent="NavWaypoints" unique_id=1404177374]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.8, 0, 23.8)
 gizmo_extents = 0.5
-metadata/wp_id = 43
-metadata/connect_to = PackedInt32Array(40, 42)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 43
+connect_to = PackedInt32Array(40, 42)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Lobi_EastDoor" type="Marker3D" parent="NavWaypoints" unique_id=1128173132]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.2, 0, 20.8)
 gizmo_extents = 0.5
-metadata/wp_id = 44
-metadata/connect_to = PackedInt32Array(41, 85)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 44
+connect_to = PackedInt32Array(41, 85)
+is_patrol = false
+is_generator = false
 
 [node name="WP_WestSpine_N" type="Marker3D" parent="NavWaypoints" unique_id=207840160]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.8, 0, -10.5)
 gizmo_extents = 0.5
-metadata/wp_id = 50
-metadata/connect_to = PackedInt32Array(13, 51, 60)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 50
+connect_to = PackedInt32Array(13, 51, 60)
+is_patrol = true
+is_generator = false
 
 [node name="WP_WestSpine_Mid" type="Marker3D" parent="NavWaypoints" unique_id=1291148208]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.8, 0, 0)
 gizmo_extents = 0.5
-metadata/wp_id = 51
-metadata/connect_to = PackedInt32Array(15, 50, 52, 53)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 51
+connect_to = PackedInt32Array(15, 50, 52, 53)
+is_patrol = true
+is_generator = false
 
 [node name="WP_WestSpine_S" type="Marker3D" parent="NavWaypoints" unique_id=267615377]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.8, 0, 10.5)
 gizmo_extents = 0.5
-metadata/wp_id = 52
-metadata/connect_to = PackedInt32Array(17, 51, 65)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 52
+connect_to = PackedInt32Array(17, 51, 65)
+is_patrol = true
+is_generator = false
 
 [node name="WP_WestCross_Mid" type="Marker3D" parent="NavWaypoints" unique_id=865913394]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.5, 0, 0)
 gizmo_extents = 0.5
-metadata/wp_id = 53
-metadata/connect_to = PackedInt32Array(51, 54, 56)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 53
+connect_to = PackedInt32Array(51, 54, 56)
+is_patrol = true
+is_generator = false
 
 [node name="WP_FraksiWN_Entry" type="Marker3D" parent="NavWaypoints" unique_id=913562521]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.5, 0, -5.5)
 gizmo_extents = 0.5
-metadata/wp_id = 54
-metadata/connect_to = PackedInt32Array(53, 55)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 54
+connect_to = PackedInt32Array(53, 55)
+is_patrol = true
+is_generator = false
 
 [node name="WP_FraksiWN_Locker" type="Marker3D" parent="NavWaypoints" unique_id=1865255289]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.6, 0, -7.2)
 gizmo_extents = 0.5
-metadata/wp_id = 55
-metadata/connect_to = PackedInt32Array(54)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 55
+connect_to = PackedInt32Array(54)
+is_patrol = true
+is_generator = false
 
 [node name="WP_FraksiWS_Entry" type="Marker3D" parent="NavWaypoints" unique_id=1747075156]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.5, 0, 5.5)
 gizmo_extents = 0.5
-metadata/wp_id = 56
-metadata/connect_to = PackedInt32Array(53)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 56
+connect_to = PackedInt32Array(53)
+is_patrol = true
+is_generator = false
 
 [node name="WP_ServerNW_Entry" type="Marker3D" parent="NavWaypoints" unique_id=909516763]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.8, 0, -16.2)
 gizmo_extents = 0.5
-metadata/wp_id = 60
-metadata/connect_to = PackedInt32Array(50, 61, 64)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 60
+connect_to = PackedInt32Array(50, 61, 64)
+is_patrol = false
+is_generator = false
 
 [node name="WP_ServerNW_Locker" type="Marker3D" parent="NavWaypoints" unique_id=718860100]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.6, 0, -18.5)
 gizmo_extents = 0.5
-metadata/wp_id = 64
-metadata/connect_to = PackedInt32Array(60, 61)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 64
+connect_to = PackedInt32Array(60, 61)
+is_patrol = true
+is_generator = false
 
 [node name="WP_ServerNW_AisleEast" type="Marker3D" parent="NavWaypoints" unique_id=781263147]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.8, 0, -20.6)
 gizmo_extents = 0.5
-metadata/wp_id = 61
-metadata/connect_to = PackedInt32Array(60, 64, 62)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 61
+connect_to = PackedInt32Array(60, 64, 62)
+is_patrol = true
+is_generator = false
 
 [node name="WP_ServerNW_AisleMid" type="Marker3D" parent="NavWaypoints" unique_id=909523014]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0, -20.6)
 gizmo_extents = 0.5
-metadata/wp_id = 62
-metadata/connect_to = PackedInt32Array(61, 63)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 62
+connect_to = PackedInt32Array(61, 63)
+is_patrol = true
+is_generator = false
 
 [node name="WP_ServerNW_Generator" type="Marker3D" parent="NavWaypoints" unique_id=1143003903]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.2, 0, -20.6)
 gizmo_extents = 0.5
-metadata/wp_id = 63
-metadata/connect_to = PackedInt32Array(62)
-metadata/is_patrol = true
-metadata/is_generator = true
+wp_id = 63
+connect_to = PackedInt32Array(62)
+is_patrol = true
+is_generator = true
 
 [node name="WP_GudangSW_NorthEntry" type="Marker3D" parent="NavWaypoints" unique_id=2077887886]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.8, 0, 16)
 gizmo_extents = 0.5
-metadata/wp_id = 65
-metadata/connect_to = PackedInt32Array(52, 67, 69)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 65
+connect_to = PackedInt32Array(52, 67, 69)
+is_patrol = false
+is_generator = false
 
 [node name="WP_GudangSW_Locker" type="Marker3D" parent="NavWaypoints" unique_id=348458501]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.8, 0, 18)
 gizmo_extents = 0.5
-metadata/wp_id = 67
-metadata/connect_to = PackedInt32Array(65, 66)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 67
+connect_to = PackedInt32Array(65, 66)
+is_patrol = true
+is_generator = false
 
 [node name="WP_GudangSW_EastEntry" type="Marker3D" parent="NavWaypoints" unique_id=1631594778]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.8, 0, 20.8)
 gizmo_extents = 0.5
-metadata/wp_id = 66
-metadata/connect_to = PackedInt32Array(42, 67)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 66
+connect_to = PackedInt32Array(42, 67)
+is_patrol = true
+is_generator = false
 
 [node name="WP_GudangSW_NorthAisle" type="Marker3D" parent="NavWaypoints" unique_id=279255218]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.4, 0, 16)
 gizmo_extents = 0.5
-metadata/wp_id = 69
-metadata/connect_to = PackedInt32Array(65, 68)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 69
+connect_to = PackedInt32Array(65, 68)
+is_patrol = true
+is_generator = false
 
 [node name="WP_GudangSW_WestAisle" type="Marker3D" parent="NavWaypoints" unique_id=1942849353]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.4, 0, 19.2)
 gizmo_extents = 0.5
-metadata/wp_id = 68
-metadata/connect_to = PackedInt32Array(69)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 68
+connect_to = PackedInt32Array(69)
+is_patrol = true
+is_generator = false
 
 [node name="WP_EastSpine_N" type="Marker3D" parent="NavWaypoints" unique_id=466021460]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.8, 0, -10.5)
 gizmo_extents = 0.5
-metadata/wp_id = 70
-metadata/connect_to = PackedInt32Array(14, 71, 80)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 70
+connect_to = PackedInt32Array(14, 71, 80)
+is_patrol = true
+is_generator = false
 
 [node name="WP_EastSpine_Mid" type="Marker3D" parent="NavWaypoints" unique_id=1826364488]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.8, 0, 0)
 gizmo_extents = 0.5
-metadata/wp_id = 71
-metadata/connect_to = PackedInt32Array(16, 70, 72, 73)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 71
+connect_to = PackedInt32Array(16, 70, 72, 73)
+is_patrol = true
+is_generator = false
 
 [node name="WP_EastSpine_S" type="Marker3D" parent="NavWaypoints" unique_id=52157412]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.8, 0, 10.5)
 gizmo_extents = 0.5
-metadata/wp_id = 72
-metadata/connect_to = PackedInt32Array(18, 71, 86)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 72
+connect_to = PackedInt32Array(18, 71, 86)
+is_patrol = true
+is_generator = false
 
 [node name="WP_EastCross_Mid" type="Marker3D" parent="NavWaypoints" unique_id=1342900225]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.5, 0, 0)
 gizmo_extents = 0.5
-metadata/wp_id = 73
-metadata/connect_to = PackedInt32Array(71, 74, 75)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 73
+connect_to = PackedInt32Array(71, 74, 75)
+is_patrol = true
+is_generator = false
 
 [node name="WP_FraksiEN_Entry" type="Marker3D" parent="NavWaypoints" unique_id=1766846674]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.5, 0, -5.5)
 gizmo_extents = 0.5
-metadata/wp_id = 74
-metadata/connect_to = PackedInt32Array(73)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 74
+connect_to = PackedInt32Array(73)
+is_patrol = true
+is_generator = false
 
 [node name="WP_FraksiES_Entry" type="Marker3D" parent="NavWaypoints" unique_id=1140485306]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.5, 0, 5.5)
 gizmo_extents = 0.5
-metadata/wp_id = 75
-metadata/connect_to = PackedInt32Array(73, 76)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 75
+connect_to = PackedInt32Array(73, 76)
+is_patrol = true
+is_generator = false
 
 [node name="WP_FraksiES_Locker" type="Marker3D" parent="NavWaypoints" unique_id=1195239956]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.6, 0, 7.2)
 gizmo_extents = 0.5
-metadata/wp_id = 76
-metadata/connect_to = PackedInt32Array(75)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 76
+connect_to = PackedInt32Array(75)
+is_patrol = true
+is_generator = false
 
 [node name="WP_LoungeNE_Entry" type="Marker3D" parent="NavWaypoints" unique_id=316891464]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.8, 0, -16.2)
 gizmo_extents = 0.5
-metadata/wp_id = 80
-metadata/connect_to = PackedInt32Array(70, 81, 82)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 80
+connect_to = PackedInt32Array(70, 81, 82)
+is_patrol = false
+is_generator = false
 
 [node name="WP_LoungeNE_Locker" type="Marker3D" parent="NavWaypoints" unique_id=1498776517]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.8, 0, -20.5)
 gizmo_extents = 0.5
-metadata/wp_id = 81
-metadata/connect_to = PackedInt32Array(80)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 81
+connect_to = PackedInt32Array(80)
+is_patrol = true
+is_generator = false
 
 [node name="WP_LoungeNE_Center" type="Marker3D" parent="NavWaypoints" unique_id=8325365]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 0, -19.5)
 gizmo_extents = 0.5
-metadata/wp_id = 82
-metadata/connect_to = PackedInt32Array(80, 81)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 82
+connect_to = PackedInt32Array(80, 81)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Sekuriti_WestDoor" type="Marker3D" parent="NavWaypoints" unique_id=1789053246]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 0, 20.8)
 gizmo_extents = 0.5
-metadata/wp_id = 85
-metadata/connect_to = PackedInt32Array(44, 86, 87)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 85
+connect_to = PackedInt32Array(44, 86, 87)
+is_patrol = false
+is_generator = false
 
 [node name="WP_Sekuriti_NorthDoor" type="Marker3D" parent="NavWaypoints" unique_id=1296066178]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.8, 0, 16.5)
 gizmo_extents = 0.5
-metadata/wp_id = 86
-metadata/connect_to = PackedInt32Array(72, 85, 87)
-metadata/is_patrol = false
-metadata/is_generator = false
+wp_id = 86
+connect_to = PackedInt32Array(72, 85, 87)
+is_patrol = false
+is_generator = false
 
 [node name="WP_Sekuriti_Center" type="Marker3D" parent="NavWaypoints" unique_id=309232117]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.3, 0, 19.2)
 gizmo_extents = 0.5
-metadata/wp_id = 87
-metadata/connect_to = PackedInt32Array(85, 86, 88)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 87
+connect_to = PackedInt32Array(85, 86, 88)
+is_patrol = true
+is_generator = false
 
 [node name="WP_Sekuriti_Locker" type="Marker3D" parent="NavWaypoints" unique_id=1069870854]
+script = ExtResource("91_nav_wp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.6, 0, 21.5)
 gizmo_extents = 0.5
-metadata/wp_id = 88
-metadata/connect_to = PackedInt32Array(87)
-metadata/is_patrol = true
-metadata/is_generator = false
+wp_id = 88
+connect_to = PackedInt32Array(87)
+is_patrol = true
+is_generator = false
 
 [node name="Player" parent="." unique_id=444538158 instance=ExtResource("29_player")]
 transform = Transform3D(0.9004, 0, -0.435, 0, 1, 0, 0.435, 0, 0.9004, 26.3, 0.05, 20.2)
@@ -6940,3 +7022,11 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -26.8)
 
 [node name="RoomAcoustics" type="Node" parent="." unique_id=255721028]
 script = ExtResource("43_acoustics")
+
+[node name="Pos1991Props" parent="." instance=ExtResource("92_pos1991")]
+
+[node name="Night5SiegeLayer" parent="." instance=ExtResource("93_n5layer")]
+visible = false
+
+[node name="Night6AftermathLayer" parent="." instance=ExtResource("94_n6layer")]
+visible = false

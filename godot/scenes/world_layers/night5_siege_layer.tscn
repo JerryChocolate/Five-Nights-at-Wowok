@@ -1,0 +1,157 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/office_siege.gd" id="1_siege"]
+[ext_resource type="Script" path="res://scripts/interactable.gd" id="2_inter"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ammo"]
+size = Vector3(0.46, 0.34, 0.34)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ammo"]
+size = Vector3(0.36, 0.22, 0.24)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ammo"]
+albedo_color = Color(0.24, 0.34, 0.2, 1)
+metallic = 0.25
+roughness = 0.55
+emission_enabled = true
+emission = Color(0.85, 0.68, 0.18, 1)
+emission_energy_multiplier = 0.45
+
+[node name="Night5SiegeLayer" type="Node3D"]
+
+[node name="OfficeSiege" type="Node3D" parent="."]
+script = ExtResource("1_siege")
+
+[node name="Night5AmmoPickups" type="Node3D" parent="."]
+
+[node name="AmmoBox_0" type="StaticBody3D" parent="Night5AmmoPickups"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 0.12, 21.8)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("2_inter")
+kind = 5
+
+[node name="Col" type="CollisionShape3D" parent="Night5AmmoPickups/AmmoBox_0"]
+shape = SubResource("BoxShape3D_ammo")
+
+[node name="Visual" type="MeshInstance3D" parent="Night5AmmoPickups/AmmoBox_0"]
+mesh = SubResource("BoxMesh_ammo")
+surface_material_override/0 = SubResource("StandardMaterial3D_ammo")
+
+[node name="Label3D" type="Label3D" parent="Night5AmmoPickups/AmmoBox_0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+pixel_size = 0.002
+billboard = 1
+modulate = Color(1, 0.88, 0.35, 1)
+text = "9MM"
+font_size = 28
+
+[node name="AmmoBox_1" type="StaticBody3D" parent="Night5AmmoPickups"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.1, 0.12, 21.8)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("2_inter")
+kind = 5
+
+[node name="Col" type="CollisionShape3D" parent="Night5AmmoPickups/AmmoBox_1"]
+shape = SubResource("BoxShape3D_ammo")
+
+[node name="Visual" type="MeshInstance3D" parent="Night5AmmoPickups/AmmoBox_1"]
+mesh = SubResource("BoxMesh_ammo")
+surface_material_override/0 = SubResource("StandardMaterial3D_ammo")
+
+[node name="Label3D" type="Label3D" parent="Night5AmmoPickups/AmmoBox_1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+pixel_size = 0.002
+billboard = 1
+modulate = Color(1, 0.88, 0.35, 1)
+text = "9MM"
+font_size = 28
+
+[node name="AmmoBox_2" type="StaticBody3D" parent="Night5AmmoPickups"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 0.12, 15.3)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("2_inter")
+kind = 5
+
+[node name="Col" type="CollisionShape3D" parent="Night5AmmoPickups/AmmoBox_2"]
+shape = SubResource("BoxShape3D_ammo")
+
+[node name="Visual" type="MeshInstance3D" parent="Night5AmmoPickups/AmmoBox_2"]
+mesh = SubResource("BoxMesh_ammo")
+surface_material_override/0 = SubResource("StandardMaterial3D_ammo")
+
+[node name="Label3D" type="Label3D" parent="Night5AmmoPickups/AmmoBox_2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+pixel_size = 0.002
+billboard = 1
+modulate = Color(1, 0.88, 0.35, 1)
+text = "9MM"
+font_size = 28
+
+[node name="AmmoBox_3" type="StaticBody3D" parent="Night5AmmoPickups"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 0.12, 22.9)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("2_inter")
+kind = 5
+
+[node name="Col" type="CollisionShape3D" parent="Night5AmmoPickups/AmmoBox_3"]
+shape = SubResource("BoxShape3D_ammo")
+
+[node name="Visual" type="MeshInstance3D" parent="Night5AmmoPickups/AmmoBox_3"]
+mesh = SubResource("BoxMesh_ammo")
+surface_material_override/0 = SubResource("StandardMaterial3D_ammo")
+
+[node name="Label3D" type="Label3D" parent="Night5AmmoPickups/AmmoBox_3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+pixel_size = 0.002
+billboard = 1
+modulate = Color(1, 0.88, 0.35, 1)
+text = "9MM"
+font_size = 28
+
+[node name="AmmoBox_4" type="StaticBody3D" parent="Night5AmmoPickups"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.4, 0.12, 15.4)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("2_inter")
+kind = 5
+
+[node name="Col" type="CollisionShape3D" parent="Night5AmmoPickups/AmmoBox_4"]
+shape = SubResource("BoxShape3D_ammo")
+
+[node name="Visual" type="MeshInstance3D" parent="Night5AmmoPickups/AmmoBox_4"]
+mesh = SubResource("BoxMesh_ammo")
+surface_material_override/0 = SubResource("StandardMaterial3D_ammo")
+
+[node name="Label3D" type="Label3D" parent="Night5AmmoPickups/AmmoBox_4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+pixel_size = 0.002
+billboard = 1
+modulate = Color(1, 0.88, 0.35, 1)
+text = "9MM"
+font_size = 28
+
+[node name="AmmoBox_5" type="StaticBody3D" parent="Night5AmmoPickups"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.2, 0.12, 20.1)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("2_inter")
+kind = 5
+
+[node name="Col" type="CollisionShape3D" parent="Night5AmmoPickups/AmmoBox_5"]
+shape = SubResource("BoxShape3D_ammo")
+
+[node name="Visual" type="MeshInstance3D" parent="Night5AmmoPickups/AmmoBox_5"]
+mesh = SubResource("BoxMesh_ammo")
+surface_material_override/0 = SubResource("StandardMaterial3D_ammo")
+
+[node name="Label3D" type="Label3D" parent="Night5AmmoPickups/AmmoBox_5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+pixel_size = 0.002
+billboard = 1
+modulate = Color(1, 0.88, 0.35, 1)
+text = "9MM"
+font_size = 28

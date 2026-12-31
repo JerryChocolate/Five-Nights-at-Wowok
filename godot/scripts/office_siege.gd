@@ -7,6 +7,11 @@ class_name OfficeSiege
 
 const TOTAL_TROOPS := 10
 
+@export_group("Night 5 Hide & Seek")
+@export_range(1, 30, 1) var total_troops_config: int = TOTAL_TROOPS
+@export var min_spawn_distance_from_player: float = 8.5
+@export var noise_alert_radius: float = 20.0
+
 var soldiers: Array[SiegeSoldier] = []
 var troops_left := TOTAL_TROOPS
 var total_troops := TOTAL_TROOPS
@@ -21,8 +26,8 @@ var _spawned := false
 
 func setup(world: World) -> void:
 	_world = world
-	troops_left = TOTAL_TROOPS
-	total_troops = TOTAL_TROOPS
+	troops_left = total_troops_config
+	total_troops = total_troops_config
 	boss_active = false
 	post_position = world.get_node("NavWaypoints/WP_Sekuriti_Center").global_position
 	locker_position = world.get_node("NavWaypoints/WP_Sekuriti_Locker").global_position
@@ -40,12 +45,12 @@ func _collect_patrol_points() -> void:
 			if ch is Node3D:
 				var pos := (ch as Node3D).global_position
 				# Skip points right inside the player's starting office so they don't spawn on top of the player.
-				if pos.distance_to(_world.player.global_position) >= 8.5:
+				if pos.distance_to(_world.player.global_position) >= min_spawn_distance_from_player:
 					_patrol_points.append(pos)
 	if _patrol_points.is_empty():
 		for pid in _world.patrol_ids:
 			var p := _world.nav.get_point_position(pid)
-			if p.distance_to(_world.player.global_position) >= 8.5:
+			if p.distance_to(_world.player.global_position) >= min_spawn_distance_from_player:
 				_patrol_points.append(p)
 
 
@@ -55,7 +60,7 @@ func _spawn_hide_and_seek_troops() -> void:
 	_spawned = true
 	var candidates: Array[Vector3] = _patrol_points.duplicate()
 	candidates.shuffle()
-	for i in TOTAL_TROOPS:
+	for i in total_troops_config:
 		var pos: Vector3 = candidates[i % candidates.size()] if not candidates.is_empty() else _world.player.global_position + Vector3(-12.0, 0.0, -8.0)
 		var soldier := SiegeSoldier.new()
 		soldier.name = "RoamSoldier_%d" % (i + 1)
@@ -75,7 +80,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_noise(pos: Vector3, radius: float) -> void:
-	if Game.state != Game.S.PLAYING or boss_active or radius < 20.0:
+	if Game.state != Game.S.PLAYING or boss_active or radius < noise_alert_radius:
 		return
 	for soldier in soldiers:
 		if is_instance_valid(soldier):

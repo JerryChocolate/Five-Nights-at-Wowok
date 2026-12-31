@@ -1,0 +1,254 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/interactable.gd" id="1_inter"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ev"]
+size = Vector3(0.64, 0.42, 0.52)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ev"]
+size = Vector3(0.54, 0.3, 0.42)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ev"]
+albedo_color = Color(0.76, 0.62, 0.44, 1)
+roughness = 0.82
+emission_enabled = true
+emission = Color(0.92, 0.26, 0.12, 1)
+emission_energy_multiplier = 0.45
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_gate"]
+size = Vector3(3.5, 2.9, 0.45)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gate"]
+size = Vector3(3.4, 2.8, 0.35)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gate"]
+albedo_color = Color(0.18, 0.16, 0.16, 1)
+metallic = 0.55
+roughness = 0.45
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_ash"]
+emission_shape = 3
+emission_box_extents = Vector3(14, 2.2, 14)
+gravity = Vector3(0.08, -0.06, -0.05)
+initial_velocity_min = 0.05
+initial_velocity_max = 0.22
+damping_min = 0.2
+damping_max = 0.5
+scale_min = 0.5
+scale_max = 1.4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ash"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.85, 0.24, 0.18, 0.42)
+billboard_mode = 1
+
+[sub_resource type="QuadMesh" id="QuadMesh_ash"]
+material = SubResource("StandardMaterial3D_ash")
+size = Vector2(0.09, 0.09)
+
+[node name="Night6AftermathLayer" type="Node3D"]
+
+[node name="EvidencePoints" type="Node3D" parent="."]
+
+[node name="Evidence_Podium" type="StaticBody3D" parent="EvidencePoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, -5.8)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1_inter")
+kind = 6
+evidence_title = "Arsip Podium Paripurna"
+burn_duration = 2.5
+
+[node name="Col" type="CollisionShape3D" parent="EvidencePoints/Evidence_Podium"]
+shape = SubResource("BoxShape3D_ev")
+
+[node name="Visual" type="MeshInstance3D" parent="EvidencePoints/Evidence_Podium"]
+mesh = SubResource("BoxMesh_ev")
+surface_material_override/0 = SubResource("StandardMaterial3D_ev")
+
+[node name="Label3D" type="Label3D" parent="EvidencePoints/Evidence_Podium"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+pixel_size = 0.0022
+billboard = 1
+modulate = Color(1, 0.42, 0.28, 1)
+outline_modulate = Color(0, 0, 0, 0.85)
+text = "BUKTI: ARSIP PODIUM PARIPURNA"
+font_size = 24
+outline_size = 6
+
+[node name="Evidence_Pimpinan" type="StaticBody3D" parent="EvidencePoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0.98, -23)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1_inter")
+kind = 6
+evidence_title = "Berkas Ruang Pimpinan Utara"
+burn_duration = 2.5
+
+[node name="Col" type="CollisionShape3D" parent="EvidencePoints/Evidence_Pimpinan"]
+shape = SubResource("BoxShape3D_ev")
+
+[node name="Visual" type="MeshInstance3D" parent="EvidencePoints/Evidence_Pimpinan"]
+mesh = SubResource("BoxMesh_ev")
+surface_material_override/0 = SubResource("StandardMaterial3D_ev")
+
+[node name="Label3D" type="Label3D" parent="EvidencePoints/Evidence_Pimpinan"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+pixel_size = 0.0022
+billboard = 1
+modulate = Color(1, 0.42, 0.28, 1)
+outline_modulate = Color(0, 0, 0, 0.85)
+text = "BUKTI: BERKAS RUANG PIMPINAN UTARA"
+font_size = 24
+outline_size = 6
+
+[node name="Evidence_FraksiBarat" type="StaticBody3D" parent="EvidencePoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.3, 0.98, -9)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1_inter")
+kind = 6
+evidence_title = "Kaset Fraksi Barat"
+burn_duration = 2.5
+
+[node name="Col" type="CollisionShape3D" parent="EvidencePoints/Evidence_FraksiBarat"]
+shape = SubResource("BoxShape3D_ev")
+
+[node name="Visual" type="MeshInstance3D" parent="EvidencePoints/Evidence_FraksiBarat"]
+mesh = SubResource("BoxMesh_ev")
+surface_material_override/0 = SubResource("StandardMaterial3D_ev")
+
+[node name="Label3D" type="Label3D" parent="EvidencePoints/Evidence_FraksiBarat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+pixel_size = 0.0022
+billboard = 1
+modulate = Color(1, 0.42, 0.28, 1)
+outline_modulate = Color(0, 0, 0, 0.85)
+text = "BUKTI: KASET FRAKSI BARAT"
+font_size = 24
+outline_size = 6
+
+[node name="Evidence_FraksiTimur" type="StaticBody3D" parent="EvidencePoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.7, 0.98, -9)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1_inter")
+kind = 6
+evidence_title = "Dokumen Fraksi Timur"
+burn_duration = 2.5
+
+[node name="Col" type="CollisionShape3D" parent="EvidencePoints/Evidence_FraksiTimur"]
+shape = SubResource("BoxShape3D_ev")
+
+[node name="Visual" type="MeshInstance3D" parent="EvidencePoints/Evidence_FraksiTimur"]
+mesh = SubResource("BoxMesh_ev")
+surface_material_override/0 = SubResource("StandardMaterial3D_ev")
+
+[node name="Label3D" type="Label3D" parent="EvidencePoints/Evidence_FraksiTimur"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+pixel_size = 0.0022
+billboard = 1
+modulate = Color(1, 0.42, 0.28, 1)
+outline_modulate = Color(0, 0, 0, 0.85)
+text = "BUKTI: DOKUMEN FRAKSI TIMUR"
+font_size = 24
+outline_size = 6
+
+[node name="ExitGate_LobiGaruda" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 28.6)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1_inter")
+kind = 7
+
+[node name="Col" type="CollisionShape3D" parent="ExitGate_LobiGaruda"]
+shape = SubResource("BoxShape3D_gate")
+
+[node name="Visual" type="MeshInstance3D" parent="ExitGate_LobiGaruda"]
+mesh = SubResource("BoxMesh_gate")
+surface_material_override/0 = SubResource("StandardMaterial3D_gate")
+
+[node name="GateLabel" type="Label3D" parent="ExitGate_LobiGaruda"]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 0, 1.72, -0.25)
+pixel_size = 0.0026
+modulate = Color(1, 0.88, 0.82, 1)
+outline_modulate = Color(0, 0, 0, 0.9)
+text = "GERBANG KELUAR • LOBI GARUDA"
+font_size = 34
+outline_size = 8
+
+[node name="AftermathAshParticles" type="Node3D" parent="."]
+
+[node name="AftermathAsh_0" type="GPUParticles3D" parent="AftermathAshParticles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 1.8, 21)
+amount = 64
+lifetime = 6.5
+preprocess = 3.0
+visibility_aabb = AABB(-18, -3, -18, 36, 8, 36)
+process_material = SubResource("ParticleProcessMaterial_ash")
+draw_pass_1 = SubResource("QuadMesh_ash")
+
+[node name="AftermathAsh_1" type="GPUParticles3D" parent="AftermathAshParticles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+amount = 64
+lifetime = 6.5
+preprocess = 3.0
+visibility_aabb = AABB(-18, -3, -18, 36, 8, 36)
+process_material = SubResource("ParticleProcessMaterial_ash")
+draw_pass_1 = SubResource("QuadMesh_ash")
+
+[node name="AftermathAsh_2" type="GPUParticles3D" parent="AftermathAshParticles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 20)
+amount = 64
+lifetime = 6.5
+preprocess = 3.0
+visibility_aabb = AABB(-18, -3, -18, 36, 8, 36)
+process_material = SubResource("ParticleProcessMaterial_ash")
+draw_pass_1 = SubResource("QuadMesh_ash")
+
+[node name="AftermathAsh_3" type="GPUParticles3D" parent="AftermathAshParticles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 1.8, -16)
+amount = 64
+lifetime = 6.5
+preprocess = 3.0
+visibility_aabb = AABB(-18, -3, -18, 36, 8, 36)
+process_material = SubResource("ParticleProcessMaterial_ash")
+draw_pass_1 = SubResource("QuadMesh_ash")
+
+[node name="AftermathAuraLights" type="Node3D" parent="."]
+
+[node name="AftermathAura_0" type="OmniLight3D" parent="AftermathAuraLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+light_color = Color(0.95, 0.08, 0.07, 1)
+light_energy = 1.65
+omni_range = 14.5
+omni_attenuation = 1.4
+
+[node name="AftermathAura_1" type="OmniLight3D" parent="AftermathAuraLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 22)
+light_color = Color(0.95, 0.08, 0.07, 1)
+light_energy = 1.65
+omni_range = 14.5
+omni_attenuation = 1.4
+
+[node name="AftermathAura_2" type="OmniLight3D" parent="AftermathAuraLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 2.8, 19)
+light_color = Color(0.95, 0.08, 0.07, 1)
+light_energy = 1.65
+omni_range = 14.5
+omni_attenuation = 1.4
+
+[node name="AftermathAura_3" type="OmniLight3D" parent="AftermathAuraLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 2.8, -19)
+light_color = Color(0.95, 0.08, 0.07, 1)
+light_energy = 1.65
+omni_range = 14.5
+omni_attenuation = 1.4
+
+[node name="AftermathAura_4" type="OmniLight3D" parent="AftermathAuraLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -21)
+light_color = Color(0.95, 0.08, 0.07, 1)
+light_energy = 1.65
+omni_range = 14.5
+omni_attenuation = 1.4

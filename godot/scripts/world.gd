@@ -10,6 +10,13 @@ class_name World
 @export var standalone_god_mode: bool = false
 @export var standalone_freeze_enemy: bool = false
 
+@export_group("Night 6 Environment")
+@export var n6_fog_color: Color = Color(0.34, 0.045, 0.040, 1.0)
+@export var n6_fog_density: float = 0.085
+@export var n6_ambient_color: Color = Color(0.32, 0.045, 0.042, 1.0)
+@export var n6_ambient_energy: float = 0.42
+@export var n6_volumetric_fog_density: float = 0.048
+
 const PropShaderUtil := preload("res://scripts/prop_shader_util.gd")
 const JOKOWI_SCENE := preload("res://scenes/jokowi.tscn")
 const AFTERMATH_ENTITY_SCENE := preload("res://scenes/aftermath_entity.tscn")
@@ -467,15 +474,19 @@ func _collect_scene_nodes() -> void:
 
 	# Pasang Telepon Pos Sekuriti 1991 di atas meja kanan Pos Sekuriti Tenggara + Kalender Nov 1991 & Memo Arsip
 	var pos_room := get_node_or_null("Rooms/PosSekuritiTenggara")
-	if pos_room and pos_room.get_node_or_null("DeskPhone") == null:
-		desk_phone = DESK_PHONE_SCENE.instantiate() as DeskPhone
-		desk_phone.name = "DeskPhone"
-		desk_phone.position = Vector3(26.95, 0.85, 22.55)
-		desk_phone.rotation.y = PI # menghadap -Z ke arah pemain di meja pos
-		pos_room.add_child(desk_phone)
-	elif pos_room:
-		desk_phone = pos_room.get_node_or_null("DeskPhone") as DeskPhone
-	if pos_room:
+	var pos_layer := get_node_or_null("Pos1991Props")
+	if pos_layer:
+		desk_phone = pos_layer.get_node_or_null("DeskPhone") as DeskPhone
+	if desk_phone == null:
+		if pos_room and pos_room.get_node_or_null("DeskPhone") == null:
+			desk_phone = DESK_PHONE_SCENE.instantiate() as DeskPhone
+			desk_phone.name = "DeskPhone"
+			desk_phone.position = Vector3(26.95, 0.85, 22.55)
+			desk_phone.rotation.y = PI # menghadap -Z ke arah pemain di meja pos
+			pos_room.add_child(desk_phone)
+		elif pos_room:
+			desk_phone = pos_room.get_node_or_null("DeskPhone") as DeskPhone
+	if pos_room and pos_layer == null:
 		_spawn_pos_1991_props(pos_room)
 
 	_disable_glass_shadows(self)
@@ -489,15 +500,17 @@ func _collect_scene_nodes() -> void:
 		for ch in nw.get_children():
 			if ch is Node3D:
 				var m := ch as Node3D
-				var wid := int(m.get_meta("wp_id", -1))
+				var wid := (m as NavWaypoint).wp_id if m is NavWaypoint and (m as NavWaypoint).wp_id >= 0 else int(m.get_meta("wp_id", -1))
 				if wid < 0:
 					continue
 				nav.add_point(wid, m.position)
-				if bool(m.get_meta("is_patrol", false)):
+				var is_pat := (m as NavWaypoint).is_patrol if m is NavWaypoint else bool(m.get_meta("is_patrol", false))
+				var is_gen := (m as NavWaypoint).is_generator if m is NavWaypoint else bool(m.get_meta("is_generator", false))
+				if is_pat:
 					patrol_ids.append(wid)
-				if bool(m.get_meta("is_generator", false)):
+				if is_gen:
 					generator_nav_id = wid
-				var conns: PackedInt32Array = m.get_meta("connect_to", PackedInt32Array())
+				var conns: PackedInt32Array = (m as NavWaypoint).connect_to if (m is NavWaypoint and not (m as NavWaypoint).connect_to.is_empty()) else m.get_meta("connect_to", PackedInt32Array())
 				for target_id in conns:
 					pending_edges.append(Vector2i(wid, target_id))
 		for edge in pending_edges:
@@ -517,14 +530,15 @@ func _collect_scene_nodes() -> void:
 					if mnode:
 						mnode.transform = Transform3D(basis_ortho, cnode.position)
 				var fwd := -cnode.global_transform.basis.z.normalized()
+				var cp := cnode as CCTVCameraPoint
 				cams.append({
-					"name": String(cnode.get_meta("cam_title", cnode.name)),
-					"short": String(cnode.get_meta("cam_short", "CAM")),
+					"name": cp.cam_title if cp != null else String(cnode.get_meta("cam_title", cnode.name)),
+					"short": cp.cam_short if cp != null else String(cnode.get_meta("cam_short", "CAM")),
 					"pos": cnode.position,
 					"look": cnode.position + fwd * 8.0,
-					"room_center": Vector3(cnode.get_meta("room_center", Vector3.ZERO)),
-					"half_extents": Vector2(cnode.get_meta("room_half_extents", Vector2(10.0, 10.0))),
-					"is_ring": bool(cnode.get_meta("is_ring", false)),
+					"room_center": cp.room_center if cp != null else Vector3(cnode.get_meta("room_center", Vector3.ZERO)),
+					"half_extents": cp.room_half_extents if cp != null else Vector2(cnode.get_meta("room_half_extents", Vector2(10.0, 10.0))),
+					"is_ring": cp.is_ring if cp != null else bool(cnode.get_meta("is_ring", false)),
 				})
 
 
@@ -681,11 +695,20 @@ func build(night: int) -> void:
 			aftermath_entity = null
 		if enemy and player:
 			enemy.setup(nav, patrol_ids, generator_nav_id, player, night, self)
+			var n5_layer := get_node_or_null("Night5SiegeLayer") as Node3D
 			if Game.is_fps_night(night):
-				siege = OfficeSiege.new()
-				siege.name = "OfficeSiege"
-				add_child(siege)
+				if n5_layer:
+					n5_layer.visible = true
+					n5_layer.process_mode = Node.PROCESS_MODE_INHERIT
+					siege = n5_layer.get_node_or_null("OfficeSiege") as OfficeSiege
+				if siege == null:
+					siege = OfficeSiege.new()
+					siege.name = "OfficeSiege"
+					add_child(siege)
 				siege.setup(self)
+			elif n5_layer:
+				n5_layer.visible = false
+				n5_layer.process_mode = Node.PROCESS_MODE_DISABLED
 		if jokowi == null or not is_instance_valid(jokowi):
 			jokowi = JOKOWI_SCENE.instantiate() as Node3D
 			add_child(jokowi)
@@ -972,8 +995,12 @@ func _spawn_pos_1991_props(pos_room: Node) -> void:
 		memo.add_child(memo_lbl)
 
 
-## Cadangan 9mm di dalam pos yang dikepung.
+## Cadangan 9mm di dalam pos yang dikepung (pakai Night5SiegeLayer .tscn bila ada).
 func _spawn_night5_ammo_pickups(active: bool) -> void:
+	var n5_layer := get_node_or_null("Night5SiegeLayer") as Node3D
+	if n5_layer != null:
+		_set_layer_active(n5_layer, active)
+		return
 	var old := get_node_or_null("Night5AmmoPickups")
 	if old:
 		old.queue_free()
@@ -1022,13 +1049,13 @@ func _apply_night_environment(is_n6: bool) -> void:
 		env.background_mode = Environment.BG_COLOR
 		env.background_color = Color(0.06, 0.008, 0.008, 1.0)
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color(0.32, 0.045, 0.042, 1.0)
-		env.ambient_light_energy = 0.42
+		env.ambient_light_color = n6_ambient_color
+		env.ambient_light_energy = n6_ambient_energy
 		env.fog_enabled = true
 		env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-		env.fog_light_color = Color(0.34, 0.045, 0.040, 1.0)
+		env.fog_light_color = n6_fog_color
 		env.fog_light_energy = 1.15
-		env.fog_density = 0.085 # jarak pandang efektif ~10-14m dalam kabut merah asap
+		env.fog_density = n6_fog_density # jarak pandang efektif ~10-14m dalam kabut merah asap
 		env.fog_aerial_perspective = 0.35
 		env.glow_enabled = not _is_compat
 		env.glow_intensity = 0.46
@@ -1039,7 +1066,7 @@ func _apply_night_environment(is_n6: bool) -> void:
 		env.adjustment_saturation = 0.88
 		if not _is_compat and Game.graphics_preset >= Game.Gfx.BALANCED:
 			env.volumetric_fog_enabled = true
-			env.volumetric_fog_density = 0.048
+			env.volumetric_fog_density = n6_volumetric_fog_density
 			env.volumetric_fog_albedo = Color(0.58, 0.12, 0.11, 1.0)
 			env.volumetric_fog_emission = Color(0.16, 0.015, 0.014, 1.0)
 			env.volumetric_fog_emission_energy = 0.55
@@ -1063,8 +1090,40 @@ func _apply_night_environment(is_n6: bool) -> void:
 		env.adjustment_saturation = 0.96
 
 
-## Prop pasca-penembakan Night 6: 4 titik bukti arsip, gerbang keluar Lobi Garuda, partikel asap/abu, & bekas tembakan.
+func _set_layer_active(layer: Node3D, active: bool) -> void:
+	layer.visible = active
+	layer.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+	_set_collision_active_recursive(layer, active)
+
+
+func _set_collision_active_recursive(node: Node, active: bool) -> void:
+	if node is CollisionObject3D:
+		var co := node as CollisionObject3D
+		if active:
+			if co.has_meta("_saved_col_layer"):
+				co.collision_layer = int(co.get_meta("_saved_col_layer"))
+		else:
+			if not co.has_meta("_saved_col_layer"):
+				co.set_meta("_saved_col_layer", co.collision_layer)
+			co.collision_layer = 0
+	for ch in node.get_children():
+		_set_collision_active_recursive(ch, active)
+
+
+## Prop pasca-penembakan Night 6: pakai Night6AftermathLayer (.tscn) bila ada di world.tscn, plus detail debris prosedural.
 func _spawn_night6_aftermath_world(active: bool) -> void:
+	var n6_layer := get_node_or_null("Night6AftermathLayer") as Node3D
+	if n6_layer != null:
+		_set_layer_active(n6_layer, active)
+		if not active:
+			return
+		# Sesuaikan jumlah partikel abu pada mode compat
+		var ash_holder := n6_layer.get_node_or_null("AftermathAshParticles")
+		if ash_holder and _is_compat:
+			for ch in ash_holder.get_children():
+				if ch is GPUParticles3D:
+					(ch as GPUParticles3D).amount = 28
+		return
 	var old := get_node_or_null("Night6Aftermath")
 	if old:
 		old.queue_free()

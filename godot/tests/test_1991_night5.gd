@@ -45,7 +45,8 @@ func _run() -> void:
 
 	_check(pos_room != null and pos_room.get_node_or_null("Calendar1991") == null, "Kalender dinding prosedural sudah dihilangkan")
 	_check(pos_room != null and pos_room.get_node_or_null("ArchiveMemo1991") != null, "Memo Arsip 1991 terpasang di meja Pos Sekuriti")
-	_check(world.get_node_or_null("Night5AmmoPickups") != null and world.get_node("Night5AmmoPickups").get_child_count() == 6, "6 kotak amunisi 9mm tersebar di Night 5")
+	var ammo_holder := world.find_child("Night5AmmoPickups", true, false)
+	_check(ammo_holder != null and ammo_holder.get_child_count() == 6, "6 kotak amunisi 9mm tersebar di Night 5")
 	_check(player.has_gun and player.gun.visible, "Pemain otomatis memegang Pistol Dinas 1991 di Night 5")
 	_check(game.ammo == 12 and game.ammo_reserve == 36, "Amunisi awal 12 / 36")
 	_check(enemy._armed_pistol and enemy._pistol_node != null and enemy._pistol_node.visible, "Prabowo membawa pistol 3D di Night 5")
