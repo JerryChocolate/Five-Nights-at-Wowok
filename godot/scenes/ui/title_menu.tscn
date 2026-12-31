@@ -1,0 +1,190 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Theme" path="res://ui/theme.tres" id="1_theme"]
+[ext_resource type="Shader" path="res://shaders/menu_fnaf_bg.gdshader" id="2_bg_sh"]
+[ext_resource type="Texture2D" path="res://assets/img/wowok_menu.jpg" id="3_bg_main"]
+[ext_resource type="Texture2D" path="res://assets/img/jokowi_menu_flicker.jpg" id="4_bg_alt"]
+[ext_resource type="Shader" path="res://shaders/ui_crt_overlay.gdshader" id="5_crt_sh"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bg"]
+shader = ExtResource("2_bg_sh")
+shader_parameter/alt_tex = ExtResource("4_bg_alt")
+shader_parameter/flicker_mix = 0.0
+shader_parameter/glitch_burst = 0.0
+shader_parameter/noise_strength = 0.15
+shader_parameter/scanline_strength = 0.16
+shader_parameter/vignette_strength = 0.8
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_nav"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
+shader = ExtResource("5_crt_sh")
+shader_parameter/scanline_strength = 0.11
+shader_parameter/noise_strength = 0.085
+shader_parameter/glitch_strength = 0.1
+shader_parameter/vignette_strength = 0.42
+
+[node name="TitleMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+
+[node name="BgRect" type="TextureRect" parent="."]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_bg")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_bg_main")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="SafeMargin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 88
+theme_override_constants/margin_top = 52
+theme_override_constants/margin_right = 88
+theme_override_constants/margin_bottom = 52
+
+[node name="Stage" type="Control" parent="SafeMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="NavCol" type="VBoxContainer" parent="SafeMargin/Stage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+grow_vertical = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="NavButtonTemplate" type="Button" parent="SafeMargin/Stage/NavCol"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(460, 58)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_colors/font_color = Color(0.56, 0.58, 0.62, 1)
+theme_override_colors/font_focus_color = Color(0.98, 0.97, 0.94, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(0.98, 0.97, 0.94, 1)
+theme_override_colors/font_disabled_color = Color(0.28, 0.29, 0.32, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.92)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 42
+theme_override_styles/normal = SubResource("StyleBoxEmpty_nav")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_nav")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_nav")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_nav")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_nav")
+text = "  MALAM BARU (TEMPLATE)"
+flat = true
+alignment = 0
+
+[node name="TitleBox" type="VBoxContainer" parent="SafeMargin/Stage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -620.0
+offset_top = 26.0
+offset_right = -12.0
+offset_bottom = 260.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="TitleTop" type="Label" parent="SafeMargin/Stage/TitleBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.93, 0.9, 1)
+theme_override_colors/font_shadow_color = Color(0.68, 0.05, 0.05, 0.85)
+theme_override_colors/font_outline_color = Color(0.05, 0.01, 0.01, 0.95)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 5
+theme_override_constants/outline_size = 10
+theme_override_constants/shadow_outline_size = 14
+theme_override_font_sizes/font_size = 84
+text = "FIVE NIGHTS"
+horizontal_alignment = 2
+
+[node name="TitleSlash" type="ColorRect" parent="SafeMargin/Stage/TitleBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 3)
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+color = Color(0.82, 0.08, 0.08, 0.92)
+
+[node name="TitleBottom" type="Label" parent="SafeMargin/Stage/TitleBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.96, 0.94, 1)
+theme_override_colors/font_shadow_color = Color(0.75, 0.04, 0.04, 0.9)
+theme_override_colors/font_outline_color = Color(0.05, 0.01, 0.01, 0.95)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 5
+theme_override_constants/outline_size = 10
+theme_override_constants/shadow_outline_size = 16
+theme_override_font_sizes/font_size = 92
+text = "AT WOWOK"
+horizontal_alignment = 2
+
+[node name="SubtitleLabel" type="Label" parent="SafeMargin/Stage/TitleBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.66, 0.66, 0.88)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 19
+text = "ARSIP RAHASIA • 8–12 NOVEMBER 1991"
+horizontal_alignment = 2
+
+[node name="FooterLabel" type="Label" parent="SafeMargin/Stage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -28.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.58, 0.6, 0.62, 0.82)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "v2.1.0 REMAKE  |  FIVE NIGHTS AT WOWOK  |  GODOT 4.7"
+horizontal_alignment = 1
+
+[node name="CRTOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_crt")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
