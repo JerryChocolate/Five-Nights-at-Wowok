@@ -45,6 +45,10 @@ signal evidence_burn_progress(progress: float, label: String)
 enum S { MENU, PLAYING, DEAD, WON }
 enum Gfx { LOW = 0, BALANCED = 1, HIGH = 2 }
 
+const CONFIG_PATH := "res://data/game_config.tres"
+const DEATH_SCREENS_PATH := "res://data/death_screens.tres"
+const AUDIO_CUES_PATH := "res://data/audio_cues.tres"
+
 const NIGHT_LENGTH := 330.0 # detik nyata per malam (12 AM -> 6 AM)
 const MAX_MAIN_NIGHT := 5
 const SECRET_NIGHT := 6
@@ -55,6 +59,10 @@ const PLAYER_MAX_HP := 100.0
 const PISTOL_MAG_SIZE := 12
 const BOSS_NIGHT5_MAX_HP := 240.0
 const AFTERMATH_EVIDENCE_TOTAL := 4
+
+var config: GameConfig
+var death_screens: DeathScreensConfig
+var audio_cues: AudioCuesConfig
 
 var state: int = S.MENU
 var night := 1
@@ -132,10 +140,52 @@ var _last_gen_q := 0.0
 
 
 func _ready() -> void:
+	_load_resources()
 	_register_inputs()
 	_load()
 	apply_audio()
 	apply_graphics.call_deferred()
+
+
+func _load_resources() -> void:
+	if ResourceLoader.exists(CONFIG_PATH):
+		config = load(CONFIG_PATH) as GameConfig
+	if config == null:
+		config = GameConfig.new()
+	if ResourceLoader.exists(DEATH_SCREENS_PATH):
+		death_screens = load(DEATH_SCREENS_PATH) as DeathScreensConfig
+	if death_screens == null:
+		death_screens = DeathScreensConfig.new()
+	if ResourceLoader.exists(AUDIO_CUES_PATH):
+		audio_cues = load(AUDIO_CUES_PATH) as AudioCuesConfig
+	if audio_cues == null:
+		audio_cues = AudioCuesConfig.new()
+
+
+func get_night_config(n: int = -1) -> NightConfig:
+	var target := night if n < 0 else n
+	if config == null:
+		_load_resources()
+	return config.get_night(target)
+
+
+func get_night_length(n: int = -1) -> float:
+	var nc := get_night_config(n)
+	if nc != null and nc.night_length_override > 0.0:
+		return nc.night_length_override
+	return config.night_length if config != null else NIGHT_LENGTH
+
+
+func get_player_max_hp() -> float:
+	return config.player_max_hp if config != null else PLAYER_MAX_HP
+
+
+func get_pistol_mag_size() -> int:
+	return config.pistol_mag_size if config != null else PISTOL_MAG_SIZE
+
+
+func get_aftermath_evidence_total() -> int:
+	return config.aftermath_evidence_total if config != null else AFTERMATH_EVIDENCE_TOTAL
 
 
 func _input(event: InputEvent) -> void:
@@ -221,43 +271,70 @@ func hint(action: StringName) -> String:
 # ---------- Latar 1991 & Countdown menuju 12 November 1991 ----------
 func is_fps_night(n: int = -1) -> bool:
 	var target := night if n < 0 else n
+	var nc := get_night_config(target)
+	if nc != null:
+		return nc.mode == NightConfig.NightMode.FPS_SIEGE
 	return target == MAX_MAIN_NIGHT
 
 func is_aftermath_night(n: int = -1) -> bool:
 	var target := night if n < 0 else n
+	var nc := get_night_config(target)
+	if nc != null:
+		return nc.mode == NightConfig.NightMode.AFTERMATH
 	return target >= SECRET_NIGHT
 
 func get_night_date_day(n: int = -1) -> int:
 	var target := night if n < 0 else n
+	var nc := get_night_config(target)
+	if nc != null:
+		return nc.date_day
 	# Countdown menuju 12 Nov 1991: Night 1=8, 2=9, 3=10, 4=11, 5=12 (Klimaks), 6=13 (Epilog)
 	return clampi(7 + target, 8, 13)
 
 func get_night_date_short(n: int = -1) -> String:
+	var nc := get_night_config(n)
+	if nc != null and not nc.date_short.is_empty():
+		return nc.date_short
 	return "NOV. %02d 1991" % get_night_date_day(n)
 
 func get_night_date_full(n: int = -1) -> String:
+	var nc := get_night_config(n)
+	if nc != null and not nc.date_full.is_empty():
+		return nc.date_full
 	return "%d NOVEMBER 1991" % get_night_date_day(n)
 
 func get_night_archive_code(n: int = -1) -> String:
+	var nc := get_night_config(n)
+	if nc != null and not nc.archive_code.is_empty():
+		return nc.archive_code
 	return "ARSIP-91/11-%02d" % get_night_date_day(n)
 
 func get_night_tape_wear(n: int = -1) -> float:
 	var target := night if n < 0 else n
+	var nc := get_night_config(target)
+	if nc != null:
+		return nc.tape_wear
 	# Kerusakan pita VHS-C / Betacam 1991 makin berat mendekati 12 Nov 1991
 	return clampf(0.18 + float(target - 1) * 0.17, 0.18, 0.92)
 
 func get_night_dim_factor(n: int = -1) -> float:
 	var target := night if n < 0 else n
+	var nc := get_night_config(target)
+	if nc != null:
+		return nc.light_dim_factor
 	# Pencahayaan gedung makin redup/darurat tiap malam menuju 12 Nov 1991
 	return lerpf(1.0, 0.56, clampf(float(target - 1) / 4.0, 0.0, 1.0))
 
 func get_night_lore_tag(n: int = -1) -> String:
 	var target := night if n < 0 else n
+	var nc := get_night_config(target)
+	if nc != null and not nc.lore_tag.is_empty():
+		return nc.lore_tag
 	match target:
-		1: return "ARSIP SHIFT MALAM â€¢ SIAGA AWAL"
-		2: return "ARSIP SHIFT MALAM â€¢ JAM MALAM BERLAKU"
-		3: return "ARSIP SHIFT MALAM â€¢ SINYAL TERGANGGU"
-		4: return "ARSIP SHIFT MALAM â€¢ H-1 INSIDEN"
+		1: return "ARSIP SHIFT MALAM • SIAGA AWAL"
+		2: return "ARSIP SHIFT MALAM • JAM MALAM BERLAKU"
+		3: return "ARSIP SHIFT MALAM • SINYAL TERGANGGU"
+		4: return "ARSIP SHIFT MALAM • H-1 INSIDEN"
 		5: return "PENGEPUNGAN POS SEKURITI"
 		_: return "EPILOG 13 NOV 1991 • PASCA-PENEMBAKAN"
 
@@ -269,9 +346,14 @@ func set_state(s: int) -> void:
 
 func start_night(n: int) -> void:
 	night = clampi(n, 1, MAX_NIGHT)
+	var nc := get_night_config(night)
+	var cfg := config if config != null else GameConfig.new()
+	var start_out := nc.start_power_out if nc != null else is_aftermath_night(night)
+	var mag_size := cfg.pistol_mag_size
+	var max_hp := cfg.player_max_hp
 	elapsed = 0.0
 	hour = 0
-	power = 0.0 if is_aftermath_night(night) else 100.0
+	power = 0.0 if start_out else 100.0
 	usage = 1
 	battery = 100.0
 	breath = 100.0
@@ -281,18 +363,18 @@ func start_night(n: int) -> void:
 	door_states.clear()
 	camera_open = false
 	cctv_flash_on = false
-	power_is_out = is_aftermath_night(night)
+	power_is_out = start_out
 	is_hidden = false
 	flashlight_on = false
 	threat = 0
 	suppress_next_threat_stinger = false
-	ammo = PISTOL_MAG_SIZE if is_fps_night(night) else 0
-	ammo_reserve = 36 if is_fps_night(night) else 0
+	ammo = mag_size if is_fps_night(night) else 0
+	ammo_reserve = cfg.pistol_starting_reserve if is_fps_night(night) else 0
 	weapon_reloading = false
-	player_hp = PLAYER_MAX_HP
+	player_hp = max_hp
 	_hp_regen_delay = 0.0
-	_last_hp_q = PLAYER_MAX_HP
-	boss_max_hp = BOSS_NIGHT5_MAX_HP
+	_last_hp_q = max_hp
+	boss_max_hp = cfg.boss_night5_max_hp
 	boss_hp = boss_max_hp if is_fps_night(night) else 0.0
 	boss_defeated = false
 	killcam_active = false
@@ -310,11 +392,11 @@ func start_night(n: int) -> void:
 	objective_kind = &""
 	objective_title = ""
 	objective_timer = 0.0
-	_objective_next_cd = maxf(14.0, 26.0 - float(night) * 2.0)
+	_objective_next_cd = maxf(cfg.objective_first_delay_min, cfg.objective_first_delay_base - float(night) * cfg.objective_first_delay_per_night)
 	_last_obj_q = -1.0
 	_obj_cycle = 0
-	_briefing_timer = 4.0
-	_briefing_sent = is_fps_night(night) or is_aftermath_night(night) # Night 5 & 6 skip desk phone briefing.
+	_briefing_timer = cfg.briefing_start_delay
+	_briefing_sent = nc.skip_phone_briefing if nc != null else (is_fps_night(night) or is_aftermath_night(night))
 	phone_ringing = false
 	phone_is_objective = false
 	phone_in_call = false
@@ -332,8 +414,8 @@ func start_night(n: int) -> void:
 	hidden_changed.emit(false)
 	threat_changed.emit(0)
 	ammo_changed.emit(ammo)
-	weapon_state_changed.emit(ammo, PISTOL_MAG_SIZE, ammo_reserve, false)
-	player_hp_changed.emit(player_hp, PLAYER_MAX_HP, false)
+	weapon_state_changed.emit(ammo, mag_size, ammo_reserve, false)
+	player_hp_changed.emit(player_hp, max_hp, false)
 	boss_hp_changed.emit(boss_hp, boss_max_hp, is_fps_night(night))
 	camera_toggled.emit(false)
 	cctv_flash_changed.emit(false)
@@ -341,7 +423,7 @@ func start_night(n: int) -> void:
 	door_count_changed.emit(0)
 	objective_changed.emit("", 0.0, false, false)
 	phone_transcript_changed.emit("")
-	aftermath_progress_changed.emit(0, AFTERMATH_EVIDENCE_TOTAL, false, false)
+	aftermath_progress_changed.emit(0, cfg.aftermath_evidence_total, false, false)
 	evidence_burn_progress.emit(0.0, "")
 	set_state(S.PLAYING)
 
@@ -379,7 +461,8 @@ func _process(delta: float) -> void:
 				phone_is_objective = false
 				phone_briefing_started.emit(night)
 	if not is_aftermath_night():
-		var h := int(elapsed / NIGHT_LENGTH * 6.0)
+		var nlen := maxf(10.0, get_night_length())
+		var h := int(elapsed / nlen * 6.0)
 		if h != hour:
 			hour = h
 			hour_changed.emit(hour)
@@ -387,16 +470,17 @@ func _process(delta: float) -> void:
 			win()
 			return
 
+	var cfg := config if config != null else GameConfig.new()
 	# Regenerasi HP ala Call of Duty khusus Night 5 (12 Nov 1991)
-	if is_fps_night() and player_hp < PLAYER_MAX_HP:
+	if is_fps_night() and player_hp < cfg.player_max_hp:
 		if _hp_regen_delay > 0.0:
 			_hp_regen_delay = maxf(0.0, _hp_regen_delay - delta)
 		else:
-			player_hp = minf(PLAYER_MAX_HP, player_hp + 24.0 * delta)
+			player_hp = minf(cfg.player_max_hp, player_hp + cfg.player_hp_regen_rate * delta)
 			var hq := snappedf(player_hp, 1.0)
 			if hq != _last_hp_q:
 				_last_hp_q = hq
-				player_hp_changed.emit(player_hp, PLAYER_MAX_HP, false)
+				player_hp_changed.emit(player_hp, cfg.player_max_hp, false)
 
 	# Cooldown generator: gunakan ceilf agar transisi 1s -> 0s (Siap) tidak pernah macet di 1s!
 	if gen_cooldown > 0.0:
@@ -429,13 +513,13 @@ func _process(delta: float) -> void:
 
 	# Napas / ketenangan di loker (anti-camping)
 	if is_hidden:
-		var b_rate := 7.2 + float(night) * 0.8 + (3.2 if threat >= 2 else 0.0)
+		var b_rate := cfg.breath_base_drain + float(night) * cfg.breath_per_night_drain + (cfg.breath_high_threat_drain if threat >= 2 else 0.0)
 		breath = maxf(0.0, breath - b_rate * delta)
 		if breath <= 0.0:
 			toast.emit("Napas habis! Kamu panik keluar dari loker!")
 			force_unhide.emit()
 	elif breath < 100.0:
-		breath = minf(100.0, breath + 18.0 * delta)
+		breath = minf(100.0, breath + cfg.breath_recovery_rate * delta)
 	var bq := snappedf(breath, 0.5)
 	if bq != _last_breath_q:
 		_last_breath_q = bq
@@ -444,11 +528,12 @@ func _process(delta: float) -> void:
 	if power_is_out or debug_infinite_power:
 		return
 
-	var night_mult := 1.25 if night >= SECRET_NIGHT else 1.0
-	var rate := (0.042 + 0.012 * float(night) + 0.095 * float(closed_doors)
-			+ (0.10 if camera_open else 0.0)
-			+ (0.14 if cctv_flash_on else 0.0)
-			+ (0.22 if generator_sabotaged else 0.0)) * night_mult
+	var nc := get_night_config()
+	var night_mult := nc.drain_multiplier if nc != null else (cfg.secret_night_drain_mult if night >= SECRET_NIGHT else 1.0)
+	var rate := (cfg.base_drain + cfg.per_night_drain * float(night) + cfg.per_door_drain * float(closed_doors)
+			+ (cfg.camera_drain if camera_open else 0.0)
+			+ (cfg.cctv_flash_drain if cctv_flash_on else 0.0)
+			+ (cfg.sabotage_drain if generator_sabotaged else 0.0)) * night_mult
 	power = maxf(0.0, power - rate * delta)
 	var q := snappedf(power, 0.1)
 	if q != _last_power_q:
@@ -532,17 +617,17 @@ func change_doors(delta: int, door_id: int = -1, closed_val: bool = false) -> vo
 
 
 func _start_next_objective() -> void:
-	var pool := [
-		{"kind": &"cctv", "title": "Cek Monitor CCTV CRT [C]"},
-		{"kind": &"phone", "title": "Angkat Telepon Pos [E]"},
-		{"kind": &"door", "title": "Uji Tutup Pintu Sekuriti [E]"},
-		{"kind": &"generator", "title": "Periksa Generator Barat Laut [E]"},
-	]
-	var pick: Dictionary = pool[_obj_cycle % pool.size()]
+	var cfg := config if config != null else GameConfig.new()
+	var pool_size := mini(cfg.objective_kinds.size(), cfg.objective_titles.size())
+	if pool_size <= 0:
+		objective_kind = &"cctv"
+		objective_title = "Cek Monitor CCTV CRT [C]"
+	else:
+		var idx := _obj_cycle % pool_size
+		objective_kind = cfg.objective_kinds[idx]
+		objective_title = cfg.objective_titles[idx]
 	_obj_cycle += 1
-	objective_kind = pick.kind
-	objective_title = pick.title
-	objective_timer = clampf(44.0 - float(night) * 2.5, 28.0, 44.0)
+	objective_timer = clampf(cfg.objective_timer_base - float(night) * cfg.objective_timer_per_night, cfg.objective_timer_min, cfg.objective_timer_base)
 	objective_active = true
 	_last_obj_q = ceilf(objective_timer)
 	objective_changed.emit(objective_title, objective_timer, true, false)
@@ -585,11 +670,12 @@ func set_reduce_flashing(enabled: bool) -> void:
 func complete_objective(kind: StringName) -> void:
 	if not objective_active or objective_kind != kind:
 		return
+	var cfg := config if config != null else GameConfig.new()
 	objective_active = false
 	objective_kind = &""
 	objective_title = ""
 	objective_timer = 0.0
-	_objective_next_cd = clampf(42.0 - float(night) * 3.0, 24.0, 42.0)
+	_objective_next_cd = clampf(cfg.objective_next_cd_base - float(night) * cfg.objective_next_cd_per_night, cfg.objective_next_cd_min, cfg.objective_next_cd_base)
 	_last_obj_q = -1.0
 	objective_changed.emit("", 0.0, false, false)
 	toast.emit("Tugas malam selesai! Tetap waspada.")
@@ -622,17 +708,19 @@ func sabotage_generator() -> void:
 	toast.emit("PERINGATAN: Panel Sekring di Ruang Server Barat Laut disabotase! Daya bocor deras!")
 
 func use_generator(world_pos: Vector3) -> bool:
+	var cfg := config if config != null else GameConfig.new()
+	var ev_total := cfg.aftermath_evidence_total
 	if is_aftermath_night():
-		if aftermath_evidence_destroyed < AFTERMATH_EVIDENCE_TOTAL:
+		if aftermath_evidence_destroyed < ev_total:
 			toast.emit("Hancurkan seluruh %d titik bukti dulu (%d/%d)!" % [
-				AFTERMATH_EVIDENCE_TOTAL, aftermath_evidence_destroyed, AFTERMATH_EVIDENCE_TOTAL])
+				ev_total, aftermath_evidence_destroyed, ev_total])
 			return false
 		if aftermath_generator_active:
 			toast.emit("Generator sudah aktif — menuju Gerbang Keluar di Lobi Garuda Selatan!")
 			return false
 		aftermath_generator_active = true
 		aftermath_exit_open = true
-		aftermath_progress_changed.emit(aftermath_evidence_destroyed, AFTERMATH_EVIDENCE_TOTAL, true, true)
+		aftermath_progress_changed.emit(aftermath_evidence_destroyed, ev_total, true, true)
 		add_noise(world_pos, 68.0)
 		add_trauma(0.55)
 		toast.emit("GENERATOR AKTIF! Gerbang Keluar di Lobi Garuda Selatan terbuka — SEGERA KABUR!")
@@ -644,11 +732,12 @@ func use_generator(world_pos: Vector3) -> bool:
 		toast.emit("Daya gedung masih penuh")
 		return false
 	var was_out := power_is_out
+	var restore := cfg.gen_restore_amount
 	power_is_out = false
 	generator_sabotaged = false
-	power = clampf((35.0 if was_out else power + 35.0), 0.0, 100.0)
+	power = clampf((restore if was_out else power + restore), 0.0, 100.0)
 	_last_power_q = snappedf(power, 0.1)
-	gen_cooldown = GEN_COOLDOWN
+	gen_cooldown = cfg.gen_cooldown
 	_last_gen_q = ceilf(gen_cooldown)
 	_recalc_usage()
 	power_changed.emit(power)
@@ -657,7 +746,7 @@ func use_generator(world_pos: Vector3) -> bool:
 		power_restored.emit()
 	add_noise(world_pos, 42.0)
 	add_trauma(0.45)
-	toast.emit("Generator dinyalakan (+35% daya) â€” suara mesin memancing Wowok!")
+	toast.emit("Generator dinyalakan (+%d%% daya) — suara mesin memancing Wowok!" % int(restore))
 	return true
 
 func trigger_aftermath_escape() -> void:
@@ -669,16 +758,17 @@ func trigger_aftermath_escape() -> void:
 func register_evidence_destroyed(title: String, world_pos: Vector3) -> void:
 	if state != S.PLAYING or not is_aftermath_night():
 		return
-	aftermath_evidence_destroyed = mini(aftermath_evidence_destroyed + 1, AFTERMATH_EVIDENCE_TOTAL)
-	aftermath_progress_changed.emit(aftermath_evidence_destroyed, AFTERMATH_EVIDENCE_TOTAL, aftermath_generator_active, aftermath_exit_open)
+	var ev_total := get_aftermath_evidence_total()
+	aftermath_evidence_destroyed = mini(aftermath_evidence_destroyed + 1, ev_total)
+	aftermath_progress_changed.emit(aftermath_evidence_destroyed, ev_total, aftermath_generator_active, aftermath_exit_open)
 	add_noise(world_pos, 48.0)
 	add_trauma(0.35)
-	if aftermath_evidence_destroyed >= AFTERMATH_EVIDENCE_TOTAL:
+	if aftermath_evidence_destroyed >= ev_total:
 		toast.emit("Semua bukti (%d/%d) dihancurkan! Nyalakan Generator di Ruang Server Barat Laut!" % [
-			aftermath_evidence_destroyed, AFTERMATH_EVIDENCE_TOTAL])
+			aftermath_evidence_destroyed, ev_total])
 	else:
 		toast.emit("Bukti dihancurkan: %s (%d/%d) — sesuatu mendekat di kabut..." % [
-			title, aftermath_evidence_destroyed, AFTERMATH_EVIDENCE_TOTAL])
+			title, aftermath_evidence_destroyed, ev_total])
 
 func add_battery(v: float) -> void:
 	battery = clampf(battery + v, 0.0, 100.0)
@@ -695,20 +785,21 @@ func drain_battery(v: float) -> void:
 func set_ammo(n: int) -> void:
 	ammo = maxi(0, n)
 	ammo_changed.emit(ammo)
-	weapon_state_changed.emit(ammo, PISTOL_MAG_SIZE, ammo_reserve, weapon_reloading)
+	weapon_state_changed.emit(ammo, get_pistol_mag_size(), ammo_reserve, weapon_reloading)
 
 func set_weapon_state(mag: int, reserve: int, reloading: bool) -> void:
 	ammo = maxi(0, mag)
 	ammo_reserve = maxi(0, reserve)
 	weapon_reloading = reloading
 	ammo_changed.emit(ammo)
-	weapon_state_changed.emit(ammo, PISTOL_MAG_SIZE, ammo_reserve, weapon_reloading)
+	weapon_state_changed.emit(ammo, get_pistol_mag_size(), ammo_reserve, weapon_reloading)
 
 func add_ammo_reserve(amount: int) -> void:
 	if amount <= 0:
 		return
-	ammo_reserve = mini(ammo_reserve + amount, 96)
-	weapon_state_changed.emit(ammo, PISTOL_MAG_SIZE, ammo_reserve, weapon_reloading)
+	var max_res := config.pistol_max_reserve if config != null else 96
+	ammo_reserve = mini(ammo_reserve + amount, max_res)
+	weapon_state_changed.emit(ammo, get_pistol_mag_size(), ammo_reserve, weapon_reloading)
 	toast.emit("Amunisi 9mm diambil (+%d peluru cadangan)" % amount)
 
 func damage_player(amount: float, attacker_pos: Vector3 = Vector3.INF, killer_id: StringName = &"wowok") -> void:
@@ -718,10 +809,11 @@ func damage_player(amount: float, attacker_pos: Vector3 = Vector3.INF, killer_id
 		caught_killer_id = killer_id
 		die(attacker_pos)
 		return
+	var cfg := config if config != null else GameConfig.new()
 	player_hp = maxf(0.0, player_hp - amount)
-	_hp_regen_delay = 4.2
+	_hp_regen_delay = cfg.player_hp_regen_delay
 	_last_hp_q = snappedf(player_hp, 1.0)
-	player_hp_changed.emit(player_hp, PLAYER_MAX_HP, true)
+	player_hp_changed.emit(player_hp, cfg.player_max_hp, true)
 	add_trauma(clampf(amount / 45.0, 0.22, 0.65))
 	if player_hp <= 0.0:
 		caught_killer_id = killer_id

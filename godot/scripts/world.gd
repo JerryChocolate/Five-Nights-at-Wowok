@@ -619,8 +619,9 @@ func build(night: int) -> void:
 		_collect_scene_nodes()
 
 	var is_n6 := Game.is_aftermath_night(night)
-	var night5_tint := Color(1.0, 0.76, 0.62)
-	var night6_tint := Color(0.95, 0.16, 0.14)
+	var nc := Game.get_night_config(night)
+	var night_tint := nc.light_tint if nc != null else (Color(0.95, 0.16, 0.14) if is_n6 else Color(1.0, 0.76, 0.62))
+	var tint_blend := nc.light_tint_blend if nc != null else (0.78 if is_n6 else (0.28 if night == Game.MAX_MAIN_NIGHT else 0.0))
 	var dim := Game.get_night_dim_factor(night)
 
 	_apply_night_environment(is_n6)
@@ -632,11 +633,11 @@ func build(night: int) -> void:
 		if is_n6:
 			# Pasca-penembakan: mayoritas lampu ruangan mati/rusak, sisanya redup merah uncanny
 			var survives := (i % 3 == 0)
-			n.light_color = base_col.lerp(night6_tint, 0.78)
+			n.light_color = base_col.lerp(night_tint, tint_blend)
 			n.light_energy = (float(l.base) * 0.24) if survives else 0.0
 			l.flicker = survives
-		elif night == Game.MAX_MAIN_NIGHT:
-			n.light_color = base_col.lerp(night5_tint, 0.28)
+		elif tint_blend > 0.0:
+			n.light_color = base_col.lerp(night_tint, tint_blend)
 			n.light_energy = float(l.base) * dim
 		else:
 			n.light_color = base_col

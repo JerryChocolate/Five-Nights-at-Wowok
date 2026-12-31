@@ -22,6 +22,10 @@ const KILLER_DEATH_INFO := {
 @export var infinite_power_debug: bool = false
 @export var god_mode_debug: bool = false
 
+@export_group("Data Config (.tres Overrides)")
+@export var audio_cues_override: AudioCuesConfig
+@export var death_screens_override: DeathScreensConfig
+
 @export_group("Custom Audio Cues (.mp3 / .wav)")
 @export var custom_ambience_music: AudioStream
 @export var custom_chase_stinger: AudioStream
@@ -69,9 +73,14 @@ func _ready() -> void:
 	if is_instance_valid(editor_preview):
 		editor_preview.queue_free()
 
+	var cues: AudioCuesConfig = audio_cues_override if audio_cues_override != null else Game.audio_cues
 	fx_mat = vignette_fx.material as ShaderMaterial
+	if cues != null and cues.menu_music != null and menu_music.stream == null:
+		menu_music.stream = cues.menu_music
 	if custom_ambience_music != null:
 		music.stream = custom_ambience_music
+	elif cues != null and cues.ambience_music != null:
+		music.stream = cues.ambience_music
 	var mms := menu_music.stream as AudioStreamMP3
 	if mms:
 		mms.loop = true
@@ -81,13 +90,15 @@ func _ready() -> void:
 
 	stinger_sfx = AudioStreamPlayer.new()
 	stinger_sfx.bus = &"SFX"
-	stinger_sfx.stream = custom_chase_stinger if custom_chase_stinger != null else (load("res://assets/audio/sfx/chase_stinger.mp3") as AudioStream)
+	var stinger_s := custom_chase_stinger if custom_chase_stinger != null else (cues.chase_stinger if cues != null and cues.chase_stinger != null else (load("res://assets/audio/sfx/chase_stinger.mp3") as AudioStream))
+	stinger_sfx.stream = stinger_s
 	stinger_sfx.volume_db = -3.0
 	add_child(stinger_sfx)
 
 	alert_sfx = AudioStreamPlayer.new()
 	alert_sfx.bus = &"SFX"
-	alert_sfx.stream = custom_alert_cue if custom_alert_cue != null else (load("res://assets/audio/sfx/alert_cue.mp3") as AudioStream)
+	var alert_s := custom_alert_cue if custom_alert_cue != null else (cues.alert_cue if cues != null and cues.alert_cue != null else (load("res://assets/audio/sfx/alert_cue.mp3") as AudioStream))
+	alert_sfx.stream = alert_s
 	alert_sfx.volume_db = -6.5
 	add_child(alert_sfx)
 
@@ -98,7 +109,8 @@ func _ready() -> void:
 
 	chase_pulse_music = AudioStreamPlayer.new()
 	chase_pulse_music.bus = &"Music"
-	chase_pulse_music.stream = custom_chase_loop if custom_chase_loop != null else (load("res://assets/audio/sfx/chase_pulse.mp3") as AudioStream)
+	var chase_s := custom_chase_loop if custom_chase_loop != null else (cues.chase_loop if cues != null and cues.chase_loop != null else (load("res://assets/audio/sfx/chase_pulse.mp3") as AudioStream))
+	chase_pulse_music.stream = chase_s
 	if chase_pulse_music.stream is AudioStreamMP3:
 		(chase_pulse_music.stream as AudioStreamMP3).loop = true
 	chase_pulse_music.volume_db = -28.0
@@ -115,12 +127,14 @@ func _ready() -> void:
 	Game.power_out.connect(func() -> void:
 		if music.playing:
 			music.stop()
-		power_sfx.stream = custom_power_down if custom_power_down != null else (load("res://assets/audio/sfx/power_down.mp3") as AudioStream)
+		var pdown := custom_power_down if custom_power_down != null else (cues.power_down if cues != null and cues.power_down != null else (load("res://assets/audio/sfx/power_down.mp3") as AudioStream))
+		power_sfx.stream = pdown
 		power_sfx.play())
 	Game.power_restored.connect(func() -> void:
 		if Game.state == Game.S.PLAYING and not music.playing:
 			music.play()
-		power_sfx.stream = custom_power_up if custom_power_up != null else (load("res://assets/audio/sfx/power_up.mp3") as AudioStream)
+		var pup := custom_power_up if custom_power_up != null else (cues.power_up if cues != null and cues.power_up != null else (load("res://assets/audio/sfx/power_up.mp3") as AudioStream))
+		power_sfx.stream = pup
 		power_sfx.play())
 	Game.camera_toggled.connect(func(o: bool) -> void:
 		if fx_layer:
@@ -604,13 +618,16 @@ func _on_caught() -> void:
 			_show_retry()
 		return
 
+	var ds_cfg: DeathScreensConfig = death_screens_override if death_screens_override != null else Game.death_screens
+	var ds_entry: DeathScreenEntry = ds_cfg.get_entry(Game.caught_killer_id) if ds_cfg != null else null
 	var is_jokowi := (Game.caught_killer_id == &"jokowi")
 	var is_entity_n6 := (Game.caught_killer_id == &"entity_n6")
 	if is_entity_n6:
 		_stop_all_audio_except(scare_layer)
 		var a_n6 := AudioStreamPlayer.new()
 		a_n6.bus = &"SFX"
-		a_n6.stream = custom_night6_jumpscare_scream if custom_night6_jumpscare_scream != null else (load("res://assets/audio/jump-scare-sound.mp3") as AudioStream)
+		var n6_sfx := custom_night6_jumpscare_scream if custom_night6_jumpscare_scream != null else (ds_entry.jumpscare_audio if ds_entry != null and ds_entry.jumpscare_audio != null else (load("res://assets/audio/jump-scare-sound.mp3") as AudioStream))
+		a_n6.stream = n6_sfx
 		a_n6.pitch_scale = 1.0
 		a_n6.volume_db = 2.0
 		scare_layer.add_child(a_n6)
@@ -621,21 +638,21 @@ func _on_caught() -> void:
 		# 2 audio jumpscare Jokowi diputar bersamaan!
 		var a_line := AudioStreamPlayer.new()
 		a_line.bus = &"Voice"
-		a_line.stream = load("res://assets/audio/jokowi-jumpscare-line.mp3")
+		a_line.stream = ds_entry.jumpscare_audio if (ds_entry != null and ds_entry.jumpscare_audio != null) else load("res://assets/audio/jokowi-jumpscare-line.mp3")
 		a_line.volume_db = 2.5
 		scare_layer.add_child(a_line)
 		a_line.play()
 
 		var a_scare := AudioStreamPlayer.new()
 		a_scare.bus = &"SFX"
-		a_scare.stream = load("res://assets/audio/frickbears-3-jumpscare-normal.mp3")
+		a_scare.stream = ds_entry.jumpscare_audio_2 if (ds_entry != null and ds_entry.jumpscare_audio_2 != null) else load("res://assets/audio/frickbears-3-jumpscare-normal.mp3")
 		a_scare.volume_db = 2.0
 		scare_layer.add_child(a_scare)
 		a_scare.play()
 	else:
 		var a := AudioStreamPlayer.new()
 		a.bus = &"Voice"
-		a.stream = custom_jumpscare_scream if custom_jumpscare_scream != null else load("res://assets/audio/antek-antek.mp3")
+		a.stream = custom_jumpscare_scream if custom_jumpscare_scream != null else (ds_entry.jumpscare_audio if ds_entry != null and ds_entry.jumpscare_audio != null else load("res://assets/audio/antek-antek.mp3"))
 		a.volume_db = 2.0
 		scare_layer.add_child(a)
 		a.play()
@@ -656,8 +673,8 @@ func _on_caught() -> void:
 		dark_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		scare_layer.add_child(dark_bg)
 
-		var n6_f1: Texture2D = custom_night6_jumpscare_texture if custom_night6_jumpscare_texture != null else (load("res://assets/img/soeharto_jumpscare.png") as Texture2D)
-		var n6_f2: Texture2D = load("res://assets/img/soeharto_jumpscare_2.png") as Texture2D
+		var n6_f1: Texture2D = custom_night6_jumpscare_texture if custom_night6_jumpscare_texture != null else (ds_entry.jumpscare_texture if ds_entry != null and ds_entry.jumpscare_texture != null else (load("res://assets/img/soeharto_jumpscare.png") as Texture2D))
+		var n6_f2: Texture2D = ds_entry.jumpscare_texture_2 if (ds_entry != null and ds_entry.jumpscare_texture_2 != null) else (load("res://assets/img/soeharto_jumpscare_2.png") as Texture2D)
 		tr.texture = n6_f1
 		tr.modulate = Color(1.0, 0.92, 0.90, 1.0)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -703,8 +720,8 @@ func _on_caught() -> void:
 		dark_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		scare_layer.add_child(dark_bg)
 
-		var f1 := load("res://assets/img/jokowi_jumpscare_1.png") as Texture2D
-		var f2 := load("res://assets/img/jokowi_jumpscare_2.png") as Texture2D
+		var f1 := ds_entry.jumpscare_texture if (ds_entry != null and ds_entry.jumpscare_texture != null) else (load("res://assets/img/jokowi_jumpscare_1.png") as Texture2D)
+		var f2 := ds_entry.jumpscare_texture_2 if (ds_entry != null and ds_entry.jumpscare_texture_2 != null) else (load("res://assets/img/jokowi_jumpscare_2.png") as Texture2D)
 		tr.texture = f1
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -739,7 +756,7 @@ func _on_caught() -> void:
 		if scale_tw:
 			scale_tw.kill()
 	else:
-		tr.texture = load("res://assets/img/prabowo.jpg")
+		tr.texture = ds_entry.jumpscare_texture if (ds_entry != null and ds_entry.jumpscare_texture != null) else load("res://assets/img/prabowo.jpg")
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -770,12 +787,22 @@ func _show_retry() -> void:
 		{"text": "COBA LAGI", "cb": func() -> void: start_night(Game.night)},
 		{"text": "MENU UTAMA", "cb": show_main_menu},
 	]
+	var ds_cfg: DeathScreensConfig = death_screens_override if death_screens_override != null else Game.death_screens
+	var ds_entry: DeathScreenEntry = ds_cfg.get_entry(Game.caught_killer_id) if ds_cfg != null else null
 	var info: Dictionary = KILLER_DEATH_INFO.get(Game.caught_killer_id, KILLER_DEATH_INFO[&"wowok"])
-	var poster: Texture2D = custom_night6_death_poster if (Game.caught_killer_id == &"entity_n6" and custom_night6_death_poster != null) else (load(String(info.poster)) as Texture2D)
+	var killer_name: String = ds_entry.killer_name if ds_entry != null else String(info.name)
+	var killer_tip: String = ds_entry.tip_text if ds_entry != null else String(info.tip)
+	var poster: Texture2D = null
+	if Game.caught_killer_id == &"entity_n6" and custom_night6_death_poster != null:
+		poster = custom_night6_death_poster
+	elif ds_entry != null and ds_entry.poster_texture != null:
+		poster = ds_entry.poster_texture
+	else:
+		poster = load(String(info.poster)) as Texture2D
 	var sub := "Malam %d (%s), jam %s" % [Game.night, Game.get_night_date_short(Game.night), "12 AM" if Game.hour == 0 else "%d AM" % Game.hour]
 	if Game.is_aftermath_night():
-		sub = "Malam 6 (13 NOV 1991 • Pasca-Penembakan) — Bukti: %d/%d" % [Game.aftermath_evidence_destroyed, Game.AFTERMATH_EVIDENCE_TOTAL]
-	ui.push(ui.make_death_screen(String(info.name), String(info.tip), sub, items, poster))
+		sub = "Malam 6 (13 NOV 1991 • Pasca-Penembakan) — Bukti: %d/%d" % [Game.aftermath_evidence_destroyed, Game.get_aftermath_evidence_total()]
+	ui.push(ui.make_death_screen(killer_name, killer_tip, sub, items, poster))
 
 
 func _stop_all_audio_except(keep_root: Node) -> void:
