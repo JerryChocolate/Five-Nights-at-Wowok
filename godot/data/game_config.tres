@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="GameConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/game_config.gd" id="1_cfg"]
+[ext_resource type="Resource" path="res://data/nights/night_1.tres" id="2_n1"]
+[ext_resource type="Resource" path="res://data/nights/night_2.tres" id="3_n2"]
+[ext_resource type="Resource" path="res://data/nights/night_3.tres" id="4_n3"]
+[ext_resource type="Resource" path="res://data/nights/night_4.tres" id="5_n4"]
+[ext_resource type="Resource" path="res://data/nights/night_5.tres" id="6_n5"]
+[ext_resource type="Resource" path="res://data/nights/night_6.tres" id="7_n6"]
+[ext_resource type="Script" path="res://scripts/resources/night_config.gd" id="8_nc"]
+
+[resource]
+script = ExtResource("1_cfg")
+night_length = 330.0
+gen_cooldown = 40.0
+gen_restore_amount = 35.0
+aftermath_evidence_total = 4
+player_max_hp = 100.0
+player_hp_regen_delay = 4.2
+player_hp_regen_rate = 24.0
+pistol_mag_size = 12
+pistol_starting_reserve = 36
+pistol_max_reserve = 96
+boss_night5_max_hp = 240.0
+base_drain = 0.042
+per_night_drain = 0.012
+per_door_drain = 0.095
+camera_drain = 0.1
+cctv_flash_drain = 0.14
+sabotage_drain = 0.22
+secret_night_drain_mult = 1.25
+breath_base_drain = 7.2
+breath_per_night_drain = 0.8
+breath_high_threat_drain = 3.2
+breath_recovery_rate = 18.0
+briefing_start_delay = 4.0
+objective_first_delay_base = 26.0
+objective_first_delay_per_night = 2.0
+objective_first_delay_min = 14.0
+objective_timer_base = 44.0
+objective_timer_per_night = 2.5
+objective_timer_min = 28.0
+objective_next_cd_base = 42.0
+objective_next_cd_per_night = 3.0
+objective_next_cd_min = 24.0
+objective_kinds = Array[StringName]([&"cctv", &"phone", &"door", &"generator"])
+objective_titles = Array[String](["Cek Monitor CCTV CRT [C]", "Angkat Telepon Pos [E]", "Uji Tutup Pintu Sekuriti [E]", "Periksa Generator Barat Laut [E]"])
+nights = Array[ExtResource("8_nc")]([ExtResource("2_n1"), ExtResource("3_n2"), ExtResource("4_n3"), ExtResource("5_n4"), ExtResource("6_n5"), ExtResource("7_n6")])

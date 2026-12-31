@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="NightConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/night_config.gd" id="1_script"]
+[ext_resource type="AudioStream" path="res://assets/audio/jokowi-call-wiwok-detok.mp3" id="2_brief"]
+[ext_resource type="AudioStream" path="res://assets/audio/jokowi-call-saya-masih-sanggup-v2.mp3" id="3_urgent"]
+
+[resource]
+script = ExtResource("1_script")
+night_number = 5
+date_day = 12
+date_short = "NOV. 12 1991"
+date_full = "12 NOVEMBER 1991"
+archive_code = "ARSIP-91/11-12"
+lore_tag = "PENGEPUNGAN POS SEKURITI"
+mode = 1
+tape_wear = 0.86
+light_dim_factor = 0.56
+light_tint = Color(1, 0.76, 0.62, 1)
+light_tint_blend = 0.28
+skip_phone_briefing = true
+start_power_out = false
+night_length_override = 0.0
+drain_multiplier = 1.0
+briefing_audio = ExtResource("2_brief")
+briefing_subtitle = "[TELEPON POS 1991] \"We walk the talk, not only talk the talk\""
+urgent_audio = ExtResource("3_urgent")
+urgent_subtitle = "[TELEPON POS 1991] \"saya masih sanggup\""

@@ -7,6 +7,7 @@ class_name Player
 ## - Zoom optik camcorder 1.8x (Klik Kanan / LT) lengkap suara servo lensa & efek autofocus hunt
 
 const PropShaderUtil := preload("res://scripts/prop_shader_util.gd")
+const PAGER_VIEWMODEL_SCENE := preload("res://scenes/props/pager_viewmodel.tscn")
 const PagerViewmodelScript := preload("res://scripts/pager_viewmodel.gd")
 const GRAVITY := 20.0
 const HEAD_STAND := 1.62
@@ -20,12 +21,19 @@ const SPRINT_FOV := 83.5
 @export var walk_speed: float = 3.1
 @export var sprint_speed: float = 5.3
 @export var crouch_speed: float = 1.5
+@export var max_stamina: float = 5.6
+
+@export_group("Camera & FOV")
+@export var base_fov: float = BASE_FOV
+@export var zoom_fov: float = ZOOM_FOV
+@export var sprint_fov: float = SPRINT_FOV
 
 @export_group("Equipment & Custom Model")
 @export var flashlight_energy: float = 5.2
 @export var flashlight_spill_energy: float = 0.85
 @export var start_with_gun: bool = false
 @export var custom_gun_model: PackedScene
+@export var pager_viewmodel_scene: PackedScene = PAGER_VIEWMODEL_SCENE
 
 @export_group("Custom Audio Overrides (.mp3 / .wav)")
 @export var custom_footstep_stream: AudioStream
@@ -54,6 +62,7 @@ var heart_sfx: AudioStreamPlayer
 var gun_sfx: AudioStreamPlayer
 var reload_sfx: AudioStreamPlayer
 var hitmarker_sfx: AudioStreamPlayer
+var kick_sfx: AudioStreamPlayer
 var egg_music: AudioStreamPlayer
 var pager: PagerViewmodel
 
@@ -96,13 +105,16 @@ var _hand_base_pos := Vector3.ZERO
 var _hand_base_rot := Vector3.ZERO
 var _last_prompt := "<none>"
 var _gun_cd := 0.0
+var _kick_cd := 0.0
 var _recoil_tween: Tween
 var _gun_rest_pos := Vector3.ZERO
 var _gun_rest_rot := Vector3.ZERO
 var _gun_ads_pos := Vector3.ZERO
+var _muzzle_offset := Vector3.ZERO
 var _reloading := false
 var _reload_t := 0.0
 var _gun_recoil_kick := 0.0
+var _burning_evidence: Interactable = null
 
 signal prompt_changed(text: String)
 
@@ -113,6 +125,8 @@ func _ready() -> void:
 	_gun_rest_pos = gun.position
 	_gun_rest_rot = gun.rotation
 	_gun_ads_pos = Vector3(0.0, _gun_rest_pos.y + 0.055, _gun_rest_pos.z + 0.08)
+	if muzzle and gun:
+		_muzzle_offset = muzzle.position - gun.position
 	_light_base_pos = light.position
 	_light_base_rot = light.rotation
 	if flashlight_hand:
@@ -144,7 +158,8 @@ func _ready() -> void:
 	_disable_viewmodel_shadows(flashlight_hand)
 	_disable_viewmodel_shadows(gun)
 
-	pager = PagerViewmodelScript.new()
+	var pager_packed := pager_viewmodel_scene if pager_viewmodel_scene != null else PAGER_VIEWMODEL_SCENE
+	pager = pager_packed.instantiate() as PagerViewmodel
 	pager.name = "PagerViewmodel"
 	cam.add_child(pager)
 	pager.setup(self)
@@ -225,6 +240,13 @@ func _ready() -> void:
 	hitmarker_sfx.volume_db = -4.0
 	add_child(hitmarker_sfx)
 
+	kick_sfx = AudioStreamPlayer.new()
+	kick_sfx.bus = &"SFX"
+	kick_sfx.max_polyphony = 2
+	kick_sfx.stream = load("res://assets/audio/footstep-2.mp3") as AudioStream
+	kick_sfx.volume_db = 0.0
+	add_child(kick_sfx)
+
 	egg_music = AudioStreamPlayer.new()
 	egg_music.bus = &"Music"
 	egg_music.stream = load("res://assets/audio/codWaw.mp3")
@@ -296,6 +318,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Game.state != Game.S.PLAYING:
 		return
 	if event.is_action_pressed(&"camera_toggle") and not hiding_spot and not Game.camera_open:
+		if Game.is_aftermath_night():
+			Game.toast.emit("Sistem CCTV mati total pasca-penembakan!")
+			get_viewport().set_input_as_handled()
+			return
 		cam_click_sfx.pitch_scale = 1.04
 		cam_click_sfx.play()
 		Game.set_camera(true)
@@ -314,9 +340,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"flashlight") and not hiding_spot:
 		_toggle_flashlight()
 	elif event.is_action_pressed(&"easter_egg"):
-		_arm()
+		if not Game.is_aftermath_night():
+			_arm()
 	elif event.is_action_pressed(&"reload") and has_gun and Game.is_fps_night():
 		_start_reload()
+	elif event.is_action_pressed(&"kick") and not hiding_spot and not Game.camera_open:
+		_kick()
 	elif event.is_action_pressed(&"fire"):
 		_fire()
 
@@ -354,6 +383,7 @@ func _process(delta: float) -> void:
 				zoom_out_sfx.play()
 
 		_gun_cd = maxf(0.0, _gun_cd - delta)
+		_kick_cd = maxf(0.0, _kick_cd - delta)
 		_gun_recoil_kick = maxf(0.0, _gun_recoil_kick - delta * 6.5)
 		if _reloading:
 			_reload_t -= delta
@@ -368,6 +398,8 @@ func _process(delta: float) -> void:
 			gun.position = gun.position.lerp(target_gun_pos + recoil_off, g_alpha)
 			var target_rot := _gun_rest_rot + Vector3(0.16 * _gun_recoil_kick + (-0.42 if _reloading else 0.0), 0.0, 0.25 if _reloading else 0.0)
 			gun.rotation = gun.rotation.lerp(target_rot, g_alpha)
+			if muzzle:
+				muzzle.position = gun.position + _muzzle_offset
 		muzzle.light_energy = maxf(0.0, muzzle.light_energy - delta * 40.0)
 		if flashlight_on:
 			Game.drain_battery(0.72 * delta)
@@ -376,6 +408,7 @@ func _process(delta: float) -> void:
 				Game.toast.emit("Baterai senter habis")
 			else:
 				_update_flashlight_dynamics(delta)
+		_update_evidence_burn(delta)
 		_update_prompt()
 	else:
 		_zooming = false
@@ -508,7 +541,9 @@ func _update_handheld_and_shake(delta: float) -> void:
 func _look_at_killer(delta: float) -> void:
 	if not Game.caught_killer_pos.is_finite():
 		return
-	var target := Game.caught_killer_pos + Vector3(0, 1.72, 0)
+	var target := Game.caught_killer_pos
+	if Game.caught_killer_id not in [&"post", &"siege"]:
+		target.y += 1.72
 	var to := target - head.global_position
 	var flat := Vector2(to.x, to.z)
 	if flat.length() > 0.05:
@@ -598,6 +633,34 @@ func _physics_process(delta: float) -> void:
 
 
 # ---------- Interaksi ----------
+func _update_evidence_burn(delta: float) -> void:
+	if hiding_spot or frozen or Game.state != Game.S.PLAYING:
+		if _burning_evidence != null:
+			_burning_evidence = null
+			Game.evidence_burn_progress.emit(0.0, "")
+		return
+	var t := _target()
+	if t != null and t.kind == Interactable.Kind.EVIDENCE and not t.destroyed and Input.is_action_pressed(&"interact"):
+		if _burning_evidence != null and _burning_evidence != t and is_instance_valid(_burning_evidence):
+			_burning_evidence.decay_burn(delta)
+		_burning_evidence = t
+		var prog := t.advance_burn(delta)
+		Game.evidence_burn_progress.emit(0.0 if t.destroyed else prog, t.evidence_title)
+		if t.destroyed:
+			_burning_evidence = null
+	else:
+		if _burning_evidence != null:
+			if is_instance_valid(_burning_evidence):
+				_burning_evidence.decay_burn(delta)
+				if _burning_evidence.burn_progress <= 0.0:
+					_burning_evidence = null
+					Game.evidence_burn_progress.emit(0.0, "")
+				else:
+					Game.evidence_burn_progress.emit(_burning_evidence.burn_progress, _burning_evidence.evidence_title)
+			else:
+				_burning_evidence = null
+				Game.evidence_burn_progress.emit(0.0, "")
+
 func _target() -> Interactable:
 	if ray.is_colliding():
 		var c := ray.get_collider()
@@ -719,7 +782,7 @@ func _start_reload() -> void:
 		return
 	if Game.ammo >= Game.PISTOL_MAG_SIZE or Game.ammo_reserve <= 0:
 		if Game.ammo_reserve <= 0 and Game.ammo == 0:
-			Game.toast.emit("Amunisi habis! Cari kotak peluru 9mm di gedung!")
+			Game.toast.emit("Amunisi habis! Cari kotak 9mm di dalam pos!")
 		return
 	_reloading = true
 	_reload_t = 1.05
@@ -737,7 +800,7 @@ func _finish_reload() -> void:
 
 
 func _spawn_player_tracer(from_pos: Vector3, to_pos: Vector3) -> void:
-	var parent := get_tree().current_scene
+	var parent := get_parent()
 	if parent == null:
 		return
 	var dist := from_pos.distance_to(to_pos)
@@ -761,6 +824,112 @@ func _spawn_player_tracer(from_pos: Vector3, to_pos: Vector3) -> void:
 	tw.tween_callback(mi.queue_free)
 
 
+func _spawn_explosion_fx(pos: Vector3) -> void:
+	var parent := get_parent()
+	if parent == null:
+		return
+	var root := Node3D.new()
+	root.name = "KickExplosionFX"
+	parent.add_child(root)
+	root.global_position = pos
+
+	# Expanding fireball core
+	var core := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.45
+	sm.height = 0.90
+	core.mesh = sm
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var cmat := StandardMaterial3D.new()
+	cmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cmat.albedo_color = Color(1.0, 0.72, 0.22, 0.95)
+	cmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	core.material_override = cmat
+	root.add_child(core)
+
+	# Outer fiery shockwave shell
+	var wave := MeshInstance3D.new()
+	var wm := SphereMesh.new()
+	wm.radius = 0.65
+	wm.height = 1.30
+	wave.mesh = wm
+	wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var wmat := StandardMaterial3D.new()
+	wmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	wmat.albedo_color = Color(1.0, 0.32, 0.08, 0.65)
+	wmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wave.material_override = wmat
+	root.add_child(wave)
+
+	# Momentary blast flash light
+	var flash := OmniLight3D.new()
+	flash.light_color = Color(1.0, 0.62, 0.20)
+	flash.light_energy = 3.0 if Game.reduce_flashing else 16.0
+	flash.omni_range = 11.0
+	flash.shadow_enabled = false
+	root.add_child(flash)
+
+	var tw := root.create_tween()
+	tw.tween_property(core, "scale", Vector3(4.2, 4.2, 4.2), 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(cmat, "albedo_color", Color(1.0, 0.22, 0.04, 0.0), 0.32)
+	tw.parallel().tween_property(wave, "scale", Vector3(6.2, 6.2, 6.2), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(wmat, "albedo_color:a", 0.0, 0.34)
+	tw.parallel().tween_property(flash, "light_energy", 0.0, 0.30)
+	tw.tween_callback(root.queue_free)
+
+
+func _kick() -> void:
+	if _kick_cd > 0.0 or hiding_spot or frozen or Game.camera_open:
+		return
+	_kick_cd = 2.2
+	# Heavy layered bass boom for explosion
+	if gun_sfx:
+		gun_sfx.pitch_scale = randf_range(0.38, 0.46)
+		gun_sfx.play()
+	if kick_sfx:
+		kick_sfx.pitch_scale = randf_range(0.42, 0.52)
+		kick_sfx.play()
+	add_trauma(0.55)
+
+	var from := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	var q := PhysicsRayQueryParameters3D.create(from, from + fwd * 6.5, 1 | 4, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var blast_pos: Vector3 = (hit.position - fwd * 0.25) if hit else (from + fwd * 3.8)
+	blast_pos.y = maxf(0.35, blast_pos.y)
+
+	_spawn_explosion_fx(blast_pos)
+	Game.add_noise(blast_pos, 32.0)
+
+	# AoE radial blast (4.5 m) hitting all Rusdi & Prabowo (Jokowi remains immune)
+	var blast_radius := 4.5
+	var candidates: Array = []
+	if get_parent() and get_parent().get("enemy") is Enemy:
+		candidates.append(get_parent().get("enemy"))
+	if get_parent() and get_parent().get("siege") is OfficeSiege:
+		candidates.append_array((get_parent().get("siege") as OfficeSiege).soldiers.duplicate())
+
+	var hit_any := false
+	for cand in candidates:
+		if not is_instance_valid(cand) or not cand.has_method("apply_kick"):
+			continue
+		var target_pos: Vector3 = cand.global_position + Vector3.UP * 0.9
+		var dist := target_pos.distance_to(blast_pos)
+		if dist <= blast_radius:
+			var blast_dir := target_pos - blast_pos
+			blast_dir.y = 0.0
+			if blast_dir.length_squared() < 0.01:
+				blast_dir = Vector3(fwd.x, 0.0, fwd.z)
+			if blast_dir.length_squared() < 0.01:
+				blast_dir = Vector3.BACK
+			cand.apply_kick(blast_dir.normalized(), 25.0)
+			hit_any = true
+
+	if hit_any and hitmarker_sfx:
+		hitmarker_sfx.pitch_scale = 0.80
+		hitmarker_sfx.play()
+
+
 func _fire() -> void:
 	if not has_gun or _reloading or _gun_cd > 0.0 or hiding_spot:
 		return
@@ -773,7 +942,9 @@ func _fire() -> void:
 	Game.set_ammo(Game.ammo - 1)
 	gun_sfx.pitch_scale = randf_range(0.95, 1.06)
 	gun_sfx.play()
-	muzzle.light_energy = 7.0
+	if muzzle and gun:
+		muzzle.position = gun.position + _muzzle_offset
+	muzzle.light_energy = 0.0 if Game.reduce_flashing else 7.0
 	_gun_recoil_kick = 0.65 if (_zooming and is_n5) else 1.0
 	add_trauma(0.18 if (_zooming and is_n5) else 0.30)
 	Game.add_noise(global_position, 42.0)
@@ -790,12 +961,19 @@ func _fire() -> void:
 	var tracer_start := muzzle.global_position if muzzle else (from + (-cam.global_transform.basis.z) * 0.5)
 	_spawn_player_tracer(tracer_start, end_pos)
 
-	if hit and hit.collider is Enemy:
+	if hit and is_n5 and hit.collider is SiegeSoldier:
+		(hit.collider as SiegeSoldier).take_shot(hit.position, dir)
+		if hitmarker_sfx:
+			hitmarker_sfx.play()
+	elif hit and hit.collider is Enemy:
 		var enemy_hit := hit.collider as Enemy
 		if is_n5:
 			var hit_pos: Vector3 = hit.position
 			var is_head: bool = (hit_pos.y - enemy_hit.global_position.y) >= 1.48
 			var dmg := 36.0 if is_head else 24.0
+			Game.killcam_shot_from = tracer_start
+			Game.killcam_shot_to = hit_pos
+			Game.killcam_headshot = is_head
 			enemy_hit.take_gunshot_damage(dmg, is_head)
 			if hitmarker_sfx:
 				hitmarker_sfx.pitch_scale = 1.18 if is_head else randf_range(0.96, 1.05)
@@ -803,5 +981,7 @@ func _fire() -> void:
 		else:
 			enemy_hit.stun()
 			Game.toast.emit("Kena! Wowok terhuyung!")
+	elif hit and is_n5:
+		Game.round_impact.emit(hit.collider, hit.position, hit.normal, false)
 	if is_n5 and Game.ammo == 0 and Game.ammo_reserve > 0:
 		_start_reload()

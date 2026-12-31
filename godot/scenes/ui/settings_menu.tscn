@@ -1,0 +1,219 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Theme" path="res://ui/theme.tres" id="1_theme"]
+[ext_resource type="Shader" path="res://shaders/ui_crt_overlay.gdshader" id="2_crt_sh"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
+shader = ExtResource("2_crt_sh")
+shader_parameter/scanline_strength = 0.11
+shader_parameter/noise_strength = 0.085
+shader_parameter/glitch_strength = 0.1
+shader_parameter/vignette_strength = 0.42
+
+[node name="SettingsMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+
+[node name="DimRect" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.88)
+
+[node name="CRTOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_crt")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="SafeMargin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 96
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 96
+theme_override_constants/margin_bottom = 36
+
+[node name="SettingsCol" type="VBoxContainer" parent="SafeMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 11
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="SafeMargin/SettingsCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.12, 0.12, 1)
+theme_override_font_sizes/font_size = 58
+text = "PENGATURAN"
+
+[node name="GraphicsRow" type="HBoxContainer" parent="SafeMargin/SettingsCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="GraphicsLabel" type="Label" parent="SafeMargin/SettingsCol/GraphicsRow"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Kualitas Grafis"
+
+[node name="BtnGfxLow" type="Button" parent="SafeMargin/SettingsCol/GraphicsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "RENDAH (75%)"
+
+[node name="BtnGfxBalanced" type="Button" parent="SafeMargin/SettingsCol/GraphicsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "SEIMBANG (90%)"
+
+[node name="BtnGfxHigh" type="Button" parent="SafeMargin/SettingsCol/GraphicsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "TINGGI (100%)"
+
+[node name="MasterRow" type="HBoxContainer" parent="SafeMargin/SettingsCol"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Label" type="Label" parent="SafeMargin/SettingsCol/MasterRow"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Volume Utama"
+
+[node name="SliderMaster" type="HSlider" parent="SafeMargin/SettingsCol/MasterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 38)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.025
+value = 0.85
+
+[node name="MusicRow" type="HBoxContainer" parent="SafeMargin/SettingsCol"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Label" type="Label" parent="SafeMargin/SettingsCol/MusicRow"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Volume Musik"
+
+[node name="SliderMusic" type="HSlider" parent="SafeMargin/SettingsCol/MusicRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 38)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.025
+value = 0.8
+
+[node name="SFXRow" type="HBoxContainer" parent="SafeMargin/SettingsCol"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Label" type="Label" parent="SafeMargin/SettingsCol/SFXRow"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Efek Suara & Suara"
+
+[node name="SliderSFX" type="HSlider" parent="SafeMargin/SettingsCol/SFXRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 38)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.025
+value = 0.85
+
+[node name="MouseRow" type="HBoxContainer" parent="SafeMargin/SettingsCol"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Label" type="Label" parent="SafeMargin/SettingsCol/MouseRow"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Sensitivitas Mouse"
+
+[node name="SliderMouseSens" type="HSlider" parent="SafeMargin/SettingsCol/MouseRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 38)
+layout_mode = 2
+size_flags_vertical = 4
+min_value = 0.0005
+max_value = 0.006
+step = 0.0001375
+value = 0.0025
+
+[node name="ShakeRow" type="HBoxContainer" parent="SafeMargin/SettingsCol"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Label" type="Label" parent="SafeMargin/SettingsCol/ShakeRow"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Goyangan Kamera (VHS)"
+
+[node name="SliderShake" type="HSlider" parent="SafeMargin/SettingsCol/ShakeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 38)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 1.5
+step = 0.0375
+value = 1.0
+
+[node name="FlashRow" type="HBoxContainer" parent="SafeMargin/SettingsCol"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Label" type="Label" parent="SafeMargin/SettingsCol/FlashRow"]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Kurangi Kedipan (Fotosensitif)"
+
+[node name="CheckReduceFlashing" type="CheckButton" parent="SafeMargin/SettingsCol/FlashRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "MATI"
+
+[node name="BtnBack" type="Button" parent="SafeMargin/SettingsCol"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 58)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "   KEMBALI"
+alignment = 0

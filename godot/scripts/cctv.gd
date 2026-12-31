@@ -2,6 +2,16 @@ extends CanvasLayer
 class_name CCTV
 ## Tablet Monitor CCTV Gedung Sidang Paripurna: 8 titik pantau + Mini-Map Blueprint Vektor interaktif.
 
+@export_group("CCTV Flashlight")
+@export var flash_light_color: Color = Color(1.0, 0.92, 0.72, 1.0)
+@export var flash_light_energy: float = 7.8
+@export var flash_spot_range: float = 34.0
+@export var flash_spot_angle: float = 22.0
+
+@export_group("Audio Custom")
+@export var custom_static_sfx: AudioStream
+@export var custom_flash_sfx: AudioStream
+
 @onready var sv: SubViewport = %SubViewport
 @onready var cam: Camera3D = %CCTVCam
 @onready var fx: ColorRect = %CRTStaticFX
@@ -27,12 +37,15 @@ var _flash_sfx: AudioStreamPlayer
 var _flash_light: SpotLight3D
 var _burst_tween: Tween
 var _scan_t := 0.0
+var _patrol_flash := 0.0
 var _last_zone_name := ""
 var _obj_panel_style: StyleBoxFlat
 
 
 func bind(w: World) -> void:
 	world = w
+	if world.siege:
+		idx = maxi(0, world.cams.find_custom(func(c: Dictionary) -> bool: return c.is_ring))
 	if sv and world and world.is_inside_tree():
 		sv.world_3d = world.get_world_3d()
 	if is_inside_tree():
@@ -60,13 +73,13 @@ func _ready() -> void:
 
 	static_sfx = AudioStreamPlayer.new()
 	static_sfx.bus = &"SFX"
-	static_sfx.stream = load("res://assets/audio/sfx/cctv_static.mp3") as AudioStream
+	static_sfx.stream = custom_static_sfx if custom_static_sfx != null else (load("res://assets/audio/sfx/cctv_static.mp3") as AudioStream)
 	static_sfx.volume_db = -10.0
 	add_child(static_sfx)
 
 	_flash_sfx = AudioStreamPlayer.new()
 	_flash_sfx.bus = &"SFX"
-	_flash_sfx.stream = load("res://assets/audio/flashlight-click.mp3") as AudioStream
+	_flash_sfx.stream = custom_flash_sfx if custom_flash_sfx != null else (load("res://assets/audio/flashlight-click.mp3") as AudioStream)
 	_flash_sfx.volume_db = -7.0
 	add_child(_flash_sfx)
 
@@ -74,10 +87,10 @@ func _ready() -> void:
 	_flash_light.name = "CCTVFlashlight"
 	_flash_light.position = Vector3(0.0, -0.06, -0.18)
 	_flash_light.visible = false
-	_flash_light.light_color = Color(1.0, 0.92, 0.72, 1.0)
-	_flash_light.light_energy = 7.8
-	_flash_light.spot_range = 34.0
-	_flash_light.spot_angle = 22.0
+	_flash_light.light_color = flash_light_color
+	_flash_light.light_energy = flash_light_energy
+	_flash_light.spot_range = flash_spot_range
+	_flash_light.spot_angle = flash_spot_angle
 	_flash_light.spot_angle_attenuation = 1.25
 	_flash_light.shadow_enabled = false
 	cam.add_child(_flash_light)
@@ -250,8 +263,11 @@ func _on_toggle(open: bool) -> void:
 		_update_player_tracker()
 		_refresh_objective_ui()
 		_select(idx, true)
+		if _watching_patrol():
+			_patrol_flash = 1.8
 		_focus_active_btn.call_deferred()
 	else:
+		_patrol_flash = 0.0
 		_set_cctv_flash_active(false, false)
 		var f := get_viewport().gui_get_focus_owner()
 		if f:
@@ -286,8 +302,11 @@ func _select(i: int, burst: bool = true) -> void:
 		return
 	idx = i
 	var c: Dictionary = world.cams[i]
+	if not c.is_ring:
+		_patrol_flash = 0.0
 	cam.global_position = c.pos
 	cam.look_at(c.look, Vector3.UP)
+	_track_patrol()
 	name_label.text = "● REC [CRT-91]  " + String(c.name)
 	_update_enemy_alert()
 	if burst and visible:
@@ -316,7 +335,24 @@ func _update_enemy_alert() -> void:
 		var rc: Vector3 = c.get("room_center", Vector3.ZERO)
 		var he: Vector2 = c.get("half_extents", Vector2(10.0, 10.0))
 		in_feed = absf(ep.x - rc.x) <= he.x and absf(ep.z - rc.z) <= he.y
-	alert_label.text = "⚠ ADA WOWOK!" if in_feed else ""
+	var warning := "PRABOWO   [%s] SENTER" % Game.hint(&"flashlight") if world.siege else "⚠ ADA WOWOK!"
+	alert_label.text = warning if in_feed and world.enemy.visible else ""
+
+
+func _watching_patrol() -> bool:
+	return is_instance_valid(world) and world.siege != null and not world.siege.boss_active and idx < world.cams.size() and world.cams[idx].is_ring
+
+
+func _track_patrol() -> void:
+	if not _watching_patrol():
+		return
+	# CAM 4 switches between ceiling mounts ahead of the patrol at each turn.
+	var boss := world.enemy
+	var along := Vector3.RIGHT.rotated(Vector3.UP, -PI * 0.5 * boss.ring_leg)
+	var distance := (boss.patrol_corner - boss.global_position).dot(along)
+	var offset := maxf(0.0, floorf((distance - 2.0) / 6.0) * 6.0)
+	cam.global_position = boss.patrol_corner - along * offset + Vector3.UP * 3.0
+	cam.look_at(boss.global_position + Vector3.UP * 1.15, Vector3.UP)
 
 
 func _update_player_tracker() -> void:
@@ -342,10 +378,14 @@ func _process(delta: float) -> void:
 		if Game.cctv_flash_on or (_flash_light and _flash_light.visible):
 			_set_cctv_flash_active(false, false)
 		return
-	var want_flash := Game.camera_open and not Game.power_is_out and Input.is_action_pressed(&"flashlight")
+	_patrol_flash = maxf(0.0, _patrol_flash - delta)
+	if Input.is_action_pressed(&"flashlight"):
+		_patrol_flash = 0.0
+	var want_flash := Game.camera_open and not Game.power_is_out and (_patrol_flash > 0.0 or Input.is_action_pressed(&"flashlight"))
 	if want_flash != Game.cctv_flash_on or (_flash_light and _flash_light.visible != want_flash):
 		_set_cctv_flash_active(want_flash, true)
 	_update_player_tracker()
+	_track_patrol()
 	_scan_t -= delta
 	if _scan_t <= 0.0:
 		_scan_t = 0.25

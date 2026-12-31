@@ -87,7 +87,7 @@ offset_right = 960.0
 offset_bottom = 120.0
 grow_vertical = 2
 theme_override_font_sizes/font_size = 24
-text = "[Pratinjau Editor — Tekan F5 untuk bermain, atau buka scenes/world.tscn untuk edit 3D]"
+text = "[Pratinjau Editor — Edit menu di scenes/ui/*.tscn, data di data/*.tres, atau 3D di scenes/world.tscn]"
 
 [node name="FXLayer" type="CanvasLayer" parent="."]
 unique_name_in_owner = true

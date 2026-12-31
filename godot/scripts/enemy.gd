@@ -7,12 +7,20 @@ class_name Enemy
 const PropShaderUtil := preload("res://scripts/prop_shader_util.gd")
 const EnemyBulletScript := preload("res://scripts/enemy_bullet.gd")
 
-enum St { IDLE, PATROL, INVESTIGATE, CHASE, SEARCH, BLOCKED, STUNNED, SABOTAGE }
+enum St { IDLE, PATROL, INVESTIGATE, CHASE, SEARCH, BLOCKED, STUNNED, SABOTAGE, ASSAULT, PERIMETER }
+
+const RING_ROUTE := ["CornerNE", "CornerSE", "CornerSW", "CornerNW"]
 
 @export_group("Enemy Config & Custom Model")
 @export var freeze_ai: bool = false
 @export var use_3d_head_instead_of_photo: bool = false
 @export var custom_body_model: PackedScene
+
+@export_group("AI Speed & Boss Combat Tuning")
+@export_range(0.3, 2.5, 0.05) var patrol_speed_mult: float = 1.0
+@export_range(0.3, 2.5, 0.05) var chase_speed_mult: float = 1.0
+@export var boss_shoot_cd_min: float = 0.75
+@export var boss_shoot_cd_max: float = 1.05
 
 @export_group("Custom Audio Overrides (.mp3 / .wav)")
 @export var custom_footstep_stream: AudioStream
@@ -29,6 +37,11 @@ enum St { IDLE, PATROL, INVESTIGATE, CHASE, SEARCH, BLOCKED, STUNNED, SABOTAGE }
 var anim_player: AnimationPlayer
 var skel: Skeleton3D
 var head_bone_idx: int = -1
+var _ragdoll_body: RigidBody3D
+var _ragdoll_sim: PhysicalBoneSimulator3D
+var _rig_rest_transform := Transform3D.IDENTITY
+var _ragdoll_t := 0.0
+var _ragdoll_dead := false
 var step_sfx: AudioStreamPlayer3D
 var hit_voice_sfx: AudioStreamPlayer3D
 var bang_voice_sfx: AudioStreamPlayer3D
@@ -36,6 +49,8 @@ var _bang_voice_cd := 0.0
 var _cur_anim: StringName = &""
 
 var st: int = St.IDLE
+var ring_leg := 0
+var patrol_corner: Vector3
 var world: World
 var nav: AStar3D
 var patrol_ids: PackedInt32Array
@@ -84,13 +99,30 @@ func setup(p_nav: AStar3D, p_patrol: PackedInt32Array, p_gen_id: int, p_player: 
 	player = p_player
 	night = p_night
 	world = p_world if p_world != null else (get_parent() as World)
-	timer = 4.0 if night >= Game.SECRET_NIGHT else (5.0 if Game.is_fps_night(night) else maxf(6.0, 28.0 - float(night) * 4.5))
+	timer = 4.0 if night >= Game.SECRET_NIGHT else maxf(6.0, 28.0 - float(night) * 4.5)
 	sabotage_cd = 26.0 if night >= Game.SECRET_NIGHT else 52.0
 	_armed_pistol = Game.is_fps_night(night)
 	_shoot_cd = 1.6
 	_melee_cd = 0.0
 	_boss_damage_accum = 0.0
 	_setup_pistol_visual(_armed_pistol)
+	if _armed_pistol:
+		global_position = world.get_node("NavWaypoints/WP_Ring_N_Center").global_position
+		_set_ring_leg(0)
+		_set_state(St.PERIMETER)
+		set_collision_layer_value(3, false)
+
+
+func _set_ring_leg(index: int) -> void:
+	ring_leg = index % RING_ROUTE.size()
+	patrol_corner = world.get_node("NavWaypoints/WP_Ring_" + RING_ROUTE[ring_leg]).global_position
+	repath_t = 0.0
+
+
+func assault_office() -> void:
+	repath_t = 0.0
+	set_collision_layer_value(3, true)
+	_set_state(St.ASSAULT)
 
 
 func _ready() -> void:
@@ -121,6 +153,7 @@ func _ready() -> void:
 	# Suara reaksi khusus saat terkena tembakan (prabowo_anjing.mp3) & memukul pintu (prabowo_bajingan1.mp3)
 	hit_voice_sfx = AudioStreamPlayer3D.new()
 	hit_voice_sfx.bus = &"SFX"
+	hit_voice_sfx.max_polyphony = 3
 	hit_voice_sfx.stream = custom_hit_voice_stream if custom_hit_voice_stream != null else (load("res://assets/audio/prabowo_anjing.mp3") as AudioStream)
 	hit_voice_sfx.unit_size = 14.0
 	hit_voice_sfx.max_distance = 58.0
@@ -191,6 +224,8 @@ func _setup_character_rig() -> void:
 	if not skels.is_empty():
 		skel = skels[0] as Skeleton3D
 		head_bone_idx = skel.find_bone("Head")
+	if rig:
+		_rig_rest_transform = rig.transform
 		var suit_head := skel.get_node_or_null("Suit_Head") as MeshInstance3D
 		if suit_head:
 			suit_head.visible = use_3d_head_instead_of_photo
@@ -229,8 +264,13 @@ func _eye() -> Vector3:
 	return global_position + Vector3(0, 1.65, 0)
 
 func _los(max_dist: float) -> bool:
+	if not is_inside_tree() or not is_instance_valid(player):
+		return false
+	var w3d := get_world_3d()
+	if w3d == null or w3d.direct_space_state == null:
+		return false
 	var eye := _eye()
-	var space := get_world_3d().direct_space_state
+	var space := w3d.direct_space_state
 	var excl: Array[RID] = [get_rid(), player.get_rid()]
 	for h in [1.45, 0.95]:
 		var target := player.global_position + Vector3(0, h, 0)
@@ -262,7 +302,7 @@ func _can_see() -> bool:
 func _on_noise(pos: Vector3, radius: float) -> void:
 	if not is_inside_tree() or is_queued_for_deletion():
 		return
-	if st == St.IDLE or st == St.CHASE or st == St.STUNNED or st == St.BLOCKED:
+	if st in [St.IDLE, St.CHASE, St.STUNNED, St.BLOCKED, St.ASSAULT, St.PERIMETER]:
 		return
 	var flat := Vector2(pos.x - global_position.x, pos.z - global_position.z).length()
 	if flat < radius * (0.9 + float(night) * 0.08):
@@ -271,7 +311,7 @@ func _on_noise(pos: Vector3, radius: float) -> void:
 		_set_state(St.INVESTIGATE)
 
 func _on_player_hidden(h: bool) -> void:
-	if not is_inside_tree() or is_queued_for_deletion():
+	if not is_inside_tree() or is_queued_for_deletion() or not is_instance_valid(player):
 		return
 	saw_hide = h and (st == St.CHASE or _los(14.0))
 
@@ -446,7 +486,7 @@ func _set_state(s: int) -> void:
 			Game.set_threat(2)
 			if prev != St.CHASE:
 				_speak(true)
-		St.INVESTIGATE, St.SEARCH:
+		St.INVESTIGATE, St.SEARCH, St.ASSAULT:
 			Game.set_threat(1)
 		St.BLOCKED:
 			Game.set_threat(1)
@@ -557,13 +597,13 @@ func _fire_pistol_at_player() -> void:
 	var up_v := right_v.cross(to_target).normalized()
 	var shoot_dir := (to_target + right_v * randf_range(-spread, spread) + up_v * randf_range(-spread * 0.6, spread * 0.6)).normalized()
 
-	var parent := get_tree().current_scene
+	var parent := get_parent()
 	if parent:
 		var bullet := EnemyBulletScript.new()
 		parent.add_child(bullet)
 		bullet.setup(origin, shoot_dir, get_rid())
 
-	if _pistol_muzzle_light:
+	if _pistol_muzzle_light and not Game.reduce_flashing:
 		_pistol_muzzle_light.light_energy = 8.5
 	if _gunshot_sfx:
 		_gunshot_sfx.pitch_scale = randf_range(0.92, 1.08)
@@ -572,7 +612,7 @@ func _fire_pistol_at_player() -> void:
 
 
 func take_gunshot_damage(dmg: float, _is_headshot: bool = false) -> void:
-	if Game.state != Game.S.PLAYING:
+	if Game.state != Game.S.PLAYING or st == St.PERIMETER:
 		return
 	_hit_flash_t = 0.14
 	if face:
@@ -580,7 +620,18 @@ func take_gunshot_damage(dmg: float, _is_headshot: bool = false) -> void:
 	var killed := Game.damage_boss(dmg)
 	if killed:
 		velocity = Vector3.ZERO
+		collision_layer = 0
+		if hit_voice_sfx and hit_voice_sfx.stream != null:
+			hit_voice_sfx.pitch_scale = 0.72
+			hit_voice_sfx.play()
+		if anim_player and anim_player.has_animation(&"CharacterArmature|Death"):
+			_play_anim(&"CharacterArmature|Death", 0.75)
+		else:
+			_play_anim(&"CharacterArmature|HitRecieve", 0.55)
 		return
+	if hit_voice_sfx and hit_voice_sfx.stream != null:
+		hit_voice_sfx.pitch_scale = randf_range(0.94, 1.06)
+		hit_voice_sfx.play()
 	if player:
 		last_known = player.global_position
 		if st != St.CHASE and st != St.STUNNED:
@@ -588,19 +639,145 @@ func take_gunshot_damage(dmg: float, _is_headshot: bool = false) -> void:
 	_boss_damage_accum += dmg
 	if _boss_damage_accum >= 72.0:
 		_boss_damage_accum = 0.0
-		timer = 0.85
-		if hit_voice_sfx and hit_voice_sfx.stream != null and not hit_voice_sfx.playing:
-			hit_voice_sfx.pitch_scale = randf_range(0.94, 1.06)
-			hit_voice_sfx.play()
+		timer = 0.32
 		_play_anim(&"CharacterArmature|HitRecieve", 1.25)
 		_set_state(St.STUNNED)
+
+
+func _exit_tree() -> void:
+	if Game.noise_made.is_connected(_on_noise):
+		Game.noise_made.disconnect(_on_noise)
+	if Game.hidden_changed.is_connected(_on_player_hidden):
+		Game.hidden_changed.disconnect(_on_player_hidden)
+	if is_instance_valid(_ragdoll_body):
+		_ragdoll_body.queue_free()
+
+
+func _launch_ragdoll(dir: Vector3, strength: float, lift: float, headshot: bool = false) -> void:
+	if rig == null or get_parent() == null:
+		return
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	if flat.length_squared() < 0.01:
+		flat = global_transform.basis.z
+	flat = flat.normalized()
+	var wall_scale := 1.0
+	var space := get_world_3d().direct_space_state if get_world_3d() else null
+	if space:
+		var origin := global_position + Vector3.UP * 0.94
+		var q := PhysicsRayQueryParameters3D.create(origin, origin + flat * 1.4, 1, [get_rid()])
+		var wh := space.intersect_ray(q)
+		if not wh.is_empty():
+			wall_scale = clampf(origin.distance_to(wh.position) / 1.4, 0.35, 1.0)
+
+	if _ragdoll_sim == null and skel != null:
+		_ragdoll_sim = SkeletalRagdollHelper.build_simulator(skel)
+	if is_instance_valid(_ragdoll_sim):
+		if anim_player and anim_player.is_playing():
+			anim_player.stop()
+		SkeletalRagdollHelper.start_ragdoll(_ragdoll_sim, flat, strength * wall_scale * 1.25, lift * 1.25, headshot)
+		return
+
+	if is_instance_valid(_ragdoll_body):
+		return
+	var rb := RigidBody3D.new()
+	rb.name = "PrabowoRagdollBody"
+	rb.mass = 15.0
+	rb.continuous_cd = true
+	rb.linear_damp = 0.35
+	rb.angular_damp = 0.35
+	rb.collision_layer = 0
+	rb.collision_mask = 1
+	var pmat := PhysicsMaterial.new()
+	pmat.bounce = 0.08
+	pmat.friction = 0.72
+	rb.physics_material_override = pmat
+
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.34
+	cap.height = 1.45
+	cs.shape = cap
+	rb.add_child(cs)
+
+	get_parent().add_child(rb)
+	rb.global_transform = Transform3D(global_transform.basis, global_position + Vector3.UP * 0.94)
+	rig.reparent(rb, false)
+	rig.transform = Transform3D(_rig_rest_transform.basis, _rig_rest_transform.origin + Vector3(0.0, -0.90, 0.0))
+	_play_anim(&"CharacterArmature|HitRecieve", 0.75)
+	_ragdoll_body = rb
+
+	rb.apply_central_impulse((flat * (strength * wall_scale) + Vector3.UP * lift) * rb.mass)
+	var right := flat.cross(Vector3.UP).normalized()
+	rb.apply_torque_impulse((right * 4.2 + Vector3.UP * randf_range(-1.2, 1.2)) * rb.mass)
+
+
+func _recover_from_ragdoll() -> void:
+	if _ragdoll_dead:
+		return
+	var land_pos := global_position
+	if is_instance_valid(_ragdoll_sim) and _ragdoll_sim.active:
+		var root_p := SkeletalRagdollHelper.stop_ragdoll(_ragdoll_sim)
+		if root_p != Vector3.INF:
+			land_pos = Vector3(root_p.x, global_position.y, root_p.z)
+		if world and is_instance_valid(world) and world.nav_grid_ready:
+			var safe := world.grid_to_world(world._nearest_walkable_cell(world.world_to_grid(land_pos)))
+			land_pos = Vector3(safe.x, global_position.y, safe.z)
+	elif is_instance_valid(_ragdoll_body):
+		land_pos = Vector3(_ragdoll_body.global_position.x, global_position.y, _ragdoll_body.global_position.z)
+		if world and is_instance_valid(world) and world.nav_grid_ready:
+			var safe := world.grid_to_world(world._nearest_walkable_cell(world.world_to_grid(land_pos)))
+			land_pos = Vector3(safe.x, global_position.y, safe.z)
+		if is_instance_valid(rig):
+			rig.reparent(self, false)
+			rig.transform = _rig_rest_transform
+		_ragdoll_body.queue_free()
+		_ragdoll_body = null
+	global_position = land_pos
+	collision_layer = 4
+	_play_anim(&"CharacterArmature|HitRecieve", 1.1)
+	if player:
+		last_known = player.global_position
+		_set_state(St.CHASE)
+
+
+func apply_kick(kick_dir: Vector3, dmg: float = 25.0) -> void:
+	if Game.state != Game.S.PLAYING or _ragdoll_dead or _ragdoll_t > 0.0:
+		return
+	if hit_voice_sfx and hit_voice_sfx.stream != null:
+		hit_voice_sfx.pitch_scale = randf_range(0.92, 1.06)
+		hit_voice_sfx.play()
+	_hit_flash_t = 0.16
+	if face:
+		face.modulate = Color(1.0, 0.35, 0.32)
+	if Game.is_fps_night() and st != St.PERIMETER:
+		Game.killcam_shot_from = global_position - kick_dir.normalized() * 3.0 + Vector3.UP * 1.2
+		Game.killcam_shot_to = global_position + Vector3.UP * 1.25
+		Game.killcam_headshot = false
+		var killed := Game.damage_boss(dmg)
+		if killed:
+			velocity = Vector3.ZERO
+			collision_layer = 0
+			_ragdoll_dead = true
+			return
+	velocity = Vector3.ZERO
+	collision_layer = 0
+	_ragdoll_t = 2.5
+	_launch_ragdoll(kick_dir, 4.2, 0.85)
+
+
+func play_boss_death_collapse() -> void:
+	_ragdoll_dead = true
+	var dir := Game.killcam_shot_to - Game.killcam_shot_from
+	if dir.length_squared() < 0.01:
+		dir = global_transform.basis.z
+	_launch_ragdoll(dir, 3.4 if Game.killcam_headshot else 2.6, 0.45 if Game.killcam_headshot else 0.30, Game.killcam_headshot)
 
 
 func _speeds() -> Vector2:
 	var m := 1.12 if Game.power_is_out else 1.0
 	if night >= Game.SECRET_NIGHT:
-		return Vector2(4.25 * m, 5.45 * m)
-	return Vector2((2.25 + float(night) * 0.36) * m, (3.75 + float(night) * 0.35) * m)
+		return Vector2(4.25 * m * patrol_speed_mult, 5.45 * m * chase_speed_mult)
+	return Vector2((2.25 + float(night) * 0.36) * m * patrol_speed_mult, (3.75 + float(night) * 0.35) * m * chase_speed_mult)
 
 
 func _physics_process(delta: float) -> void:
@@ -609,6 +786,17 @@ func _physics_process(delta: float) -> void:
 	if Game.state != Game.S.PLAYING or freeze_ai:
 		velocity = Vector3.ZERO
 		_sync_face_to_head_bone()
+		return
+	if _ragdoll_dead:
+		velocity = Vector3.ZERO
+		_sync_face_to_head_bone()
+		return
+	if _ragdoll_t > 0.0:
+		velocity = Vector3.ZERO
+		_ragdoll_t -= delta
+		_sync_face_to_head_bone()
+		if _ragdoll_t <= 0.0:
+			_recover_from_ragdoll()
 		return
 	voice_cd = maxf(0.0, voice_cd - delta)
 	_bang_voice_cd = maxf(0.0, _bang_voice_cd - delta)
@@ -624,6 +812,17 @@ func _physics_process(delta: float) -> void:
 	var sp := _speeds()
 	var dist := global_position.distance_to(player.global_position)
 
+	# Patrol independently of noise and line of sight until the last soldier falls.
+	if st == St.PERIMETER:
+		if world.nav_grid_ready:
+			repath_t -= delta
+			if repath_t <= 0.0:
+				_go_to(patrol_corner)
+				repath_t = 1.0
+			if _move_along(delta, sp.x) and global_position.distance_to(patrol_corner) < 1.25:
+				_set_ring_leg(ring_leg + 1)
+		return
+
 	if st != St.STUNNED and st != St.CHASE and st != St.IDLE and _can_see():
 		lost_t = 0.0
 		last_known = player.global_position
@@ -631,6 +830,10 @@ func _physics_process(delta: float) -> void:
 		repath_t = 0.0
 		_set_state(St.CHASE)
 
+	# Keep pressing the office after a lost chase, stagger or blocked door.
+	if _armed_pistol and st in [St.PATROL, St.SEARCH, St.INVESTIGATE]:
+		repath_t = 0.0
+		_set_state(St.ASSAULT)
 	if st == St.PATROL and night >= 4 and sabotage_cd <= 0.0 and generator_nav_id >= 0 and not Game.generator_sabotaged and not Game.power_is_out:
 		sabotage_cd = 34.0 if night >= Game.SECRET_NIGHT else 60.0
 		if night >= Game.SECRET_NIGHT or randf() < 0.45:
@@ -640,10 +843,22 @@ func _physics_process(delta: float) -> void:
 	match st:
 		St.IDLE:
 			_animate_rig(delta, 0.0)
+			if _armed_pistol:
+				return
 			timer -= delta
 			if timer <= 0.0:
 				_pick_patrol()
 				_set_state(St.PATROL)
+		St.ASSAULT:
+			repath_t -= delta
+			if repath_t <= 0.0:
+				repath_t = 0.65
+				var post := world.siege.post_position
+				if global_position.distance_to(post) < 10.0:
+					post = player.global_position if not Game.is_hidden else world.siege.locker_position
+				_go_to(post)
+			_move_along(delta, sp.y)
+			_check_locker(delta, dist)
 		St.PATROL:
 			if _move_along(delta, sp.x):
 				wait_t += delta
@@ -708,7 +923,7 @@ func _physics_process(delta: float) -> void:
 			if _armed_pistol and seen and not Game.is_hidden and dist > 2.2 and dist < 30.0:
 				_shoot_cd -= delta
 				if _shoot_cd <= 0.0:
-					_shoot_cd = randf_range(1.30, 1.95)
+					_shoot_cd = randf_range(boss_shoot_cd_min, boss_shoot_cd_max)
 					_fire_pistol_at_player()
 			# Pastikan penangkapan tidak menembus meja/tembok!
 			if seen and dist < 1.52 and (world == null or world.has_clear_walk_corridor(global_position, player.global_position, 0.15)):
@@ -740,7 +955,7 @@ func _physics_process(delta: float) -> void:
 		St.STUNNED:
 			velocity = Vector3.ZERO
 			_animate_rig(delta, 0.0)
-			face.modulate = Color(1, 1, 1) if int(Time.get_ticks_msec() / 120.0) % 2 == 0 else Color(0.4, 0.4, 0.4)
+			face.modulate = Color.WHITE if Game.reduce_flashing or int(Time.get_ticks_msec() / 120.0) % 2 == 0 else Color(0.4, 0.4, 0.4)
 			timer -= delta
 			if timer <= 0.0:
 				face.modulate = Color(0.9, 0.9, 0.9)

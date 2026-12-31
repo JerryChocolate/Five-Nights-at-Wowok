@@ -10,8 +10,16 @@ class_name World
 @export var standalone_god_mode: bool = false
 @export var standalone_freeze_enemy: bool = false
 
+@export_group("Night 6 Environment")
+@export var n6_fog_color: Color = Color(0.34, 0.045, 0.040, 1.0)
+@export var n6_fog_density: float = 0.085
+@export var n6_ambient_color: Color = Color(0.32, 0.045, 0.042, 1.0)
+@export var n6_ambient_energy: float = 0.42
+@export var n6_volumetric_fog_density: float = 0.048
+
 const PropShaderUtil := preload("res://scripts/prop_shader_util.gd")
 const JOKOWI_SCENE := preload("res://scenes/jokowi.tscn")
+const AFTERMATH_ENTITY_SCENE := preload("res://scenes/aftermath_entity.tscn")
 const DESK_PHONE_SCENE := preload("res://scenes/props/desk_phone.tscn")
 const BEACON_PA_MODEL := preload("res://assets/models/emergency_beacon_pa.glb")
 const GRID_CELL := 0.5
@@ -21,7 +29,9 @@ const GRID_SIZE := Vector2i(142, 122) # mencakup X[-35.5..+35.5], Z[-30.5..+30.5
 var managed_by_main := false
 var player: Player
 var enemy: Enemy
+var siege: OfficeSiege
 var jokowi: Node3D
+var aftermath_entity: Node3D
 var desk_phone: DeskPhone
 var room_acoustics: RoomAcoustics
 var nav := AStar3D.new()
@@ -464,15 +474,19 @@ func _collect_scene_nodes() -> void:
 
 	# Pasang Telepon Pos Sekuriti 1991 di atas meja kanan Pos Sekuriti Tenggara + Kalender Nov 1991 & Memo Arsip
 	var pos_room := get_node_or_null("Rooms/PosSekuritiTenggara")
-	if pos_room and pos_room.get_node_or_null("DeskPhone") == null:
-		desk_phone = DESK_PHONE_SCENE.instantiate() as DeskPhone
-		desk_phone.name = "DeskPhone"
-		desk_phone.position = Vector3(26.95, 0.85, 22.55)
-		desk_phone.rotation.y = PI # menghadap -Z ke arah pemain di meja pos
-		pos_room.add_child(desk_phone)
-	elif pos_room:
-		desk_phone = pos_room.get_node_or_null("DeskPhone") as DeskPhone
-	if pos_room:
+	var pos_layer := get_node_or_null("Pos1991Props")
+	if pos_layer:
+		desk_phone = pos_layer.get_node_or_null("DeskPhone") as DeskPhone
+	if desk_phone == null:
+		if pos_room and pos_room.get_node_or_null("DeskPhone") == null:
+			desk_phone = DESK_PHONE_SCENE.instantiate() as DeskPhone
+			desk_phone.name = "DeskPhone"
+			desk_phone.position = Vector3(26.95, 0.85, 22.55)
+			desk_phone.rotation.y = PI # menghadap -Z ke arah pemain di meja pos
+			pos_room.add_child(desk_phone)
+		elif pos_room:
+			desk_phone = pos_room.get_node_or_null("DeskPhone") as DeskPhone
+	if pos_room and pos_layer == null:
 		_spawn_pos_1991_props(pos_room)
 
 	_disable_glass_shadows(self)
@@ -486,15 +500,17 @@ func _collect_scene_nodes() -> void:
 		for ch in nw.get_children():
 			if ch is Node3D:
 				var m := ch as Node3D
-				var wid := int(m.get_meta("wp_id", -1))
+				var wid := (m as NavWaypoint).wp_id if m is NavWaypoint and (m as NavWaypoint).wp_id >= 0 else int(m.get_meta("wp_id", -1))
 				if wid < 0:
 					continue
 				nav.add_point(wid, m.position)
-				if bool(m.get_meta("is_patrol", false)):
+				var is_pat := (m as NavWaypoint).is_patrol if m is NavWaypoint else bool(m.get_meta("is_patrol", false))
+				var is_gen := (m as NavWaypoint).is_generator if m is NavWaypoint else bool(m.get_meta("is_generator", false))
+				if is_pat:
 					patrol_ids.append(wid)
-				if bool(m.get_meta("is_generator", false)):
+				if is_gen:
 					generator_nav_id = wid
-				var conns: PackedInt32Array = m.get_meta("connect_to", PackedInt32Array())
+				var conns: PackedInt32Array = (m as NavWaypoint).connect_to if (m is NavWaypoint and not (m as NavWaypoint).connect_to.is_empty()) else m.get_meta("connect_to", PackedInt32Array())
 				for target_id in conns:
 					pending_edges.append(Vector2i(wid, target_id))
 		for edge in pending_edges:
@@ -514,14 +530,15 @@ func _collect_scene_nodes() -> void:
 					if mnode:
 						mnode.transform = Transform3D(basis_ortho, cnode.position)
 				var fwd := -cnode.global_transform.basis.z.normalized()
+				var cp := cnode as CCTVCameraPoint
 				cams.append({
-					"name": String(cnode.get_meta("cam_title", cnode.name)),
-					"short": String(cnode.get_meta("cam_short", "CAM")),
+					"name": cp.cam_title if cp != null else String(cnode.get_meta("cam_title", cnode.name)),
+					"short": cp.cam_short if cp != null else String(cnode.get_meta("cam_short", "CAM")),
 					"pos": cnode.position,
 					"look": cnode.position + fwd * 8.0,
-					"room_center": Vector3(cnode.get_meta("room_center", Vector3.ZERO)),
-					"half_extents": Vector2(cnode.get_meta("room_half_extents", Vector2(10.0, 10.0))),
-					"is_ring": bool(cnode.get_meta("is_ring", false)),
+					"room_center": cp.room_center if cp != null else Vector3(cnode.get_meta("room_center", Vector3.ZERO)),
+					"half_extents": cp.room_half_extents if cp != null else Vector2(cnode.get_meta("room_half_extents", Vector2(10.0, 10.0))),
+					"is_ring": cp.is_ring if cp != null else bool(cnode.get_meta("is_ring", false)),
 				})
 
 
@@ -560,25 +577,26 @@ func _apply_prop_grime_shaders() -> void:
 
 
 func _apply_graphics_preset(preset: int) -> void:
+	var is_n6 := Game.is_aftermath_night()
 	match preset:
 		Game.Gfx.LOW:
 			_max_shadow_lights = 0 if _is_compat else 3
 			if _we and _we.environment and not _is_compat:
 				_we.environment.ssao_enabled = false
-				_we.environment.glow_enabled = false
+				_we.environment.glow_enabled = is_n6
 				_we.environment.volumetric_fog_enabled = false
 		Game.Gfx.BALANCED:
 			_max_shadow_lights = 0 if _is_compat else 6
 			if _we and _we.environment and not _is_compat:
 				_we.environment.ssao_enabled = false
 				_we.environment.glow_enabled = true
-				_we.environment.volumetric_fog_enabled = false
+				_we.environment.volumetric_fog_enabled = is_n6
 		_:
 			_max_shadow_lights = 0 if _is_compat else 10
 			if _we and _we.environment and not _is_compat:
 				_we.environment.ssao_enabled = true
 				_we.environment.glow_enabled = true
-				_we.environment.volumetric_fog_enabled = false
+				_we.environment.volumetric_fog_enabled = is_n6
 	if player and player.light:
 		player.light.shadow_enabled = (not _is_compat) and (preset >= Game.Gfx.BALANCED)
 	_update_nearest_shadows()
@@ -614,34 +632,89 @@ func build(night: int) -> void:
 	if nav.get_point_count() == 0:
 		_collect_scene_nodes()
 
-	var night5_tint := Color(1.0, 0.76, 0.62)
-	var night6_tint := Color(1.0, 0.55, 0.5)
+	var is_n6 := Game.is_aftermath_night(night)
+	var nc := Game.get_night_config(night)
+	var night_tint := nc.light_tint if nc != null else (Color(0.95, 0.16, 0.14) if is_n6 else Color(1.0, 0.76, 0.62))
+	var tint_blend := nc.light_tint_blend if nc != null else (0.78 if is_n6 else (0.28 if night == Game.MAX_MAIN_NIGHT else 0.0))
 	var dim := Game.get_night_dim_factor(night)
-	for l in _lights:
+
+	_apply_night_environment(is_n6)
+
+	for i in _lights.size():
+		var l: Dictionary = _lights[i]
 		var n: Light3D = l.node
 		var base_col: Color = l.color
-		if night >= Game.SECRET_NIGHT:
-			n.light_color = base_col.lerp(night6_tint, 0.3)
-		elif night == Game.MAX_MAIN_NIGHT:
-			n.light_color = base_col.lerp(night5_tint, 0.28)
+		if is_n6:
+			# Pasca-penembakan: mayoritas lampu ruangan mati/rusak, sisanya redup merah uncanny
+			var survives := (i % 3 == 0)
+			n.light_color = base_col.lerp(night_tint, tint_blend)
+			n.light_energy = (float(l.base) * 0.24) if survives else 0.0
+			l.flicker = survives
+		elif tint_blend > 0.0:
+			n.light_color = base_col.lerp(night_tint, tint_blend)
+			n.light_energy = float(l.base) * dim
 		else:
 			n.light_color = base_col
-		n.light_energy = float(l.base) * dim
+			n.light_energy = float(l.base) * dim
 	for s in _shafts:
 		if is_instance_valid(s):
-			s.visible = true
+			s.visible = not is_n6
+
+	# Lampu darurat merah menyala terus di Night 6 untuk aura merah uncanny pasca-insiden
+	for i in _emergency.size():
+		var em_l := _emergency[i]
+		if is_instance_valid(em_l):
+			em_l.visible = is_n6
+			if is_n6:
+				em_l.light_color = Color(1.0, 0.12, 0.10)
+				em_l.light_energy = _emergency_bases[i] * 0.95
 
 	_spawn_night5_ammo_pickups(Game.is_fps_night(night))
+	_spawn_night6_aftermath_world(is_n6)
 
-	if enemy and player:
-		enemy.setup(nav, patrol_ids, generator_nav_id, player, night, self)
+	if is_n6:
+		# Hilangkan Wowok (Prabowo) dan Jokowi sepenuhnya di Night 6!
+		if enemy and is_instance_valid(enemy):
+			enemy.freeze_ai = true
+			enemy.visible = false
+			enemy.set_physics_process(false)
+			enemy.set_process(false)
+			enemy.collision_layer = 0
+			enemy.global_position = Vector3(0.0, -50.0, 0.0)
+		if jokowi and is_instance_valid(jokowi):
+			jokowi.queue_free()
+			jokowi = null
+		# Spawn Entitas Tersamar Night 6
+		if aftermath_entity == null or not is_instance_valid(aftermath_entity):
+			aftermath_entity = AFTERMATH_ENTITY_SCENE.instantiate() as Node3D
+			add_child(aftermath_entity)
+		aftermath_entity.call("setup", self, player, nav, patrol_ids)
+	else:
+		if aftermath_entity and is_instance_valid(aftermath_entity):
+			aftermath_entity.queue_free()
+			aftermath_entity = null
+		if enemy and player:
+			enemy.setup(nav, patrol_ids, generator_nav_id, player, night, self)
+			var n5_layer := get_node_or_null("Night5SiegeLayer") as Node3D
+			if Game.is_fps_night(night):
+				if n5_layer:
+					n5_layer.visible = true
+					n5_layer.process_mode = Node.PROCESS_MODE_INHERIT
+					siege = n5_layer.get_node_or_null("OfficeSiege") as OfficeSiege
+				if siege == null:
+					siege = OfficeSiege.new()
+					siege.name = "OfficeSiege"
+					add_child(siege)
+				siege.setup(self)
+			elif n5_layer:
+				n5_layer.visible = false
+				n5_layer.process_mode = Node.PROCESS_MODE_DISABLED
+		if jokowi == null or not is_instance_valid(jokowi):
+			jokowi = JOKOWI_SCENE.instantiate() as Node3D
+			add_child(jokowi)
+		jokowi.call("setup", self, player, nav, patrol_ids)
 
 	_update_nearest_shadows()
-
-	if jokowi == null or not is_instance_valid(jokowi):
-		jokowi = JOKOWI_SCENE.instantiate() as Node3D
-		add_child(jokowi)
-	jokowi.call("setup", self, player, nav, patrol_ids)
 
 	if room_acoustics == null or not is_instance_valid(room_acoustics):
 		room_acoustics = get_node_or_null("RoomAcoustics") as RoomAcoustics
@@ -658,7 +731,7 @@ func build(night: int) -> void:
 		Game.generator_changed.connect(_on_generator_changed)
 	_was_sabotaged = false
 	_pa_siren_cd = 0.0
-	_set_beacon_visuals(0.0, 0.0)
+	_set_beacon_visuals(0.0, 0.55 if is_n6 else 0.0)
 
 
 func _process(delta: float) -> void:
@@ -667,6 +740,19 @@ func _process(delta: float) -> void:
 	if _shadow_t <= 0.0:
 		_shadow_t = 0.18
 		_update_nearest_shadows()
+
+	if Game.is_aftermath_night():
+		# Night 6 Pasca-Penembakan: denyut lambat & tenang lampu darurat merah uncanny
+		for i in _emergency.size():
+			var em_l := _emergency[i]
+			if is_instance_valid(em_l) and em_l.visible:
+				if Game.reduce_flashing:
+					em_l.light_energy = _emergency_bases[i] * 0.82
+				else:
+					var slow_wave := 0.5 + 0.5 * sin(_light_time * 1.45 + float(i) * 0.9)
+					em_l.light_energy = _emergency_bases[i] * lerpf(0.62, 1.18, slow_wave)
+		_set_beacon_visuals(delta, 0.55)
+		return
 
 	if Game.power_is_out:
 		# Denyut alarm merah organik untuk lampu darurat & suar saat listrik padam (aman fotosensitif)
@@ -701,7 +787,7 @@ func _process(delta: float) -> void:
 	else:
 		_set_beacon_visuals(0.0, 0.0)
 
-	var has_enemy := enemy != null and is_instance_valid(enemy) and enemy.is_inside_tree()
+	var has_enemy := enemy != null and is_instance_valid(enemy) and enemy.is_inside_tree() and enemy.visible
 	var enemy_pos := enemy.global_position if has_enemy else Vector3(1e5, 0.0, 1e5)
 	var has_player := player != null and is_instance_valid(player) and player.is_inside_tree()
 	var player_pos := player.global_position if has_player else Vector3(1e5, 0.0, 1e5)
@@ -909,8 +995,12 @@ func _spawn_pos_1991_props(pos_room: Node) -> void:
 		memo.add_child(memo_lbl)
 
 
-## Kotak amunisi 9mm cadangan yang tersebar di gedung khusus Night 5 (12 November 1991).
+## Cadangan 9mm di dalam pos yang dikepung (pakai Night5SiegeLayer .tscn bila ada).
 func _spawn_night5_ammo_pickups(active: bool) -> void:
+	var n5_layer := get_node_or_null("Night5SiegeLayer") as Node3D
+	if n5_layer != null:
+		_set_layer_active(n5_layer, active)
+		return
 	var old := get_node_or_null("Night5AmmoPickups")
 	if old:
 		old.queue_free()
@@ -921,12 +1011,9 @@ func _spawn_night5_ammo_pickups(active: bool) -> void:
 	add_child(holder)
 
 	var spots: Array[Vector3] = [
-		Vector3(24.5, 0.20, 21.8),   # Pos Sekuriti Tenggara
-		Vector3(0.0, 0.20, 14.2),    # Lobi Selatan / Ring
-		Vector3(-14.5, 0.20, 0.0),   # Koridor Barat
-		Vector3(14.5, 0.20, 0.0),    # Koridor Timur
-		Vector3(0.0, 0.20, -14.2),   # Utara / Pimpinan
-		Vector3(-26.5, 0.20, -19.5), # Dekat Ruang Server / Generator
+		Vector3(24.5, 0.12, 21.8), Vector3(28.1, 0.12, 21.8),
+		Vector3(22.5, 0.12, 15.3), Vector3(17.5, 0.12, 22.9),
+		Vector3(29.4, 0.12, 15.4), Vector3(32.2, 0.12, 20.1),
 	]
 	var box_mat := StandardMaterial3D.new()
 	box_mat.albedo_color = Color(0.24, 0.34, 0.20)
@@ -950,3 +1037,274 @@ func _spawn_night5_ammo_pickups(active: bool) -> void:
 		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		item.add_child(lbl)
 		holder.add_child(item)
+
+
+## Konfigurasi WorldEnvironment (godot-3d-essentials): Fogging pekat & aura merah uncanny untuk Night 6.
+func _apply_night_environment(is_n6: bool) -> void:
+	if _we == null or _we.environment == null:
+		return
+	var env := _we.environment
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	if is_n6:
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color(0.06, 0.008, 0.008, 1.0)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = n6_ambient_color
+		env.ambient_light_energy = n6_ambient_energy
+		env.fog_enabled = true
+		env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+		env.fog_light_color = n6_fog_color
+		env.fog_light_energy = 1.15
+		env.fog_density = n6_fog_density # jarak pandang efektif ~10-14m dalam kabut merah asap
+		env.fog_aerial_perspective = 0.35
+		env.glow_enabled = not _is_compat
+		env.glow_intensity = 0.46
+		env.glow_bloom = 0.24
+		env.glow_hdr_threshold = 0.72
+		env.adjustment_enabled = true
+		env.adjustment_contrast = 1.14
+		env.adjustment_saturation = 0.88
+		if not _is_compat and Game.graphics_preset >= Game.Gfx.BALANCED:
+			env.volumetric_fog_enabled = true
+			env.volumetric_fog_density = n6_volumetric_fog_density
+			env.volumetric_fog_albedo = Color(0.58, 0.12, 0.11, 1.0)
+			env.volumetric_fog_emission = Color(0.16, 0.015, 0.014, 1.0)
+			env.volumetric_fog_emission_energy = 0.55
+			env.volumetric_fog_length = 34.0
+			env.volumetric_fog_anisotropy = 0.42
+		else:
+			env.volumetric_fog_enabled = false
+	else:
+		env.background_color = Color(0.012, 0.018, 0.03, 1.0) if not _is_compat else Color(0.008, 0.012, 0.02, 1.0)
+		env.ambient_light_color = Color(0.14, 0.19, 0.28, 1.0) if not _is_compat else Color(0.11, 0.135, 0.18, 1.0)
+		env.ambient_light_energy = 0.30 if not _is_compat else 0.22
+		env.fog_enabled = true
+		env.fog_light_color = Color(0.032, 0.048, 0.075, 1.0)
+		env.fog_light_energy = 1.0
+		env.fog_density = 0.0082 if not _is_compat else 0.010
+		env.volumetric_fog_enabled = false
+		env.glow_intensity = 0.28
+		env.glow_bloom = 0.12
+		env.glow_hdr_threshold = 0.95
+		env.adjustment_contrast = 1.06
+		env.adjustment_saturation = 0.96
+
+
+func _set_layer_active(layer: Node3D, active: bool) -> void:
+	layer.visible = active
+	layer.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+	_set_collision_active_recursive(layer, active)
+
+
+func _set_collision_active_recursive(node: Node, active: bool) -> void:
+	if node is CollisionObject3D:
+		var co := node as CollisionObject3D
+		if active:
+			if co.has_meta("_saved_col_layer"):
+				co.collision_layer = int(co.get_meta("_saved_col_layer"))
+		else:
+			if not co.has_meta("_saved_col_layer"):
+				co.set_meta("_saved_col_layer", co.collision_layer)
+			co.collision_layer = 0
+	for ch in node.get_children():
+		_set_collision_active_recursive(ch, active)
+
+
+## Prop pasca-penembakan Night 6: pakai Night6AftermathLayer (.tscn) bila ada di world.tscn, plus detail debris prosedural.
+func _spawn_night6_aftermath_world(active: bool) -> void:
+	var n6_layer := get_node_or_null("Night6AftermathLayer") as Node3D
+	if n6_layer != null:
+		_set_layer_active(n6_layer, active)
+		if not active:
+			return
+		# Sesuaikan jumlah partikel abu pada mode compat
+		var ash_holder := n6_layer.get_node_or_null("AftermathAshParticles")
+		if ash_holder and _is_compat:
+			for ch in ash_holder.get_children():
+				if ch is GPUParticles3D:
+					(ch as GPUParticles3D).amount = 28
+		return
+	var old := get_node_or_null("Night6Aftermath")
+	if old:
+		old.queue_free()
+	if not active:
+		return
+
+	var root := Node3D.new()
+	root.name = "Night6Aftermath"
+	add_child(root)
+
+	# 1. Empat Titik Bukti / Arsip Rahasia (Tahan [E] 2.5 detik untuk membakar/menghancurkan)
+	var evidence_spots := [
+		{"name": "Evidence_Podium", "title": "Arsip Podium Paripurna", "pos": Vector3(0.0, 0.56, -5.8)},
+		{"name": "Evidence_Pimpinan", "title": "Berkas Ruang Pimpinan Utara", "pos": Vector3(-2.2, 0.98, -23.0)},
+		{"name": "Evidence_FraksiBarat", "title": "Kaset Fraksi Barat", "pos": Vector3(-29.3, 0.98, -9.0)},
+		{"name": "Evidence_FraksiTimur", "title": "Dokumen Fraksi Timur", "pos": Vector3(25.7, 0.98, -9.0)},
+	]
+	var ev_mat := StandardMaterial3D.new()
+	ev_mat.albedo_color = Color(0.76, 0.62, 0.44)
+	ev_mat.roughness = 0.82
+	ev_mat.emission_enabled = true
+	ev_mat.emission = Color(0.92, 0.26, 0.12)
+	ev_mat.emission_energy_multiplier = 0.45
+
+	for cfg in evidence_spots:
+		var ev := Interactable.new()
+		ev.name = String(cfg.name)
+		ev.evidence_title = String(cfg.title)
+		ev.burn_duration = 2.5
+		ev.position = cfg.pos
+		ev.setup(Interactable.Kind.EVIDENCE, Vector3(0.54, 0.30, 0.42), ev_mat)
+		var lbl := Label3D.new()
+		lbl.text = "BUKTI: " + String(cfg.title).to_upper()
+		lbl.font_size = 24
+		lbl.pixel_size = 0.0022
+		lbl.modulate = Color(1.0, 0.42, 0.28)
+		lbl.outline_modulate = Color(0.0, 0.0, 0.0, 0.85)
+		lbl.outline_size = 6
+		lbl.position = Vector3(0.0, 0.42, 0.0)
+		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		ev.add_child(lbl)
+		root.add_child(ev)
+
+	# 2. Gerbang Keluar Evakuasi di Lobi Garuda Selatan
+	var gate_mat := StandardMaterial3D.new()
+	gate_mat.albedo_color = Color(0.18, 0.16, 0.16)
+	gate_mat.metallic = 0.55
+	gate_mat.roughness = 0.45
+	var exit_gate := Interactable.new()
+	exit_gate.name = "ExitGate_LobiGaruda"
+	exit_gate.position = Vector3(0.0, 1.45, 28.6)
+	exit_gate.setup(Interactable.Kind.EXIT_GATE, Vector3(3.4, 2.8, 0.35), gate_mat)
+	var gate_lbl := Label3D.new()
+	gate_lbl.text = "GERBANG KELUAR • LOBI GARUDA"
+	gate_lbl.font_size = 34
+	gate_lbl.pixel_size = 0.0026
+	gate_lbl.modulate = Color(1.0, 0.88, 0.82)
+	gate_lbl.outline_modulate = Color(0.0, 0.0, 0.0, 0.9)
+	gate_lbl.outline_size = 8
+	gate_lbl.position = Vector3(0.0, 1.72, -0.25)
+	gate_lbl.rotation.y = PI
+	exit_gate.add_child(gate_lbl)
+	root.add_child(exit_gate)
+
+	# 3. Partikel Abu & Asap Mesiu Melayang (GPUParticles3D di sekitar koridor & Rotunda)
+	var ash_centers := [
+		Vector3(24.0, 1.8, 21.0), # Pos Sekuriti pasca-penembakan
+		Vector3(0.0, 2.2, 0.0),   # Rotunda Paripurna
+		Vector3(0.0, 2.0, 20.0),  # Lobi Garuda
+		Vector3(-24.0, 1.8, -16.0), # Server Barat Laut
+	]
+	var ash_mat := StandardMaterial3D.new()
+	ash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ash_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	ash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ash_mat.albedo_color = Color(0.85, 0.24, 0.18, 0.42)
+	var ash_quad := QuadMesh.new()
+	ash_quad.size = Vector2(0.09, 0.09)
+	ash_quad.material = ash_mat
+
+	for idx in ash_centers.size():
+		var p := GPUParticles3D.new()
+		p.name = "AftermathAsh_%d" % idx
+		p.position = ash_centers[idx]
+		p.amount = 64 if not _is_compat else 28
+		p.lifetime = 6.5
+		p.preprocess = 3.0
+		p.visibility_aabb = AABB(Vector3(-18, -3, -18), Vector3(36, 8, 36))
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pm.emission_box_extents = Vector3(14.0, 2.2, 14.0)
+		pm.gravity = Vector3(0.08, -0.06, -0.05)
+		pm.initial_velocity_min = 0.05
+		pm.initial_velocity_max = 0.22
+		pm.damping_min = 0.2
+		pm.damping_max = 0.5
+		pm.scale_min = 0.5
+		pm.scale_max = 1.4
+		p.process_material = pm
+		p.draw_pass_1 = ash_quad
+		root.add_child(p)
+
+	# 4. Detail Medan Pasca-Penembakan (selongsong kuningan, kertas arsip berserakan, & bekas gosong di sekitar Pos & Lobi)
+	var casing_mat := StandardMaterial3D.new()
+	casing_mat.albedo_color = Color(0.72, 0.56, 0.18)
+	casing_mat.metallic = 0.85
+	casing_mat.roughness = 0.32
+	var casing_mesh := CylinderMesh.new()
+	casing_mesh.top_radius = 0.008
+	casing_mesh.bottom_radius = 0.008
+	casing_mesh.height = 0.032
+
+	var paper_mat := StandardMaterial3D.new()
+	paper_mat.albedo_color = Color(0.74, 0.68, 0.58)
+	paper_mat.roughness = 0.92
+	var paper_mesh := BoxMesh.new()
+	paper_mesh.size = Vector3(0.24, 0.004, 0.32)
+
+	var scorch_mat := StandardMaterial3D.new()
+	scorch_mat.albedo_color = Color(0.14, 0.02, 0.02, 0.78)
+	scorch_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	scorch_mat.roughness = 0.95
+	var scorch_mesh := CylinderMesh.new()
+	scorch_mesh.top_radius = 0.55
+	scorch_mesh.bottom_radius = 0.55
+	scorch_mesh.height = 0.006
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 19911113
+	var debris_zones := [
+		Vector3(24.5, 0.0, 20.5),
+		Vector3(20.0, 0.0, 17.5),
+		Vector3(0.0, 0.0, 19.5),
+		Vector3(0.0, 0.0, -3.5),
+		Vector3(-19.5, 0.0, -16.5),
+	]
+	for z_idx in debris_zones.size():
+		var c: Vector3 = debris_zones[z_idx]
+		# Selongsong peluru
+		for k in 8:
+			var cs := MeshInstance3D.new()
+			cs.mesh = casing_mesh
+			cs.material_override = casing_mat
+			cs.position = c + Vector3(rng.randf_range(-2.8, 2.8), 0.012, rng.randf_range(-2.8, 2.8))
+			cs.rotation = Vector3(PI * 0.5, rng.randf_range(0.0, TAU), 0.0)
+			cs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(cs)
+		# Kertas berserakan
+		for k in 6:
+			var pp := MeshInstance3D.new()
+			pp.mesh = paper_mesh
+			pp.material_override = paper_mat
+			pp.position = c + Vector3(rng.randf_range(-3.6, 3.6), 0.008, rng.randf_range(-3.6, 3.6))
+			pp.rotation = Vector3(0.0, rng.randf_range(0.0, TAU), 0.0)
+			pp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(pp)
+		# Noda gelap/bekas insiden di lantai
+		for k in 2:
+			var sc := MeshInstance3D.new()
+			sc.mesh = scorch_mesh
+			sc.material_override = scorch_mat
+			sc.position = c + Vector3(rng.randf_range(-2.4, 2.4), 0.005, rng.randf_range(-2.4, 2.4))
+			sc.scale = Vector3(rng.randf_range(0.65, 1.35), 1.0, rng.randf_range(0.65, 1.35))
+			sc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(sc)
+
+	# 5. Aura lampu merah uncanny tambahan di titik-titik kunci koridor agar kabut berpendar dramatis
+	var aura_spots := [
+		Vector3(0.0, 3.4, 0.0),
+		Vector3(0.0, 3.2, 22.0),
+		Vector3(24.0, 2.8, 19.0),
+		Vector3(-24.0, 2.8, -19.0),
+		Vector3(0.0, 3.0, -21.0),
+	]
+	for a_idx in aura_spots.size():
+		var al := OmniLight3D.new()
+		al.name = "AftermathAura_%d" % a_idx
+		al.position = aura_spots[a_idx]
+		al.light_color = Color(0.95, 0.08, 0.07)
+		al.light_energy = 1.65
+		al.omni_range = 14.5
+		al.omni_attenuation = 1.4
+		al.shadow_enabled = false
+		root.add_child(al)

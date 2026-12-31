@@ -19,10 +19,15 @@ const SPEECH_2 := preload("res://assets/audio/jokowi-speech-2.mp3")
 const SPEECH_3 := preload("res://assets/audio/jokowi-speech-3.mp3")
 const SPAWN_SFX := preload("res://assets/audio/jokowi-spawn.mp3")
 
+@export_group("Jokowi Rush Tuning")
 @export var speed_multiplier_over_player_sprint: float = 2.0
 @export var door_smash_radius: float = 1.75
 @export var catch_radius: float = 1.45
 @export var repath_interval: float = 0.28
+
+@export_group("Custom Audio Overrides")
+@export var custom_door_smash_sfx: AudioStream
+@export var custom_spawn_sfx: AudioStream
 
 @onready var visual: Node3D = %Visual
 @onready var sprite: Sprite3D = %Sprite
@@ -85,7 +90,7 @@ func _setup_audio() -> void:
 
 	if door_smash_sfx:
 		door_smash_sfx.bus = &"SFX"
-		door_smash_sfx.stream = load("res://assets/audio/sfx/door_metal_slam.mp3") as AudioStream
+		door_smash_sfx.stream = custom_door_smash_sfx if custom_door_smash_sfx != null else (load("res://assets/audio/sfx/door_metal_slam.mp3") as AudioStream)
 		door_smash_sfx.unit_size = 20.0
 		door_smash_sfx.max_distance = 80.0
 

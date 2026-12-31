@@ -95,10 +95,23 @@ func _setup_model() -> void:
 	add_child(_led_light)
 
 
+func _exit_tree() -> void:
+	var led_mesh := find_child("Phone_LED", true, false) as MeshInstance3D
+	if led_mesh:
+		led_mesh.material_override = null
+	_led_mat = null
+
+
 func _setup_audio() -> void:
+	var cues: AudioCuesConfig = Game.audio_cues
 	_ring_sfx = AudioStreamPlayer3D.new()
 	_ring_sfx.bus = &"SFX"
-	_ring_sfx.stream = custom_ringtone if custom_ringtone != null else (load("res://assets/audio/sfx/phone_ring_1991.mp3") as AudioStream)
+	var ring_stream := custom_ringtone
+	if ring_stream == null and cues != null:
+		ring_stream = cues.phone_ringtone
+	if ring_stream == null:
+		ring_stream = load("res://assets/audio/sfx/phone_ring_1991.mp3") as AudioStream
+	_ring_sfx.stream = ring_stream
 	_ring_sfx.volume_db = -3.0
 	_ring_sfx.unit_size = 9.5
 	_ring_sfx.max_distance = 36.0
@@ -106,7 +119,10 @@ func _setup_audio() -> void:
 
 	_click_sfx = AudioStreamPlayer3D.new()
 	_click_sfx.bus = &"SFX"
-	_click_sfx.stream = load("res://assets/audio/sfx/phone_handset.mp3") as AudioStream
+	var click_stream := cues.phone_handset if cues != null else null
+	if click_stream == null:
+		click_stream = load("res://assets/audio/sfx/phone_handset.mp3") as AudioStream
+	_click_sfx.stream = click_stream
 	_click_sfx.volume_db = -5.5
 	_click_sfx.unit_size = 6.0
 	_click_sfx.max_distance = 18.0
@@ -279,16 +295,22 @@ func _play_call_audio(is_objective: bool) -> void:
 		_voice_sfx.play()
 		_call_timer = 4.2 if is_objective else 5.5
 
+	var nc := Game.get_night_config()
 	if is_objective:
-		Game.phone_transcript_changed.emit(URGENT_SUBTITLE)
+		var u_sub := nc.urgent_subtitle if (nc != null and not nc.urgent_subtitle.is_empty()) else URGENT_SUBTITLE
+		Game.phone_transcript_changed.emit(u_sub)
 	else:
-		Game.phone_transcript_changed.emit(BRIEFING_SUBTITLE)
+		var b_sub := nc.briefing_subtitle if (nc != null and not nc.briefing_subtitle.is_empty()) else BRIEFING_SUBTITLE
+		Game.phone_transcript_changed.emit(b_sub)
 
 
 func _resolve_audio_stream(is_objective: bool) -> AudioStream:
+	var nc := Game.get_night_config()
 	if is_objective:
 		if not emergency_call_streams.is_empty():
 			return emergency_call_streams[randi() % emergency_call_streams.size()]
+		if nc != null and nc.urgent_audio != null:
+			return nc.urgent_audio
 		if ResourceLoader.exists(DEFAULT_URGENT_PATH):
 			return load(DEFAULT_URGENT_PATH) as AudioStream
 		return null
@@ -300,6 +322,8 @@ func _resolve_audio_stream(is_objective: bool) -> AudioStream:
 	var idx := clampi(Game.night - 1, 0, slots.size() - 1)
 	if slots[idx] != null:
 		return slots[idx]
+	if nc != null and nc.briefing_audio != null:
+		return nc.briefing_audio
 	if ResourceLoader.exists(DEFAULT_BRIEFING_PATH):
 		return load(DEFAULT_BRIEFING_PATH) as AudioStream
 	return null

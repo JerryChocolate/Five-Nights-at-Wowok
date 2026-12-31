@@ -11,6 +11,7 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform float intensity : hint_range(0.0, 1.0) = 0.0;
 uniform float tape_wear : hint_range(0.0, 1.0) = 0.25;
 uniform float blood_damage : hint_range(0.0, 1.0) = 0.0;
+uniform float aftermath_red : hint_range(0.0, 1.0) = 0.0;
 uniform float zoom_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float focus_blur : hint_range(0.0, 1.0) = 0.0;
 uniform float base_distortion : hint_range(0.0, 0.35) = 0.085;
@@ -115,7 +116,8 @@ void fragment() {
 	// 4. Analog Halation / Phosphor Bloom hangat di sumber lampu & sorotan senter
 	float glow_luma = dot(glow_tap, LUMA_W);
 	float halation_mask = smoothstep(0.36, 0.92, glow_luma);
-	col += glow_tap * vec3(1.12, 0.86, 0.62) * halation_mask * (halation_strength + zoom_amount * 0.10);
+	vec3 halation_tint = mix(vec3(1.12, 0.86, 0.62), vec3(1.35, 0.24, 0.20), aftermath_red);
+	col += glow_tap * halation_tint * halation_mask * (halation_strength + zoom_amount * 0.10 + aftermath_red * 0.14);
 
 	// 5. Cinematic Found-Footage Color Grading (bayangan dalam tapi bersih, tidak butek/berlumpur)
 	vec3 crushed = max(col - vec3(0.014 * shadow_crush), vec3(0.0)) / max(1.0 - 0.014 * shadow_crush, 0.5);
@@ -125,7 +127,9 @@ void fragment() {
 	float post_luma = dot(col, LUMA_W);
 	// Split-tone Arsip VHS-C / Betacam 1991: warna lebih kusam dingin-kehijauan, highlight pucat
 	col = mix(col, vec3(post_luma), 0.14 + tape_wear * 0.12);
-	col *= mix(vec3(0.87, 0.99, 0.93), vec3(1.01, 0.99, 0.90), smoothstep(0.08, 0.65, post_luma));
+	vec3 grade_normal = mix(vec3(0.87, 0.99, 0.93), vec3(1.01, 0.99, 0.90), smoothstep(0.08, 0.65, post_luma));
+	vec3 grade_aftermath = mix(vec3(1.16, 0.52, 0.48), vec3(1.12, 0.74, 0.68), smoothstep(0.06, 0.65, post_luma));
+	col *= mix(grade_normal, grade_aftermath, aftermath_red);
 
 	// 6. Bintik putih dropout kaset (tipis sesekali di head-switch, intens saat dikejar / Night 5)
 	float dropout = step(0.90 - wear_eff * 0.10, hash12(vec2(floor(FRAGCOORD.x * 0.25), row_id + floor(t * 60.0)))) * (track_band + head_switch * (0.24 + 0.45 * wear_eff));
@@ -137,9 +141,9 @@ void fragment() {
 	col *= 1.0 - (scanline_strength + tape_wear * 0.03) * (0.35 + 0.65 * scan) * smoothstep(0.015, 0.32, post_luma);
 	col *= 1.0 - (0.030 + tape_wear * 0.022) * hum_bar;
 
-	// 8. Denyut stres merah gelap saat dikejar + Call of Duty Bloody Screen saat tertembak (Night 5)
+	// 8. Denyut stres merah gelap saat dikejar + Call of Duty Bloody Screen saat tertembak (Night 5) + Aura Merah Night 6
 	float vig = smoothstep(0.26 - zoom_amount * 0.05, 0.84, r);
-	col = mix(col, col * vec3(1.15, 0.20, 0.16), intensity * vig * 0.62);
+	col = mix(col, col * vec3(1.15, 0.20, 0.16), clamp(intensity * vig * 0.62 + aftermath_red * vig * 0.34, 0.0, 0.85));
 	if (blood_damage > 0.01) {
 		float b_pulse = 0.72 + 0.28 * sin(TIME * (5.5 + blood_damage * 5.0));
 		float b_noise = hash12(floor(uv_c * vec2(26.0, 18.0))) * 0.22;

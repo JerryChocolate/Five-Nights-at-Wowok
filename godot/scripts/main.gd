@@ -5,11 +5,16 @@ extends Node
 const WORLD_SCENE := preload("res://scenes/world.tscn")
 const HUD_SCENE := preload("res://scenes/hud.tscn")
 const CCTV_SCENE := preload("res://scenes/cctv.tscn")
+const JUMPSCARE_OVERLAY_SCENE := preload("res://scenes/ui/jumpscare_overlay.tscn")
+const RUSDI_DEATH_SPLASH_SCENE := preload("res://scenes/rusdi_death_splash.tscn")
 const MENU_BG := "res://assets/img/wowok_menu.jpg"
 const MENU_FLICKER_BG := "res://assets/img/jokowi_menu_flicker.jpg"
 const KILLER_DEATH_INFO := {
+	&"siege": {"name": "RUSDI", "tip": "IKUTI SUARA MEREKA & BIDIK KEPALA.", "poster": "res://assets/img/rusdi_death_splash.jpg"},
+	&"post": {"name": "MONITOR HANCUR", "tip": "UTAMAKAN ANCAMAN BERTANDA CRT.", "poster": "res://assets/img/wowok_menu.jpg"},
 	&"wowok": {"name": "PRABOWO", "tip": "JAGA JARAK.", "poster": "res://assets/img/wowok_menu.jpg"},
 	&"jokowi": {"name": "JOKOWI", "tip": "SELESAIKAN OBJEKTIF.", "poster": "res://assets/img/jokowi_death_poster.jpg"},
+	&"entity_n6": {"name": "Beliau", "tip": "JANGAN MENATAP TERLALU LAMA DI KABUT. GUNAKAN LOKER SAAT BISIKAN MENDEKAT.", "poster": "res://assets/img/entity_n6_portrait.jpg"},
 }
 
 @export_group("Editor Debug & Quick Test")
@@ -17,6 +22,11 @@ const KILLER_DEATH_INFO := {
 @export var unlock_all_nights_debug: bool = false
 @export var infinite_power_debug: bool = false
 @export var god_mode_debug: bool = false
+
+@export_group("Data Config (.tres Overrides)")
+@export var audio_cues_override: AudioCuesConfig
+@export var death_screens_override: DeathScreensConfig
+@export var jumpscare_overlay_scene: PackedScene = JUMPSCARE_OVERLAY_SCENE
 
 @export_group("Custom Audio Cues (.mp3 / .wav)")
 @export var custom_ambience_music: AudioStream
@@ -26,6 +36,11 @@ const KILLER_DEATH_INFO := {
 @export var custom_jumpscare_scream: AudioStream
 @export var custom_power_down: AudioStream
 @export var custom_power_up: AudioStream
+
+@export_group("Night 6 Entity Custom Overrides")
+@export var custom_night6_jumpscare_texture: Texture2D
+@export var custom_night6_jumpscare_scream: AudioStream
+@export var custom_night6_death_poster: Texture2D
 
 @onready var editor_preview: Control = %EditorMenuPreview
 @onready var ui: UIStack = %UI
@@ -39,7 +54,6 @@ var hud: HUD
 var cctv: CCTV
 var fx_mat: ShaderMaterial
 var scare_layer: CanvasLayer
-var intro_layer: CanvasLayer
 var stinger_sfx: AudioStreamPlayer
 var alert_sfx: AudioStreamPlayer
 var power_sfx: AudioStreamPlayer
@@ -50,15 +64,25 @@ var _stinger_cd := 0.0
 var _alert_cd := 0.0
 var _prev_threat := 0
 var _death_seq := 0
+var _killcam_seq := 0
+var _killcam_skip := false
+var _killcam_layer: CanvasLayer
+var _killcam_cam: Camera3D
+var _killcam_bullet: MeshInstance3D
 
 
 func _ready() -> void:
 	if is_instance_valid(editor_preview):
 		editor_preview.queue_free()
 
+	var cues: AudioCuesConfig = audio_cues_override if audio_cues_override != null else Game.audio_cues
 	fx_mat = vignette_fx.material as ShaderMaterial
+	if cues != null and cues.menu_music != null and menu_music.stream == null:
+		menu_music.stream = cues.menu_music
 	if custom_ambience_music != null:
 		music.stream = custom_ambience_music
+	elif cues != null and cues.ambience_music != null:
+		music.stream = cues.ambience_music
 	var mms := menu_music.stream as AudioStreamMP3
 	if mms:
 		mms.loop = true
@@ -68,13 +92,15 @@ func _ready() -> void:
 
 	stinger_sfx = AudioStreamPlayer.new()
 	stinger_sfx.bus = &"SFX"
-	stinger_sfx.stream = custom_chase_stinger if custom_chase_stinger != null else (load("res://assets/audio/sfx/chase_stinger.mp3") as AudioStream)
+	var stinger_s := custom_chase_stinger if custom_chase_stinger != null else (cues.chase_stinger if cues != null and cues.chase_stinger != null else (load("res://assets/audio/sfx/chase_stinger.mp3") as AudioStream))
+	stinger_sfx.stream = stinger_s
 	stinger_sfx.volume_db = -3.0
 	add_child(stinger_sfx)
 
 	alert_sfx = AudioStreamPlayer.new()
 	alert_sfx.bus = &"SFX"
-	alert_sfx.stream = custom_alert_cue if custom_alert_cue != null else (load("res://assets/audio/sfx/alert_cue.mp3") as AudioStream)
+	var alert_s := custom_alert_cue if custom_alert_cue != null else (cues.alert_cue if cues != null and cues.alert_cue != null else (load("res://assets/audio/sfx/alert_cue.mp3") as AudioStream))
+	alert_sfx.stream = alert_s
 	alert_sfx.volume_db = -6.5
 	add_child(alert_sfx)
 
@@ -85,7 +111,8 @@ func _ready() -> void:
 
 	chase_pulse_music = AudioStreamPlayer.new()
 	chase_pulse_music.bus = &"Music"
-	chase_pulse_music.stream = custom_chase_loop if custom_chase_loop != null else (load("res://assets/audio/sfx/chase_pulse.mp3") as AudioStream)
+	var chase_s := custom_chase_loop if custom_chase_loop != null else (cues.chase_loop if cues != null and cues.chase_loop != null else (load("res://assets/audio/sfx/chase_pulse.mp3") as AudioStream))
+	chase_pulse_music.stream = chase_s
 	if chase_pulse_music.stream is AudioStreamMP3:
 		(chase_pulse_music.stream as AudioStreamMP3).loop = true
 	chase_pulse_music.volume_db = -28.0
@@ -102,12 +129,14 @@ func _ready() -> void:
 	Game.power_out.connect(func() -> void:
 		if music.playing:
 			music.stop()
-		power_sfx.stream = custom_power_down if custom_power_down != null else (load("res://assets/audio/sfx/power_down.mp3") as AudioStream)
+		var pdown := custom_power_down if custom_power_down != null else (cues.power_down if cues != null and cues.power_down != null else (load("res://assets/audio/sfx/power_down.mp3") as AudioStream))
+		power_sfx.stream = pdown
 		power_sfx.play())
 	Game.power_restored.connect(func() -> void:
 		if Game.state == Game.S.PLAYING and not music.playing:
 			music.play()
-		power_sfx.stream = custom_power_up if custom_power_up != null else (load("res://assets/audio/sfx/power_up.mp3") as AudioStream)
+		var pup := custom_power_up if custom_power_up != null else (cues.power_up if cues != null and cues.power_up != null else (load("res://assets/audio/sfx/power_up.mp3") as AudioStream))
+		power_sfx.stream = pup
 		power_sfx.play())
 	Game.camera_toggled.connect(func(o: bool) -> void:
 		if fx_layer:
@@ -220,6 +249,11 @@ func _resume() -> void:
 	get_tree().paused = false
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Game.killcam_active:
+		if event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"fire"):
+			_killcam_skip = true
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(&"pause") and Game.state == Game.S.PLAYING and ui.is_empty() and not Game.camera_open:
 		_show_pause()
 		get_viewport().set_input_as_handled()
@@ -232,7 +266,7 @@ func _teardown_world() -> void:
 		_chase_music_tween.kill()
 	if chase_pulse_music and chase_pulse_music.playing:
 		chase_pulse_music.stop()
-	for n in [world, hud, cctv, scare_layer, intro_layer]:
+	for n in [world, hud, cctv, scare_layer]:
 		if is_instance_valid(n):
 			n.process_mode = Node.PROCESS_MODE_DISABLED
 			if n.get_parent() != null:
@@ -242,16 +276,40 @@ func _teardown_world() -> void:
 	hud = null
 	cctv = null
 	scare_layer = null
-	intro_layer = null
 	if fx_mat:
 		fx_mat.set_shader_parameter("intensity", 0.0)
 		fx_mat.set_shader_parameter("zoom_amount", 0.0)
 		fx_mat.set_shader_parameter("focus_blur", 0.0)
 		fx_mat.set_shader_parameter("blood_damage", 0.0)
+		fx_mat.set_shader_parameter("aftermath_red", 0.0)
 		fx_mat.set_shader_parameter("tape_wear", 0.25)
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+	Game.killcam_active = false
+
+
+func _cleanup_killcam() -> void:
+	_killcam_seq += 1
+	_killcam_skip = false
+	Engine.time_scale = 1.0
+	Game.killcam_active = false
+	if is_instance_valid(_killcam_cam):
+		_killcam_cam.queue_free()
+	_killcam_cam = null
+	if is_instance_valid(_killcam_bullet):
+		_killcam_bullet.queue_free()
+	_killcam_bullet = null
+	if is_instance_valid(_killcam_layer):
+		_killcam_layer.queue_free()
+	_killcam_layer = null
+	if is_instance_valid(world) and is_instance_valid(world.player) and is_instance_valid(world.player.cam):
+		world.player.cam.make_current()
+
 
 func start_night(n: int) -> void:
 	_death_seq += 1
+	_cleanup_killcam()
 	_teardown_world()
 	get_tree().paused = false
 	ui.clear()
@@ -263,6 +321,8 @@ func start_night(n: int) -> void:
 	Game.night = clampi(n, 1, Game.MAX_NIGHT)
 	world = WORLD_SCENE.instantiate() as World
 	world.managed_by_main = true
+	if Game.is_fps_night():
+		world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(world)
 	world.build(Game.night)
 
@@ -275,47 +335,14 @@ func start_night(n: int) -> void:
 
 	Game.start_night(Game.night)
 	hud.bind(world.player)
-	_night_intro(Game.night)
 	_update_mouse()
-
-func _night_intro(n: int) -> void:
-	intro_layer = CanvasLayer.new()
-	intro_layer.layer = 35
-	add_child(intro_layer)
-	var bg := ColorRect.new()
-	bg.color = Color.BLACK
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	intro_layer.add_child(bg)
-	var l := Label.new()
-	var date_line := Game.get_night_date_full(n)
-	var lore_line := Game.get_night_lore_tag(n)
-	if n == Game.MAX_MAIN_NIGHT:
-		l.text = "MALAM 5 • %s\n12:00 AM\n%s\n[PISTOL DINAS 1991 AKTIF • KLIK KIRI TEMBAK • R RELOAD]" % [date_line, lore_line]
-	elif n >= Game.SECRET_NIGHT:
-		l.text = "MALAM 6 • %s\n12:00 AM\n%s" % [date_line, lore_line]
-	else:
-		l.text = "MALAM %d • %s\n12:00 AM\n%s" % [n, date_line, lore_line]
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	l.add_theme_font_size_override("font_size", 58 if n == Game.MAX_MAIN_NIGHT else 68)
-	if n >= Game.MAX_MAIN_NIGHT:
-		l.add_theme_color_override("font_color", Color(1.0, 0.28, 0.24))
-	l.theme = ui.ui_theme
-	bg.add_child(l)
-	var t := create_tween()
-	t.tween_interval(2.6 if n == Game.MAX_MAIN_NIGHT else 2.1)
-	t.tween_property(bg, "modulate:a", 0.0, 0.9)
-	t.tween_callback(func() -> void:
-		if is_instance_valid(intro_layer):
-			intro_layer.queue_free())
 
 
 func _on_night_fx(n: int) -> void:
 	if fx_mat:
 		fx_mat.set_shader_parameter("tape_wear", Game.get_night_tape_wear(n))
 		fx_mat.set_shader_parameter("blood_damage", 0.0)
+		fx_mat.set_shader_parameter("aftermath_red", 1.0 if Game.is_aftermath_night(n) else 0.0)
 
 
 func _on_player_hp_changed(hp: float, max_hp: float, _damaged: bool) -> void:
@@ -332,7 +359,211 @@ func _on_state(s: int) -> void:
 		hud.visible = (s == Game.S.PLAYING)
 	_update_mouse()
 	if s == Game.S.WON:
-		_show_win()
+		if Game.boss_defeated and is_instance_valid(world) and is_instance_valid(world.enemy):
+			_play_boss_killcam()
+		else:
+			_show_win()
+
+
+func _play_boss_killcam() -> void:
+	_cleanup_killcam()
+	_killcam_seq += 1
+	var my := _killcam_seq
+	Game.killcam_active = true
+	_killcam_skip = false
+
+	if chase_pulse_music and chase_pulse_music.playing:
+		chase_pulse_music.stop()
+	if music and music.playing:
+		music.stop()
+	if Game.camera_open:
+		Game.camera_open = false
+		Game.camera_toggled.emit(false)
+	if fx_layer:
+		fx_layer.visible = true
+	if fx_mat:
+		fx_mat.set_shader_parameter("intensity", 0.35)
+		fx_mat.set_shader_parameter("blood_damage", 0.0)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+	var boss: Enemy = world.enemy
+	var boss_pos := boss.global_position
+	var impact_pos := Game.killcam_shot_to
+	if impact_pos == Vector3.ZERO or impact_pos.distance_to(boss_pos) > 4.0:
+		impact_pos = boss_pos + Vector3.UP * (1.62 if Game.killcam_headshot else 1.28)
+	var shot_from := Game.killcam_shot_from
+	if shot_from == Vector3.ZERO or shot_from.distance_to(impact_pos) < 0.8:
+		var fwd := -boss.global_transform.basis.z
+		shot_from = impact_pos + fwd * 5.2 + Vector3.UP * 0.15
+
+	# Dedicated cinematic Killcam Camera3D
+	_killcam_cam = Camera3D.new()
+	_killcam_cam.name = "BossKillcamCamera"
+	_killcam_cam.fov = 54.0
+	_killcam_cam.near = 0.05
+	world.add_child(_killcam_cam)
+	_killcam_cam.make_current()
+
+	# Glowing slow-motion golden bullet mesh
+	_killcam_bullet = MeshInstance3D.new()
+	_killcam_bullet.name = "KillcamBullet"
+	var bmesh := CapsuleMesh.new()
+	bmesh.radius = 0.022
+	bmesh.height = 0.18
+	_killcam_bullet.mesh = bmesh
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = Color(1.0, 0.88, 0.42, 1.0)
+	bmat.emission_enabled = true
+	bmat.emission = Color(1.0, 0.72, 0.22, 1.0)
+	bmat.emission_energy_multiplier = 4.5
+	_killcam_bullet.material_override = bmat
+	world.add_child(_killcam_bullet)
+
+	# Cinematic VHS Killcam Letterbox & Banner HUD
+	_killcam_layer = CanvasLayer.new()
+	_killcam_layer.layer = 35
+	add_child(_killcam_layer)
+
+	var top_bar := ColorRect.new()
+	top_bar.color = Color(0.02, 0.02, 0.02, 0.94)
+	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_bar.offset_bottom = 86.0
+	_killcam_layer.add_child(top_bar)
+
+	var bot_bar := ColorRect.new()
+	bot_bar.color = Color(0.02, 0.02, 0.02, 0.94)
+	bot_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bot_bar.offset_top = -86.0
+	_killcam_layer.add_child(bot_bar)
+
+	var title_lbl := Label.new()
+	title_lbl.text = "● REC   FINAL KILLCAM  •  12 NOV 1991"
+	title_lbl.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	title_lbl.offset_left = 40.0
+	title_lbl.offset_top = 24.0
+	title_lbl.offset_bottom = 64.0
+	title_lbl.add_theme_font_size_override("font_size", 24)
+	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.36, 0.28, 1.0))
+	_killcam_layer.add_child(title_lbl)
+
+	var badge_lbl := Label.new()
+	badge_lbl.text = "HEADSHOT  •  PRABOWO DILUMPUHKAN" if Game.killcam_headshot else "TARGET DILUMPUHKAN  •  PRABOWO"
+	badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge_lbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	badge_lbl.offset_top = -62.0
+	badge_lbl.offset_bottom = -18.0
+	badge_lbl.add_theme_font_size_override("font_size", 26)
+	badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.84, 0.35, 1.0))
+	_killcam_layer.add_child(badge_lbl)
+
+	var skip_lbl := Label.new()
+	skip_lbl.text = "[SPASI / KLIK] LEWATI"
+	skip_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	skip_lbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	skip_lbl.offset_right = -36.0
+	skip_lbl.offset_top = -54.0
+	skip_lbl.offset_bottom = -22.0
+	skip_lbl.add_theme_font_size_override("font_size", 16)
+	skip_lbl.add_theme_color_override("font_color", Color(0.75, 0.82, 0.78, 0.75))
+	_killcam_layer.add_child(skip_lbl)
+
+	var flash_rect := ColorRect.new()
+	flash_rect.color = Color(1.0, 0.88, 0.62, 0.0)
+	flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_killcam_layer.add_child(flash_rect)
+
+	Engine.time_scale = 0.22
+	var shot_dir := (impact_pos - shot_from).normalized()
+	var side_vec := shot_dir.cross(Vector3.UP)
+	if side_vec.length_squared() < 0.01:
+		side_vec = Vector3.RIGHT
+	else:
+		side_vec = side_vec.normalized()
+
+	# Phase 1: Slow-motion bullet follow (1.15s real time)
+	var p1_dur := 1.15
+	var t_real := 0.0
+	var last_usec := Time.get_ticks_usec()
+	while t_real < p1_dur:
+		await get_tree().process_frame
+		if my != _killcam_seq or not is_inside_tree() or not is_instance_valid(_killcam_cam):
+			return
+		var now := Time.get_ticks_usec()
+		var dt := clampf(float(now - last_usec) / 1000000.0, 0.0, 0.08)
+		last_usec = now
+		t_real += dt
+		if _killcam_skip and t_real >= 0.65:
+			break
+		var u := clampf(t_real / p1_dur, 0.0, 1.0)
+		var bpos := shot_from.lerp(impact_pos, u)
+		if is_instance_valid(_killcam_bullet):
+			_killcam_bullet.global_position = bpos
+			if bpos.distance_to(impact_pos) > 0.05:
+				_killcam_bullet.look_at(impact_pos, Vector3.UP)
+				_killcam_bullet.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+		var cam_pos := bpos - shot_dir * lerpf(1.15, 1.55, u) + side_vec * lerpf(0.65, 0.95, u) + Vector3.UP * lerpf(0.18, 0.05, u)
+		_killcam_cam.global_position = cam_pos
+		_killcam_cam.fov = lerpf(54.0, 40.0, u)
+		var look_pt := bpos.lerp(impact_pos, 0.65)
+		if cam_pos.distance_to(look_pt) > 0.05:
+			_killcam_cam.look_at(look_pt, Vector3.UP)
+
+	if my != _killcam_seq or not is_inside_tree():
+		return
+
+	# Impact moment: hide bullet, trigger flash + stinger + Wowok collapse!
+	if is_instance_valid(_killcam_bullet):
+		_killcam_bullet.visible = false
+	if stinger_sfx and stinger_sfx.stream != null:
+		stinger_sfx.pitch_scale = 0.78
+		stinger_sfx.play()
+	if not Game.reduce_flashing:
+		flash_rect.color.a = 0.75
+		var ftw := create_tween().set_ignore_time_scale(true)
+		ftw.tween_property(flash_rect, "color:a", 0.0, 0.35)
+	if is_instance_valid(boss):
+		boss.play_boss_death_collapse()
+
+	# Phase 2: Slow-motion orbiting hero shot around collapsing Wowok (2.25s real time)
+	var p2_dur := 2.25
+	var t2 := 0.0
+	var base_angle := atan2(side_vec.x, side_vec.z)
+	last_usec = Time.get_ticks_usec()
+	while t2 < p2_dur:
+		await get_tree().process_frame
+		if my != _killcam_seq or not is_inside_tree() or not is_instance_valid(_killcam_cam):
+			return
+		var now := Time.get_ticks_usec()
+		var dt := clampf(float(now - last_usec) / 1000000.0, 0.0, 0.08)
+		last_usec = now
+		t2 += dt
+		if _killcam_skip:
+			break
+		var u2 := clampf(t2 / p2_dur, 0.0, 1.0)
+		var ang := base_angle + u2 * 1.65
+		var radius := lerpf(2.35, 3.05, u2)
+		var focus_pos := boss_pos
+		if is_instance_valid(boss):
+			if is_instance_valid(boss._ragdoll_sim) and boss._ragdoll_sim.active:
+				focus_pos = SkeletalRagdollHelper.get_focus_position(boss._ragdoll_sim, boss_pos)
+			elif is_instance_valid(boss._ragdoll_body):
+				focus_pos = boss._ragdoll_body.global_position
+			else:
+				focus_pos = boss.global_position + Vector3.UP * lerpf(1.25, 0.55, u2)
+		var center := focus_pos
+		var cam_pos := center + Vector3(sin(ang) * radius, lerpf(0.25, 0.75, u2), cos(ang) * radius)
+		_killcam_cam.global_position = cam_pos
+		_killcam_cam.fov = lerpf(40.0, 46.0, u2)
+		if cam_pos.distance_to(center) > 0.05:
+			_killcam_cam.look_at(center, Vector3.UP)
+
+	if my != _killcam_seq or not is_inside_tree():
+		return
+	_cleanup_killcam()
+	if fx_layer:
+		fx_layer.visible = false
+	_show_win()
 
 func _show_win() -> void:
 	if chase_pulse_music and chase_pulse_music.playing:
@@ -354,7 +585,8 @@ func _show_win() -> void:
 		sub = ("Prabowo dilumpuhkan di malam 12 November 1991! Epilog 13 Nov (Malam 6) kini terbuka."
 				if Game.boss_defeated else "Kamu bertahan melewati kontak senjata 12 November 1991! Epilog Malam 6 terbuka.")
 	elif Game.night >= Game.SECRET_NIGHT:
-		sub = "Arsip 13 November 1991 ditutup."
+		heading = "EVAKUASI BERHASIL • 13 NOV 1991"
+		sub = "Seluruh bukti hangus dan kamu berhasil lolos dari kabut merah Gedung Paripurna."
 	ui.push(ui.make_menu(heading, sub, items))
 
 func _on_caught() -> void:
@@ -371,118 +603,93 @@ func _on_caught() -> void:
 		Game.camera_toggled.emit(false)
 
 	fx_mat.set_shader_parameter("intensity", 1.0)
-	scare_layer = CanvasLayer.new()
-	scare_layer.layer = 40
+	var overlay_packed := jumpscare_overlay_scene if jumpscare_overlay_scene != null else JUMPSCARE_OVERLAY_SCENE
+	var overlay := overlay_packed.instantiate() as JumpscareOverlay
+	scare_layer = overlay
 	add_child(scare_layer)
 
-	var is_jokowi := (Game.caught_killer_id == &"jokowi")
-	if is_jokowi:
-		# Hentikan SELURUH audio lain di game agar hanya 2 audio jumpscare Jokowi yang terdengar!
-		_stop_all_audio_except(scare_layer)
-		# 2 audio jumpscare Jokowi diputar bersamaan!
-		var a_line := AudioStreamPlayer.new()
-		a_line.bus = &"Voice"
-		a_line.stream = load("res://assets/audio/jokowi-jumpscare-line.mp3")
-		a_line.volume_db = 2.5
-		scare_layer.add_child(a_line)
-		a_line.play()
+	if Game.caught_killer_id == &"siege":
+		var splash := RUSDI_DEATH_SPLASH_SCENE.instantiate() as RusdiDeathSplash
+		scare_layer.add_child(splash)
+		splash.play_splash()
+		await get_tree().create_timer(splash.duration).timeout
+		if my == _death_seq and is_inside_tree():
+			_show_retry()
+		return
 
-		var a_scare := AudioStreamPlayer.new()
-		a_scare.bus = &"SFX"
-		a_scare.stream = load("res://assets/audio/frickbears-3-jumpscare-normal.mp3")
-		a_scare.volume_db = 2.0
-		scare_layer.add_child(a_scare)
-		a_scare.play()
+	if Game.caught_killer_id == &"post":
+		power_sfx.stream = preload("res://assets/audio/sfx/power_down.mp3")
+		power_sfx.play()
+		await get_tree().create_timer(0.75).timeout
+		if my == _death_seq and is_inside_tree():
+			_show_retry()
+		return
+
+	var ds_cfg: DeathScreensConfig = death_screens_override if death_screens_override != null else Game.death_screens
+	var ds_entry: DeathScreenEntry = ds_cfg.get_entry(Game.caught_killer_id) if ds_cfg != null else null
+	var is_jokowi := (Game.caught_killer_id == &"jokowi")
+	var is_entity_n6 := (Game.caught_killer_id == &"entity_n6")
+	if is_entity_n6:
+		_stop_all_audio_except(scare_layer)
+		var n6_sfx := custom_night6_jumpscare_scream if custom_night6_jumpscare_scream != null else (ds_entry.jumpscare_audio if ds_entry != null and ds_entry.jumpscare_audio != null else (load("res://assets/audio/jump-scare-sound.mp3") as AudioStream))
+		overlay.play_audio(n6_sfx, &"SFX", 2.0)
+	elif is_jokowi:
+		_stop_all_audio_except(scare_layer)
+		var j_line: AudioStream = ds_entry.jumpscare_audio if (ds_entry != null and ds_entry.jumpscare_audio != null) else load("res://assets/audio/jokowi-jumpscare-line.mp3")
+		var j_scare: AudioStream = ds_entry.jumpscare_audio_2 if (ds_entry != null and ds_entry.jumpscare_audio_2 != null) else load("res://assets/audio/frickbears-3-jumpscare-normal.mp3")
+		overlay.play_audio(j_line, &"Voice", 2.5, j_scare, &"SFX", 2.0)
 	else:
-		var a := AudioStreamPlayer.new()
-		a.bus = &"Voice"
-		a.stream = custom_jumpscare_scream if custom_jumpscare_scream != null else load("res://assets/audio/antek-antek.mp3")
-		a.volume_db = 2.0
-		scare_layer.add_child(a)
-		a.play()
+		var w_sfx: AudioStream = custom_jumpscare_scream if custom_jumpscare_scream != null else (ds_entry.jumpscare_audio if ds_entry != null and ds_entry.jumpscare_audio != null else load("res://assets/audio/antek-antek.mp3"))
+		overlay.play_audio(w_sfx, &"Voice", 2.0)
 
 	# Tahap 1: Kamera 3D pemain terkunci menatap sosok musuh dengan trauma shake
 	await get_tree().create_timer(0.18 if is_jokowi else 0.45).timeout
 	if my != _death_seq or not is_inside_tree():
 		return
 
-	# Tahap 2: Smash-cut jumpscare (Wowok tetap utuh prabowo.jpg; Jokowi animasi 2-frame ancang-ancang -> tinju!)
-	var tr := TextureRect.new()
-	var t: Tween
-	if is_jokowi:
-		var dark_bg := ColorRect.new()
-		dark_bg.color = Color(0.05, 0.0, 0.0, 0.92)
-		dark_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		dark_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		scare_layer.add_child(dark_bg)
-
-		var f1 := load("res://assets/img/jokowi_jumpscare_1.png") as Texture2D
-		var f2 := load("res://assets/img/jokowi_jumpscare_2.png") as Texture2D
-		tr.texture = f1
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		tr.pivot_offset = get_viewport().get_visible_rect().size * 0.5
-		tr.scale = Vector2(0.80, 0.80)
-		scare_layer.add_child(tr)
-
-		var red_flash := ColorRect.new()
-		red_flash.color = Color(0.9, 0.0, 0.0, 0.24)
-		red_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		red_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		scare_layer.add_child(red_flash)
-
-		var shake_amp := 36.0 * maxf(0.25, Game.shake_strength)
-		var scale_tw := create_tween()
-		scale_tw.tween_property(tr, "scale", Vector2(1.06, 1.06), 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-		scale_tw.tween_callback(func() -> void:
-			if is_instance_valid(tr) and f2 != null:
-				tr.texture = f2
-				tr.scale = Vector2(1.08, 1.08)
-			if is_instance_valid(red_flash):
-				red_flash.color = Color(1.0, 0.05, 0.0, 0.44))
-		scale_tw.tween_property(tr, "scale", Vector2(1.32, 1.32), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		scale_tw.parallel().tween_property(red_flash, "color:a", 0.22, 0.35)
-
-		t = create_tween().set_loops(20)
-		t.tween_property(tr, "position", Vector2(randf_range(-shake_amp, shake_amp), randf_range(-shake_amp, shake_amp)), 0.035)
-		t.tween_property(tr, "position", Vector2(randf_range(-shake_amp, shake_amp), randf_range(-shake_amp, shake_amp)), 0.035)
-
-		await get_tree().create_timer(1.45).timeout
-		if scale_tw:
-			scale_tw.kill()
+	# Tahap 2: Smash-cut jumpscare lewat scene JumpscareOverlay (.tscn)
+	var wait_sec := 1.35
+	if is_entity_n6:
+		var n6_f1: Texture2D = custom_night6_jumpscare_texture if custom_night6_jumpscare_texture != null else (ds_entry.jumpscare_texture if ds_entry != null and ds_entry.jumpscare_texture != null else (load("res://assets/img/soeharto_jumpscare.png") as Texture2D))
+		var n6_f2: Texture2D = ds_entry.jumpscare_texture_2 if (ds_entry != null and ds_entry.jumpscare_texture_2 != null) else (load("res://assets/img/soeharto_jumpscare_2.png") as Texture2D)
+		wait_sec = overlay.play_visual_night6(n6_f1, n6_f2)
+	elif is_jokowi:
+		var f1 := ds_entry.jumpscare_texture if (ds_entry != null and ds_entry.jumpscare_texture != null) else (load("res://assets/img/jokowi_jumpscare_1.png") as Texture2D)
+		var f2 := ds_entry.jumpscare_texture_2 if (ds_entry != null and ds_entry.jumpscare_texture_2 != null) else (load("res://assets/img/jokowi_jumpscare_2.png") as Texture2D)
+		wait_sec = overlay.play_visual_jokowi(f1, f2)
 	else:
-		tr.texture = load("res://assets/img/prabowo.jpg")
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		scare_layer.add_child(tr)
+		var w_tex := ds_entry.jumpscare_texture if (ds_entry != null and ds_entry.jumpscare_texture != null) else (load("res://assets/img/prabowo.jpg") as Texture2D)
+		wait_sec = overlay.play_visual_wowok(w_tex)
 
-		var red_flash := ColorRect.new()
-		red_flash.color = Color(0.85, 0.0, 0.0, 0.28)
-		red_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		red_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		scare_layer.add_child(red_flash)
-
-		var shake_amp := 32.0 * maxf(0.25, Game.shake_strength)
-		t = create_tween().set_loops(18)
-		t.tween_property(tr, "position", Vector2(randf_range(-shake_amp, shake_amp), randf_range(-shake_amp, shake_amp)), 0.038)
-		t.tween_property(tr, "position", Vector2(randf_range(-shake_amp, shake_amp), randf_range(-shake_amp, shake_amp)), 0.038)
-
-		await get_tree().create_timer(1.35).timeout
+	await get_tree().create_timer(wait_sec).timeout
 	if my != _death_seq or not is_inside_tree():
 		return
-	t.kill()
+	_show_retry()
+
+
+func _show_retry() -> void:
 	if is_instance_valid(scare_layer):
 		scare_layer.queue_free()
 	var items := [
 		{"text": "COBA LAGI", "cb": func() -> void: start_night(Game.night)},
 		{"text": "MENU UTAMA", "cb": show_main_menu},
 	]
+	var ds_cfg: DeathScreensConfig = death_screens_override if death_screens_override != null else Game.death_screens
+	var ds_entry: DeathScreenEntry = ds_cfg.get_entry(Game.caught_killer_id) if ds_cfg != null else null
 	var info: Dictionary = KILLER_DEATH_INFO.get(Game.caught_killer_id, KILLER_DEATH_INFO[&"wowok"])
-	var poster: Texture2D = load(String(info.poster)) as Texture2D
+	var killer_name: String = ds_entry.killer_name if ds_entry != null else String(info.name)
+	var killer_tip: String = ds_entry.tip_text if ds_entry != null else String(info.tip)
+	var poster: Texture2D = null
+	if Game.caught_killer_id == &"entity_n6" and custom_night6_death_poster != null:
+		poster = custom_night6_death_poster
+	elif ds_entry != null and ds_entry.poster_texture != null:
+		poster = ds_entry.poster_texture
+	else:
+		poster = load(String(info.poster)) as Texture2D
 	var sub := "Malam %d (%s), jam %s" % [Game.night, Game.get_night_date_short(Game.night), "12 AM" if Game.hour == 0 else "%d AM" % Game.hour]
-	ui.push(ui.make_death_screen(String(info.name), String(info.tip), sub, items, poster))
+	if Game.is_aftermath_night():
+		sub = "Malam 6 (13 NOV 1991 • Pasca-Penembakan) — Bukti: %d/%d" % [Game.aftermath_evidence_destroyed, Game.get_aftermath_evidence_total()]
+	ui.push(ui.make_death_screen(killer_name, killer_tip, sub, items, poster))
 
 
 func _stop_all_audio_except(keep_root: Node) -> void:

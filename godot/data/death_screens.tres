@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="DeathScreensConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/death_screens_config.gd" id="1_cfg"]
+[ext_resource type="Script" path="res://scripts/resources/death_screen_entry.gd" id="2_entry"]
+[ext_resource type="Texture2D" path="res://assets/img/rusdi_death_splash.jpg" id="3_rusdi"]
+[ext_resource type="Texture2D" path="res://assets/img/wowok_menu.jpg" id="4_wowok"]
+[ext_resource type="Texture2D" path="res://assets/img/jokowi_death_poster.jpg" id="5_jokowi"]
+[ext_resource type="Texture2D" path="res://assets/img/entity_n6_portrait.jpg" id="6_n6_portrait"]
+[ext_resource type="Texture2D" path="res://assets/img/soeharto_jumpscare.png" id="7_n6_scare1"]
+[ext_resource type="Texture2D" path="res://assets/img/soeharto_jumpscare_2.png" id="8_n6_scare2"]
+[ext_resource type="AudioStream" path="res://assets/audio/frickbears-3-jumpscare-normal.mp3" id="9_scare_sfx"]
+[ext_resource type="AudioStream" path="res://assets/audio/jokowi-jumpscare-line.mp3" id="10_jokowi_sfx"]
+[ext_resource type="AudioStream" path="res://assets/audio/jump-scare-sound.mp3" id="11_n6_sfx"]
+[ext_resource type="AudioStream" path="res://assets/audio/antek-antek.mp3" id="12_wowok_sfx"]
+[ext_resource type="Texture2D" path="res://assets/img/jokowi_jumpscare_1.png" id="13_jokowi_scare1"]
+[ext_resource type="Texture2D" path="res://assets/img/jokowi_jumpscare_2.png" id="14_jokowi_scare2"]
+[ext_resource type="Texture2D" path="res://assets/img/prabowo.jpg" id="15_wowok_scare"]
+
+[sub_resource type="Resource" id="Resource_siege"]
+script = ExtResource("2_entry")
+killer_id = &"siege"
+killer_name = "RUSDI"
+tip_text = "IKUTI SUARA MEREKA & BIDIK KEPALA."
+poster_texture = ExtResource("3_rusdi")
+jumpscare_audio = ExtResource("9_scare_sfx")
+
+[sub_resource type="Resource" id="Resource_post"]
+script = ExtResource("2_entry")
+killer_id = &"post"
+killer_name = "MONITOR HANCUR"
+tip_text = "UTAMAKAN ANCAMAN BERTANDA CRT."
+poster_texture = ExtResource("4_wowok")
+jumpscare_audio = ExtResource("9_scare_sfx")
+
+[sub_resource type="Resource" id="Resource_wowok"]
+script = ExtResource("2_entry")
+killer_id = &"wowok"
+killer_name = "PRABOWO"
+tip_text = "JAGA JARAK."
+poster_texture = ExtResource("4_wowok")
+jumpscare_texture = ExtResource("15_wowok_scare")
+jumpscare_audio = ExtResource("12_wowok_sfx")
+
+[sub_resource type="Resource" id="Resource_jokowi"]
+script = ExtResource("2_entry")
+killer_id = &"jokowi"
+killer_name = "JOKOWI"
+tip_text = "SELESAIKAN OBJEKTIF."
+poster_texture = ExtResource("5_jokowi")
+jumpscare_texture = ExtResource("13_jokowi_scare1")
+jumpscare_texture_2 = ExtResource("14_jokowi_scare2")
+jumpscare_audio = ExtResource("10_jokowi_sfx")
+jumpscare_audio_2 = ExtResource("9_scare_sfx")
+
+[sub_resource type="Resource" id="Resource_entity_n6"]
+script = ExtResource("2_entry")
+killer_id = &"entity_n6"
+killer_name = "Beliau"
+tip_text = "JANGAN MENATAP TERLALU LAMA DI KABUT. GUNAKAN LOKER SAAT BISIKAN MENDEKAT."
+poster_texture = ExtResource("6_n6_portrait")
+jumpscare_texture = ExtResource("7_n6_scare1")
+jumpscare_texture_2 = ExtResource("8_n6_scare2")
+jumpscare_audio = ExtResource("11_n6_sfx")
+
+[resource]
+script = ExtResource("1_cfg")
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_siege"), SubResource("Resource_post"), SubResource("Resource_wowok"), SubResource("Resource_jokowi"), SubResource("Resource_entity_n6")])

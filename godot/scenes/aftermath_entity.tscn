@@ -1,0 +1,64 @@
+[gd_scene format=3 uid="uid://ialn1aqwa6c6"]
+
+[ext_resource type="Script" uid="uid://cguxiskvvvkps" path="res://scripts/aftermath_entity.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://bjp4xh4nm7pxr" path="res://assets/img/soeharto_idle.png" id="2_idle"]
+[ext_resource type="Texture2D" uid="uid://pc7my7wacxqq" path="res://assets/img/soeharto_run_sheet.png" id="3_run"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_entity"]
+radius = 0.36
+height = 1.95
+
+[node name="AftermathEntity" type="CharacterBody3D" unique_id=671548364]
+collision_layer = 4
+script = ExtResource("1")
+
+[node name="Col" type="CollisionShape3D" parent="." unique_id=187628283]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.975, 0)
+shape = SubResource("CapsuleShape3D_entity")
+
+[node name="Visual" type="Node3D" parent="." unique_id=1852664196]
+unique_name_in_owner = true
+
+[node name="IdleSprite" type="Sprite3D" parent="Visual" unique_id=77312097]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.99, 0)
+pixel_size = 0.000832
+billboard = 2
+shaded = true
+alpha_cut = 2
+texture = ExtResource("2_idle")
+
+[node name="RunSprite" type="Sprite3D" parent="Visual" unique_id=1914597447]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.007, 0)
+visible = false
+pixel_size = 0.00172
+billboard = 2
+shaded = true
+alpha_cut = 2
+texture = ExtResource("3_run")
+hframes = 5
+
+[node name="AuraLight" type="OmniLight3D" parent="Visual" unique_id=248198399]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0.18)
+light_color = Color(0.98, 0.12, 0.08, 1)
+light_energy = 1.05
+light_specular = 0.12
+omni_range = 4.4
+omni_attenuation = 1.6
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=153691970]
+unique_name_in_owner = true
+
+[node name="FootstepSFX" type="AudioStreamPlayer3D" parent="." unique_id=1022157426]
+unique_name_in_owner = true
+bus = &"SFX"
+
+[node name="HumSFX" type="AudioStreamPlayer3D" parent="." unique_id=1297597320]
+unique_name_in_owner = true
+bus = &"Ambience"
+
+[node name="WhisperSFX" type="AudioStreamPlayer3D" parent="." unique_id=147034602]
+unique_name_in_owner = true
+bus = &"Voice"

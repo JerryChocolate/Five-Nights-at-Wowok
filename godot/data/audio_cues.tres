@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AudioCuesConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/audio_cues_config.gd" id="1_cfg"]
+[ext_resource type="AudioStream" path="res://assets/audio/codWaw.mp3" id="2_menu"]
+[ext_resource type="AudioStream" path="res://assets/audio/ambiance.mp3" id="3_amb"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chase_pulse.mp3" id="4_chase"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chase_stinger.mp3" id="5_stinger"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/alert_cue.mp3" id="6_alert"]
+[ext_resource type="AudioStream" path="res://assets/audio/frickbears-3-jumpscare-normal.mp3" id="7_scare"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/power_down.mp3" id="8_pdown"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/power_up.mp3" id="9_pup"]
+[ext_resource type="AudioStream" path="res://assets/audio/clicksoundeffect.mp3" id="10_click"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/phone_ring_1991.mp3" id="11_ring"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/phone_handset.mp3" id="12_handset"]
+
+[resource]
+script = ExtResource("1_cfg")
+menu_music = ExtResource("2_menu")
+ambience_music = ExtResource("3_amb")
+chase_loop = ExtResource("4_chase")
+chase_stinger = ExtResource("5_stinger")
+alert_cue = ExtResource("6_alert")
+jumpscare_scream = ExtResource("7_scare")
+power_down = ExtResource("8_pdown")
+power_up = ExtResource("9_pup")
+ui_click = ExtResource("10_click")
+phone_ringtone = ExtResource("11_ring")
+phone_handset = ExtResource("12_handset")

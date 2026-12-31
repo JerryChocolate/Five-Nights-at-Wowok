@@ -45,7 +45,8 @@ func _run() -> void:
 
 	_check(pos_room != null and pos_room.get_node_or_null("Calendar1991") == null, "Kalender dinding prosedural sudah dihilangkan")
 	_check(pos_room != null and pos_room.get_node_or_null("ArchiveMemo1991") != null, "Memo Arsip 1991 terpasang di meja Pos Sekuriti")
-	_check(world.get_node_or_null("Night5AmmoPickups") != null and world.get_node("Night5AmmoPickups").get_child_count() == 6, "6 kotak amunisi 9mm tersebar di Night 5")
+	var ammo_holder := world.find_child("Night5AmmoPickups", true, false)
+	_check(ammo_holder != null and ammo_holder.get_child_count() == 6, "6 kotak amunisi 9mm tersebar di Night 5")
 	_check(player.has_gun and player.gun.visible, "Pemain otomatis memegang Pistol Dinas 1991 di Night 5")
 	_check(game.ammo == 12 and game.ammo_reserve == 36, "Amunisi awal 12 / 36")
 	_check(enemy._armed_pistol and enemy._pistol_node != null and enemy._pistol_node.visible, "Prabowo membawa pistol 3D di Night 5")
@@ -63,10 +64,18 @@ func _run() -> void:
 	_check(game.ammo_reserve == 48, "Pickup amunisi menambah peluru cadangan")
 
 	enemy.take_gunshot_damage(40.0, false)
+	_check(game.boss_hp == game.boss_max_hp, "Patroli Prabowo tidak dapat dilewati dengan menembaknya lebih awal")
+	enemy.assault_office()
+	enemy.take_gunshot_damage(40.0, false)
 	_check(is_equal_approx(game.boss_hp, 200.0), "Tembakan pemain mengurangi HP Bos Prabowo (200/240)")
 
 	enemy.take_gunshot_damage(200.0, true)
 	_check(game.boss_defeated and game.state == game.S.WON, "Mengalahkan Bos Prabowo menamatkan Night 5 (12 Nov 1991)")
+	_check(game.killcam_active and Engine.time_scale < 0.5 and is_instance_valid(main._killcam_cam) and main._killcam_cam.current, "Killcam slow-motion aktif dengan kamera khusus saat Prabowo tumbang")
+	main._killcam_skip = true
+	await process_frame
+	main._cleanup_killcam()
+	_check(not game.killcam_active and is_equal_approx(Engine.time_scale, 1.0), "Killcam membersihkan kamera dan mengembalikan Engine.time_scale ke 1.0")
 
 	main.queue_free()
 	await process_frame

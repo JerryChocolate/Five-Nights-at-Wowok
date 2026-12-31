@@ -3,6 +3,12 @@ class_name HUD
 ## HUD tampil penuh di 2D Editor (`hud.tscn`) dan digerakkan sinyal saat bermain:
 ## Dilengkapi bingkai tipis Viewfinder Camcorder Hi8, indikator Zoom Optik + AF, & Timecode.
 
+@export_group("HUD Tuning")
+@export var toast_duration: float = 2.8
+@export var crosshair_hip_gap: float = 10.0
+@export var crosshair_ads_gap: float = 3.0
+@export var crosshair_thickness: float = 2.0
+
 @onready var bars: Control = %LockerPeekBars
 @onready var safe_margin: MarginContainer = %SafeMargin
 @onready var time_label: Label = %TimeLabel
@@ -54,19 +60,54 @@ var _crosshair_lines: Array[ColorRect] = []
 var _hitmarker_root: Control
 var _hitmarker_timer := 0.0
 var _boss_panel: PanelContainer
+var _siege: OfficeSiege
 var _boss_bar: ProgressBar
 var _boss_label: Label
 var _weapon_panel: PanelContainer
 var _weapon_ammo_label: Label
 var _weapon_hint_label: Label
+var _pad_hints := false
 var _low_hp_label: Label
 var _crosshair_spread := 0.0
+
+# Night 6 (13 Nov 1991) Pasca-Penembakan minimal HUD overlay + Burn Progress bar
+var _n6_layer: Control
+var _n6_obj_label: Label
+var _n6_burn_box: VBoxContainer
+var _n6_burn_label: Label
+var _n6_burn_bar: ProgressBar
 
 
 func bind(p: Player) -> void:
 	player = p
 	if p:
 		p.prompt_changed.connect(func(t: String) -> void: prompt_label.text = t)
+		var world := p.get_parent() as World
+		if world and world.siege:
+			_siege = world.siege
+			var strip := get_node_or_null("%SiegeHUDStrip") as Control
+			if strip != null:
+				strip.set("siege", world.siege)
+			else:
+				strip = preload("res://scripts/siege_hud.gd").new()
+				strip.set("siege", world.siege)
+				strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				_fps_layer.add_child(strip)
+				strip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			# The ordinary SafeMargin group is hidden in bodycam mode.
+			var messages := prompt_label.get_parent() as VBoxContainer
+			messages.reparent(_fps_layer, false)
+			messages.offset_bottom = -155
+			messages.offset_top = -240
+			prompt_label.add_theme_font_size_override("font_size", 22)
+			toast_label.add_theme_font_size_override("font_size", 20)
+		elif Game.is_aftermath_night() and _n6_layer:
+			var messages := prompt_label.get_parent() as VBoxContainer
+			messages.reparent(_n6_layer, false)
+			messages.offset_bottom = -125
+			messages.offset_top = -215
+			prompt_label.add_theme_font_size_override("font_size", 22)
+			toast_label.add_theme_font_size_override("font_size", 20)
 
 
 func _ready() -> void:
@@ -91,6 +132,7 @@ func _ready() -> void:
 	_build_realtime_clock_overlay()
 	_build_phone_transcript_bar()
 	_build_night5_fps_hud()
+	_build_night6_aftermath_hud()
 
 	Game.hour_changed.connect(_on_hour)
 	Game.night_changed.connect(_on_night)
@@ -113,6 +155,8 @@ func _ready() -> void:
 	Game.player_hp_changed.connect(_on_player_hp_changed)
 	Game.weapon_state_changed.connect(_on_weapon_state_changed)
 	Game.hitmarker_triggered.connect(_on_hitmarker)
+	Game.aftermath_progress_changed.connect(_on_aftermath_progress)
+	Game.evidence_burn_progress.connect(_on_evidence_burn_progress)
 
 	_on_night(Game.night)
 	_on_hour(Game.hour)
@@ -130,39 +174,16 @@ func _ready() -> void:
 	_on_boss_hp_changed(Game.boss_hp, Game.boss_max_hp, Game.is_fps_night())
 	_on_player_hp_changed(Game.player_hp, Game.PLAYER_MAX_HP, false)
 	_on_weapon_state_changed(Game.ammo, Game.PISTOL_MAG_SIZE, Game.ammo_reserve, Game.weapon_reloading)
+	_on_aftermath_progress(Game.aftermath_evidence_destroyed, Game.AFTERMATH_EVIDENCE_TOTAL, Game.aftermath_generator_active, Game.aftermath_exit_open)
+	_on_evidence_burn_progress(0.0, "")
 
 
 func _build_realtime_clock_overlay() -> void:
-	_time_overlay = Control.new()
-	_time_overlay.name = "RealtimeClockOverlay"
-	_time_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_time_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_time_overlay.modulate.a = 0.0
-	_time_overlay.visible = false
-
-	var bg := ColorRect.new()
-	bg.color = Color(0.0, 0.0, 0.0, 0.78)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_time_overlay.add_child(bg)
-
-	_time_big_label = Label.new()
-	_time_big_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_time_big_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_time_big_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_time_big_label.add_theme_font_size_override("font_size", 142)
-	_time_big_label.add_theme_color_override("font_color", Color(0.95, 0.94, 0.91))
-	_time_big_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
-	_time_big_label.add_theme_constant_override("outline_size", 10)
-	_time_big_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_time_big_label.text = "12:00"
-	_time_overlay.add_child(_time_big_label)
-
-	var root_ctrl := get_node_or_null("Root")
-	if root_ctrl:
-		root_ctrl.add_child(_time_overlay)
-	else:
-		add_child(_time_overlay)
+	_time_overlay = get_node_or_null("%RealtimeClockOverlay") as Control
+	_time_big_label = get_node_or_null("%ClockBigLabel") as Label
+	if _time_overlay:
+		_time_overlay.visible = false
+		_time_overlay.modulate.a = 0.0
 
 
 func _format_realtime_clock() -> String:
@@ -194,63 +215,17 @@ func _set_time_overlay_shown(show_it: bool) -> void:
 
 
 func _build_phone_transcript_bar() -> void:
-	_transcript_panel = PanelContainer.new()
-	_transcript_panel.name = "PhoneTranscriptBar"
-	_transcript_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_transcript_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_transcript_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_transcript_panel.offset_bottom = -38.0
-	_transcript_panel.offset_top = -98.0
-	_transcript_panel.offset_left = -360.0
-	_transcript_panel.offset_right = 360.0
-	_transcript_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_transcript_panel.modulate.a = 0.0
-	_transcript_panel.visible = false
-
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.04, 0.03, 0.72)
-	sb.border_color = Color(0.42, 0.56, 0.34, 0.45)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 18
-	sb.content_margin_right = 18
-	sb.content_margin_top = 10
-	sb.content_margin_bottom = 10
-	_transcript_panel.add_theme_stylebox_override("panel", sb)
-
-	_transcript_label = Label.new()
-	_transcript_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_transcript_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_transcript_label.add_theme_font_size_override("font_size", 18)
-	_transcript_label.add_theme_color_override("font_color", Color(0.92, 0.94, 0.86))
-	_transcript_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
-	_transcript_label.add_theme_constant_override("outline_size", 3)
-	_transcript_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_transcript_panel.add_child(_transcript_label)
-
-	var root_ctrl := get_node_or_null("Root")
-	if root_ctrl:
-		root_ctrl.add_child(_transcript_panel)
-	else:
-		add_child(_transcript_panel)
+	_transcript_panel = get_node_or_null("%PhoneTranscriptBar") as PanelContainer
+	_transcript_label = get_node_or_null("%PhoneTranscriptLabel") as Label
+	if _transcript_panel:
+		_transcript_panel.visible = false
+		_transcript_panel.modulate.a = 0.0
 
 
-func _on_phone_transcript(text: String) -> void:
-	if _transcript_panel == null:
-		return
-	if _transcript_tween:
-		_transcript_tween.kill()
-	if text.is_empty():
-		_transcript_tween = create_tween().set_ignore_time_scale(true)
-		_transcript_tween.tween_property(_transcript_panel, "modulate:a", 0.0, 0.25)
-		_transcript_tween.tween_callback(func() -> void:
-			if is_instance_valid(_transcript_panel):
-				_transcript_panel.visible = false)
-	else:
-		_transcript_label.text = text
-		_transcript_panel.visible = true
-		_transcript_tween = create_tween().set_ignore_time_scale(true)
-		_transcript_tween.tween_property(_transcript_panel, "modulate:a", 1.0, 0.18)
+func _on_phone_transcript(_text: String) -> void:
+	if _transcript_panel != null:
+		_transcript_panel.visible = false
+		_transcript_panel.modulate.a = 0.0
 
 
 func _input(_event: InputEvent) -> void:
@@ -270,6 +245,8 @@ func _on_night(n: int) -> void:
 		night_label.add_theme_color_override("font_color", Color(0.92, 0.92, 0.92))
 	if _fps_layer:
 		_fps_layer.visible = Game.is_fps_night(n)
+	if _n6_layer:
+		_n6_layer.visible = Game.is_aftermath_night(n)
 	_on_hour(Game.hour)
 
 
@@ -297,8 +274,48 @@ func _on_hour(h: int) -> void:
 	var h_txt := "12 AM" if h == 0 else "%d AM" % h
 	time_label.text = h_txt
 	if cam_datestamp_label:
-		var hh := 12 if h == 0 else h
-		cam_datestamp_label.text = "%s  %02d:00 AM  [%s]" % [Game.get_night_date_short(Game.night), hh, Game.get_night_archive_code(Game.night)]
+		if Game.is_aftermath_night():
+			cam_datestamp_label.text = "NOV. 13 1991  PASCA-INSIDEN  [ARSIP-91/11-13]"
+		else:
+			var hh := 12 if h == 0 else h
+			cam_datestamp_label.text = "%s  %02d:00 AM  [%s]" % [Game.get_night_date_short(Game.night), hh, Game.get_night_archive_code(Game.night)]
+
+
+func _build_night6_aftermath_hud() -> void:
+	_n6_layer = get_node_or_null("%Night6AftermathHUD") as Control
+	_n6_obj_label = get_node_or_null("%N6ObjLabel") as Label
+	_n6_burn_box = get_node_or_null("%N6BurnBox") as VBoxContainer
+	_n6_burn_label = get_node_or_null("%N6BurnLabel") as Label
+	_n6_burn_bar = get_node_or_null("%N6BurnBar") as ProgressBar
+	if _n6_layer:
+		_n6_layer.visible = Game.is_aftermath_night()
+	if _n6_burn_box:
+		_n6_burn_box.visible = false
+
+
+func _on_aftermath_progress(destroyed: int, total: int, gen_active: bool, exit_open: bool) -> void:
+	if _n6_obj_label == null:
+		return
+	if exit_open:
+		_n6_obj_label.text = "GERBANG TERBUKA — KABUR KE LOBI GARUDA SELATAN!"
+		_n6_obj_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.55))
+	elif destroyed >= total and not gen_active:
+		_n6_obj_label.text = "BUKTI HANGUS (%d/%d) — NYALAKAN GENERATOR RUANG SERVER BARAT LAUT" % [destroyed, total]
+		_n6_obj_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35))
+	else:
+		_n6_obj_label.text = "PASCA-PENEMBAKAN • HANCURKAN BUKTI ARSIP: %d / %d" % [destroyed, total]
+		_n6_obj_label.add_theme_color_override("font_color", Color(1.0, 0.58, 0.52))
+
+
+func _on_evidence_burn_progress(progress: float, label_txt: String) -> void:
+	if _n6_burn_box == null:
+		return
+	if progress <= 0.005:
+		_n6_burn_box.visible = false
+		return
+	_n6_burn_box.visible = true
+	_n6_burn_label.text = "MEMBAKAR %s... (%d%%)" % [label_txt.to_upper(), int(roundf(progress * 100.0))]
+	_n6_burn_bar.value = progress * 100.0
 
 
 func _on_cam_lens(zoom_amount: float, focus_blur: float) -> void:
@@ -437,7 +454,7 @@ func show_toast(t: String) -> void:
 	if _toast_tween:
 		_toast_tween.kill()
 	_toast_tween = create_tween()
-	_toast_tween.tween_interval(2.8)
+	_toast_tween.tween_interval(toast_duration)
 	_toast_tween.tween_property(toast_label, "modulate:a", 0.0, 0.6)
 
 func _apply_safe(m: MarginContainer) -> void:
@@ -466,162 +483,31 @@ func _apply_safe(m: MarginContainer) -> void:
 
 # ---------- Night 5 (12 Nov 1991) Call of Duty FPS HUD ----------
 func _build_night5_fps_hud() -> void:
-	_fps_layer = Control.new()
-	_fps_layer.name = "Night5FPSHud"
-	_fps_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_fps_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fps_layer = get_node_or_null("%Night5FPSHud") as Control
+	if _fps_layer == null:
+		return
 	_fps_layer.visible = Game.is_fps_night()
-	add_child(_fps_layer)
 
-	# 1. Dynamic Crosshair (4 batang tipis yang menyempit saat ADS / melebar saat tembak)
-	var ch_root := Control.new()
-	ch_root.name = "Crosshair"
-	ch_root.anchor_left = 0.5
-	ch_root.anchor_top = 0.5
-	ch_root.anchor_right = 0.5
-	ch_root.anchor_bottom = 0.5
-	ch_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fps_layer.add_child(ch_root)
+	var ch_root := get_node_or_null("%CrosshairGroup") as Control
 	_crosshair_lines.clear()
-	for i in 4:
-		var r := ColorRect.new()
-		r.color = Color(0.95, 0.98, 0.90, 0.85)
-		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ch_root.add_child(r)
-		_crosshair_lines.append(r)
+	if ch_root:
+		for ch in ch_root.get_children():
+			if ch is ColorRect:
+				_crosshair_lines.append(ch as ColorRect)
 
-	# 2. CoD Hitmarker (X di tengah layar)
-	_hitmarker_root = Control.new()
-	_hitmarker_root.name = "Hitmarker"
-	_hitmarker_root.anchor_left = 0.5
-	_hitmarker_root.anchor_top = 0.5
-	_hitmarker_root.anchor_right = 0.5
-	_hitmarker_root.anchor_bottom = 0.5
-	_hitmarker_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hitmarker_root.visible = false
-	_fps_layer.add_child(_hitmarker_root)
-	var hm_lbl := Label.new()
-	hm_lbl.name = "HMText"
-	hm_lbl.text = "✕"
-	hm_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hm_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hm_lbl.offset_left = -24.0
-	hm_lbl.offset_top = -24.0
-	hm_lbl.offset_right = 24.0
-	hm_lbl.offset_bottom = 24.0
-	hm_lbl.add_theme_font_size_override("font_size", 34)
-	hm_lbl.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.96))
-	hm_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
-	hm_lbl.add_theme_constant_override("outline_size", 3)
-	_hitmarker_root.add_child(hm_lbl)
+	_hitmarker_root = get_node_or_null("%HitmarkerRoot") as Control
+	if _hitmarker_root:
+		_hitmarker_root.visible = false
 
-	# 3. Boss HP Bar (Atas Tengah)
-	_boss_panel = PanelContainer.new()
-	_boss_panel.name = "BossHPPanel"
-	_boss_panel.anchor_left = 0.5
-	_boss_panel.anchor_right = 0.5
-	_boss_panel.anchor_top = 0.0
-	_boss_panel.anchor_bottom = 0.0
-	_boss_panel.offset_left = -260.0
-	_boss_panel.offset_right = 260.0
-	_boss_panel.offset_top = 56.0
-	_boss_panel.offset_bottom = 114.0
-	_boss_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bs := StyleBoxFlat.new()
-	bs.bg_color = Color(0.05, 0.02, 0.02, 0.78)
-	bs.border_color = Color(0.85, 0.22, 0.18, 0.9)
-	bs.set_border_width_all(2)
-	bs.set_corner_radius_all(4)
-	bs.content_margin_left = 14.0
-	bs.content_margin_right = 14.0
-	bs.content_margin_top = 6.0
-	bs.content_margin_bottom = 8.0
-	_boss_panel.add_theme_stylebox_override("panel", bs)
-	_fps_layer.add_child(_boss_panel)
-
-	var bv := VBoxContainer.new()
-	bv.add_theme_constant_override("separation", 4)
-	_boss_panel.add_child(bv)
-
-	_boss_label = Label.new()
-	_boss_label.text = "PRABOWO • 12 NOVEMBER 1991"
-	_boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_boss_label.add_theme_font_size_override("font_size", 16)
-	_boss_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.80))
-	bv.add_child(_boss_label)
-
-	_boss_bar = ProgressBar.new()
-	_boss_bar.custom_minimum_size = Vector2(0.0, 14.0)
-	_boss_bar.show_percentage = false
-	var bf_bg := StyleBoxFlat.new()
-	bf_bg.bg_color = Color(0.14, 0.06, 0.06, 0.9)
-	var bf_fill := StyleBoxFlat.new()
-	bf_fill.bg_color = Color(0.88, 0.16, 0.14, 0.98)
-	_boss_bar.add_theme_stylebox_override("background", bf_bg)
-	_boss_bar.add_theme_stylebox_override("fill", bf_fill)
-	bv.add_child(_boss_bar)
-
-	# 4. Panel Amunisi Pistol Dinas 1991 (Kanan Bawah)
-	_weapon_panel = PanelContainer.new()
-	_weapon_panel.name = "WeaponAmmoPanel"
-	_weapon_panel.anchor_left = 1.0
-	_weapon_panel.anchor_right = 1.0
-	_weapon_panel.anchor_top = 1.0
-	_weapon_panel.anchor_bottom = 1.0
-	_weapon_panel.offset_left = -280.0
-	_weapon_panel.offset_right = -36.0
-	_weapon_panel.offset_top = -124.0
-	_weapon_panel.offset_bottom = -46.0
-	_weapon_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ws := StyleBoxFlat.new()
-	ws.bg_color = Color(0.03, 0.04, 0.03, 0.72)
-	ws.border_color = Color(0.75, 0.82, 0.65, 0.65)
-	ws.set_border_width_all(1)
-	ws.set_corner_radius_all(4)
-	ws.content_margin_left = 14.0
-	ws.content_margin_right = 14.0
-	ws.content_margin_top = 8.0
-	ws.content_margin_bottom = 8.0
-	_weapon_panel.add_theme_stylebox_override("panel", ws)
-	_fps_layer.add_child(_weapon_panel)
-
-	var wv := VBoxContainer.new()
-	wv.add_theme_constant_override("separation", 2)
-	_weapon_panel.add_child(wv)
-
-	_weapon_ammo_label = Label.new()
-	_weapon_ammo_label.text = "12 / 36"
-	_weapon_ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_weapon_ammo_label.add_theme_font_size_override("font_size", 32)
-	_weapon_ammo_label.add_theme_color_override("font_color", Color(0.95, 0.96, 0.86))
-	wv.add_child(_weapon_ammo_label)
-
-	_weapon_hint_label = Label.new()
-	_weapon_hint_label.text = "PISTOL DINAS 9MM • [LMB] TEMBAK • [RMB] ADS • [R] RELOAD"
-	_weapon_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_weapon_hint_label.add_theme_font_size_override("font_size", 11)
-	_weapon_hint_label.add_theme_color_override("font_color", Color(0.76, 0.82, 0.72, 0.9))
-	wv.add_child(_weapon_hint_label)
-
-	# 5. Peringatan Berlindung ala CoD saat HP kritis
-	_low_hp_label = Label.new()
-	_low_hp_label.name = "LowHPWarning"
-	_low_hp_label.anchor_left = 0.5
-	_low_hp_label.anchor_right = 0.5
-	_low_hp_label.anchor_top = 0.68
-	_low_hp_label.anchor_bottom = 0.68
-	_low_hp_label.offset_left = -240.0
-	_low_hp_label.offset_right = 240.0
-	_low_hp_label.offset_top = -18.0
-	_low_hp_label.offset_bottom = 18.0
-	_low_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_low_hp_label.text = "⚠ TERLUKA PARAH — CARI PERLINDUNGAN UNTUK PULIH!"
-	_low_hp_label.add_theme_font_size_override("font_size", 18)
-	_low_hp_label.add_theme_color_override("font_color", Color(1.0, 0.25, 0.22))
-	_low_hp_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
-	_low_hp_label.add_theme_constant_override("outline_size", 3)
-	_low_hp_label.visible = false
-	_fps_layer.add_child(_low_hp_label)
+	_boss_panel = get_node_or_null("%BossHPPanel") as PanelContainer
+	_boss_label = get_node_or_null("%BossLabel") as Label
+	_boss_bar = get_node_or_null("%BossBar") as ProgressBar
+	_weapon_panel = get_node_or_null("%WeaponAmmoPanel") as PanelContainer
+	_weapon_ammo_label = get_node_or_null("%WeaponAmmoLabel") as Label
+	_weapon_hint_label = get_node_or_null("%WeaponHintLabel") as Label
+	_low_hp_label = get_node_or_null("%LowHPWarning") as Label
+	if _low_hp_label:
+		_low_hp_label.visible = false
 
 
 func _update_fps_hud(delta: float) -> void:
@@ -631,6 +517,9 @@ func _update_fps_hud(delta: float) -> void:
 	_fps_layer.visible = show_fps
 	if not show_fps:
 		return
+	_boss_panel.visible = is_instance_valid(_siege) and _siege.boss_active
+	if _pad_hints != Game.using_pad:
+		_update_weapon_hint()
 
 	if _hitmarker_timer > 0.0:
 		_hitmarker_timer = maxf(0.0, _hitmarker_timer - delta)
@@ -640,9 +529,9 @@ func _update_fps_hud(delta: float) -> void:
 
 	_crosshair_spread = maxf(0.0, _crosshair_spread - delta * 26.0)
 	var ads := player.zoom_amount if player else 0.0
-	var gap := lerpf(10.0, 3.0, ads) + _crosshair_spread
+	var gap := lerpf(crosshair_hip_gap, crosshair_ads_gap, ads) + _crosshair_spread
 	var len_px := lerpf(10.0, 6.0, ads)
-	var thick := 2.0
+	var thick := crosshair_thickness
 	if _crosshair_lines.size() == 4:
 		var ch_alpha := lerpf(0.85, 0.35, ads)
 		for ln in _crosshair_lines:
@@ -658,12 +547,12 @@ func _update_fps_hud(delta: float) -> void:
 		_crosshair_lines[3].size = Vector2(len_px, thick)
 
 	if _low_hp_label and _low_hp_label.visible:
-		_low_hp_label.modulate.a = 0.55 + 0.45 * sin(_blink_t * 7.5)
+		_low_hp_label.modulate.a = 1.0 if Game.reduce_flashing else 0.55 + 0.45 * sin(_blink_t * 7.5)
 
 
 func _on_boss_hp_changed(hp: float, max_hp: float, active: bool) -> void:
 	if _boss_panel:
-		_boss_panel.visible = active and Game.is_fps_night()
+		_boss_panel.visible = active and is_instance_valid(_siege) and _siege.boss_active
 	if _boss_bar:
 		_boss_bar.max_value = maxf(1.0, max_hp)
 		_boss_bar.value = hp
@@ -686,10 +575,17 @@ func _on_weapon_state_changed(mag: int, _mag_max: int, reserve: int, reloading: 
 		_weapon_ammo_label.text = "%02d / %02d" % [mag, reserve]
 		var col := Color(1.0, 0.28, 0.24) if mag <= 3 else Color(0.95, 0.96, 0.86)
 		_weapon_ammo_label.add_theme_color_override("font_color", col)
-	if mag == 0 and reserve > 0 and not reloading and _weapon_hint_label:
-		_weapon_hint_label.text = "MAGAZIN KOSONG — TEKAN [R] UNTUK RELOAD!"
-	elif _weapon_hint_label:
-		_weapon_hint_label.text = "PISTOL DINAS 9MM • [LMB] TEMBAK • [RMB] ADS • [R] RELOAD"
+	_update_weapon_hint()
+
+
+func _update_weapon_hint() -> void:
+	_pad_hints = Game.using_pad
+	var reload_key := Game.hint(&"reload")
+	if Game.ammo == 0 and Game.ammo_reserve > 0 and not Game.weapon_reloading:
+		_weapon_hint_label.text = "MAGAZIN KOSONG  [%s] ISI" % reload_key
+	else:
+		var controls := "[RT] TEMBAK  [LT] BIDIK" if _pad_hints else "[LMB] TEMBAK  [RMB] BIDIK"
+		_weapon_hint_label.text = "%s  [%s] ISI" % [controls, reload_key]
 
 
 func _on_hitmarker(is_kill: bool) -> void:
