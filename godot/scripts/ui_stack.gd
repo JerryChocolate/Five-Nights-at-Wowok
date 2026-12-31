@@ -282,7 +282,7 @@ func make_title_menu(title_top: String, title_bottom: String, subtitle: String, 
 
 	# 5. Footer Minimalis di Tengah Bawah (seperti referensi Midnight Shift)
 	var footer := Label.new()
-	footer.text = "v2.0 REMAKE  |  FIVE NIGHTS AT WOWOK  |  GODOT 4.7"
+	footer.text = "v2.1.0 REMAKE  |  FIVE NIGHTS AT WOWOK  |  GODOT 4.7"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	footer.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -475,7 +475,7 @@ func make_menu(title: String, subtitle: String, items: Array, bg: Texture2D = nu
 
 	# Footer Minimalis di Tengah Bawah
 	var footer := Label.new()
-	footer.text = "v2.0 REMAKE  |  FIVE NIGHTS AT WOWOK  |  GODOT 4.7"
+	footer.text = "v2.1.0 REMAKE  |  FIVE NIGHTS AT WOWOK  |  GODOT 4.7"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	footer.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -640,7 +640,7 @@ func make_death_screen(entity_name: String, directive: String, subtitle: String,
 
 	# Footer Minimalis di Tengah Bawah
 	var footer := Label.new()
-	footer.text = "v2.0 REMAKE  |  FIVE NIGHTS AT WOWOK  |  GODOT 4.7"
+	footer.text = "v2.1.0 REMAKE  |  FIVE NIGHTS AT WOWOK  |  GODOT 4.7"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	footer.grow_vertical = Control.GROW_DIRECTION_BEGIN
